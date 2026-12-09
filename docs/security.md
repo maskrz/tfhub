@@ -35,6 +35,7 @@ The session lifecycle must:
 - Create an authenticated session after successful login.
 - Rotate the session identifier on authentication to mitigate session fixation.
 - Expire the session after 14 days of inactivity. Authenticated activity renews this rolling idle timeout.
+- Issue a persistent session cookie on login and renew its 14-day lifetime with authenticated activity so it survives browser closure, subject to browser privacy settings.
 - Do not impose a shorter absolute maximum lifetime; an active session may remain authenticated beyond 14 days.
 - Invalidate the server-side session on logout and expire or clear the corresponding browser cookie.
 - Allow each authenticated user to list and revoke any individual session belonging to their own account.
@@ -52,6 +53,7 @@ The session cookie must:
 - Be `HttpOnly`.
 - Be `Secure` in production.
 - Use `SameSite=Lax`.
+- Have a persistent maximum age matching the 14-day server idle timeout, renewed on authenticated requests.
 - In production, use a `__Host-` prefixed name, `Path=/`, and no `Domain` attribute, if supported by the framework.
 
 Never store session identifiers or credentials in browser `localStorage` or `sessionStorage`.

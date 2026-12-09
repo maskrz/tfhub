@@ -16,10 +16,12 @@ final class ActiveSessionFilter extends OncePerRequestFilter {
 
 	private final UserRepository userRepository;
 	private final UserSessionService userSessionService;
+	private final SessionCookie sessionCookie;
 
-	ActiveSessionFilter(UserRepository userRepository, UserSessionService userSessionService) {
+	ActiveSessionFilter(UserRepository userRepository, UserSessionService userSessionService, SessionCookie sessionCookie) {
 		this.userRepository = userRepository;
 		this.userSessionService = userSessionService;
+		this.sessionCookie = sessionCookie;
 	}
 
 	@Override
@@ -41,9 +43,11 @@ final class ActiveSessionFilter extends OncePerRequestFilter {
 					session.invalidate();
 				}
 				SecurityContextHolder.clearContext();
+				sessionCookie.clear(response);
 				SecurityErrorResponse.write(response, 401, "Unauthorized", "Authentication is required");
 				return;
 			}
+			sessionCookie.renew(response, session);
 		}
 		filterChain.doFilter(request, response);
 	}

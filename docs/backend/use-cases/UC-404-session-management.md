@@ -39,6 +39,7 @@ Returns `204 No Content` when the session is revoked. Returns `404 Not Found` wh
 ## 6. Session lifetime and storage
 
 - Sessions expire after 14 days without activity; authenticated activity renews this rolling idle timeout.
+- The browser receives a persistent cookie on login, renewed with authenticated requests, so closing the browser does not itself end the session. Browser cookie-clearing settings can still end it sooner.
 - There is no shorter absolute lifetime limit.
 - Sessions and the user-to-session registry remain in memory for the initial single-instance deployment.
 - A backend restart invalidates active sessions and clears the registry.

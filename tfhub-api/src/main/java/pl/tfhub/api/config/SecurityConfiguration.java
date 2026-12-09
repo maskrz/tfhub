@@ -74,6 +74,7 @@ public class SecurityConfiguration {
 			CsrfTokenRepository csrfTokenRepository,
 			UserRepository userRepository,
 			UserSessionService userSessionService,
+			SessionCookie sessionCookie,
 			SecurityContextRepository securityContextRepository) throws Exception {
 		http
 				.csrf(csrf -> csrf
@@ -99,7 +100,7 @@ public class SecurityConfiguration {
 				.formLogin(form -> form.disable())
 				.httpBasic(basic -> basic.disable())
 				.logout(logout -> logout.disable())
-				.addFilterBefore(new ActiveSessionFilter(userRepository, userSessionService), AuthorizationFilter.class);
+				.addFilterBefore(new ActiveSessionFilter(userRepository, userSessionService, sessionCookie), AuthorizationFilter.class);
 		return http.build();
 	}
 }

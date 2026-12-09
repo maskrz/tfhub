@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pl.tfhub.api.config.SecurityErrorResponse;
+import pl.tfhub.api.config.SessionCookie;
 import pl.tfhub.api.user.dto.request.ChangePasswordRequest;
 import pl.tfhub.api.user.dto.request.LoginRequest;
 import pl.tfhub.api.user.dto.response.AuthenticatedUserResponse;
@@ -51,6 +52,7 @@ public class AuthController {
 	private final LoginAttemptService loginAttemptService;
 	private final PasswordChangeService passwordChangeService;
 	private final UserSessionService userSessionService;
+	private final SessionCookie sessionCookie;
 	private final JdbcClient jdbcClient;
 
 	public AuthController(
@@ -61,6 +63,7 @@ public class AuthController {
 			LoginAttemptService loginAttemptService,
 			PasswordChangeService passwordChangeService,
 			UserSessionService userSessionService,
+			SessionCookie sessionCookie,
 			JdbcClient jdbcClient) {
 		this.authenticationManager = authenticationManager;
 		this.securityContextRepository = securityContextRepository;
@@ -69,6 +72,7 @@ public class AuthController {
 		this.loginAttemptService = loginAttemptService;
 		this.passwordChangeService = passwordChangeService;
 		this.userSessionService = userSessionService;
+		this.sessionCookie = sessionCookie;
 		this.jdbcClient = jdbcClient;
 	}
 
@@ -143,6 +147,7 @@ public class AuthController {
 			SecurityContextHolder.clearContext();
 			securityContextRepository.saveContext(SecurityContextHolder.createEmptyContext(), request, response);
 			csrfTokenRepository.saveToken(null, request, response);
+			sessionCookie.clear(response);
 		}
 		return ResponseEntity.noContent().build();
 	}
@@ -151,7 +156,8 @@ public class AuthController {
 	public ResponseEntity<Void> changePassword(
 			@Valid @RequestBody ChangePasswordRequest request,
 			Authentication authentication,
-			HttpServletRequest servletRequest) {
+			HttpServletRequest servletRequest,
+			HttpServletResponse servletResponse) {
 		AuthenticatedUser user = (AuthenticatedUser) authentication.getPrincipal();
 		passwordChangeService.changePassword(user.id(), request);
 
@@ -161,6 +167,7 @@ public class AuthController {
 			session.invalidate();
 		}
 		SecurityContextHolder.clearContext();
+		sessionCookie.clear(servletResponse);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -177,6 +184,7 @@ public class AuthController {
 		SecurityContextHolder.clearContext();
 		securityContextRepository.saveContext(SecurityContextHolder.createEmptyContext(), request, response);
 		csrfTokenRepository.saveToken(null, request, response);
+		sessionCookie.clear(response);
 		if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user) {
 			LOGGER.info("User {} logged out", user.id());
 		}

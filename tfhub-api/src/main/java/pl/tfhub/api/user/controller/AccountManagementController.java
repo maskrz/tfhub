@@ -2,6 +2,7 @@ package pl.tfhub.api.user.controller;
 
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.tfhub.api.config.SessionCookie;
 import pl.tfhub.api.user.dto.request.ChangeAccountStatusRequest;
 import pl.tfhub.api.user.dto.request.CreateAccountRequest;
 import pl.tfhub.api.user.dto.request.ResetAccountPasswordRequest;
@@ -31,9 +33,11 @@ import pl.tfhub.api.user.service.AccountManagementService;
 public class AccountManagementController {
 
 	private final AccountManagementService accountManagementService;
+	private final SessionCookie sessionCookie;
 
-	public AccountManagementController(AccountManagementService accountManagementService) {
+	public AccountManagementController(AccountManagementService accountManagementService, SessionCookie sessionCookie) {
 		this.accountManagementService = accountManagementService;
+		this.sessionCookie = sessionCookie;
 	}
 
 	@GetMapping
@@ -70,7 +74,8 @@ public class AccountManagementController {
 			@PathVariable long id,
 			@Valid @RequestBody ResetAccountPasswordRequest request,
 			Authentication authentication,
-			HttpServletRequest servletRequest) {
+			HttpServletRequest servletRequest,
+			HttpServletResponse servletResponse) {
 		accountManagementService.resetPassword(id, request);
 		if (authentication.getPrincipal() instanceof AuthenticatedUser user && user.id() == id) {
 			HttpSession session = servletRequest.getSession(false);
@@ -78,6 +83,7 @@ public class AccountManagementController {
 				session.invalidate();
 			}
 			SecurityContextHolder.clearContext();
+			sessionCookie.clear(servletResponse);
 		}
 	}
 }
