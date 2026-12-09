@@ -74,10 +74,6 @@ export class TrainingsApiService {
     return this.http.delete<void>(`/api/trainings/${id}`);
   }
 
-  bulkDelete(trainingIds: number[]): Observable<void> {
-    return this.http.post<void>('/api/trainings/bulk-delete', { trainingIds });
-  }
-
   bulkComplete(trainingIds: number[]): Observable<BulkTrainingCompletion> {
     return this.http.post<BulkTrainingCompletion>('/api/trainings/bulk-complete', { trainingIds });
   }

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { TrainingsApiService } from './trainings-api.service';
+import { TrainingListItem } from './training.model';
 
 @Component({
   selector: 'app-training-delete-confirmation',
@@ -9,7 +10,7 @@ import { TrainingsApiService } from './trainings-api.service';
   styleUrl: './training-delete-confirmation.component.scss',
 })
 export class TrainingDeleteConfirmationComponent implements AfterViewInit {
-  @Input({ required: true }) trainingIds!: number[];
+  @Input({ required: true }) training!: TrainingListItem;
   @Output() deleted = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
   @ViewChild('dialog') private dialog!: ElementRef<HTMLDialogElement>;
@@ -34,7 +35,7 @@ export class TrainingDeleteConfirmationComponent implements AfterViewInit {
     this.errorMessage.set(null);
     this.deleting.set(true);
     this.api
-      .bulkDelete(this.trainingIds)
+      .deleteTraining(this.training.id)
       .pipe(
         take(1),
         catchError((error: unknown) => {

@@ -83,7 +83,6 @@ describe('TrainingsPage', () => {
     getAll: ReturnType<typeof vi.fn>;
     getCalendarMonth: ReturnType<typeof vi.fn>;
     deleteTraining: ReturnType<typeof vi.fn>;
-    bulkDelete: ReturnType<typeof vi.fn>;
     bulkComplete: ReturnType<typeof vi.fn>;
     exportJson: ReturnType<typeof vi.fn>;
     validateJsonImport: ReturnType<typeof vi.fn>;
@@ -103,7 +102,6 @@ describe('TrainingsPage', () => {
       getAll: vi.fn(getAll),
       getCalendarMonth: vi.fn(() => of(trainings)),
       deleteTraining: vi.fn(() => of(void 0)),
-      bulkDelete: vi.fn(() => of(void 0)),
       bulkComplete: vi.fn(() => of({ completedIds: [], alreadyCompletedIds: [], skippedUndatedIds: [] })),
       exportJson: vi.fn(() => of(new Blob(['{}'], { type: 'application/json' }))),
       validateJsonImport: vi.fn(() => of({ formatVersion: 1, trainings: [] })),
@@ -432,9 +430,26 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Drukuj');
     expect(fixture.nativeElement.querySelector('.bulk-delete-button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Oznacz jako ukończony');
     expect(fixture.nativeElement.textContent).not.toContain('Eksportuj do JSON');
     expect(fixture.nativeElement.textContent).not.toContain('Importuj z pliku JSON');
+  });
+
+  it('offers per-training deletion to staff but never in the bulk menu', async () => {
+    await createPage();
+    const auth = TestBed.inject(AuthService);
+    for (const role of ['ADMIN', 'COACH'] as const) {
+      auth.currentUser.set({ authenticated: true, userId: 1, username: 'staff', role, athleteId: null });
+      fixture.componentInstance.selectedIds.set([1, 2]);
+      fixture.componentInstance.actionsOpen.set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.delete-training-button')).toHaveLength(2);
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).not.toContain('Usuń');
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Eksportuj do JSON');
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Oznacz jako ukończony');
+    }
   });
 
   it('exports the current selected IDs from the staff bulk menu', async () => {
@@ -561,7 +576,7 @@ describe('TrainingsPage', () => {
     expect(fixture.nativeElement.querySelector('.status-badge')?.textContent.trim()).toBe('Zakończony');
     expect(fixture.nativeElement.querySelector('.edit-training-link')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.complete-training-link')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeTruthy();
 
     statusFilter.value = 'PLANNED';
     statusFilter.dispatchEvent(new Event('change'));
@@ -602,42 +617,43 @@ describe('TrainingsPage', () => {
     statusFilter.value = 'COMPLETED';
     statusFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    fixture.componentInstance.selectedIds.set([completedTraining.id]);
-    fixture.componentInstance.openDeletionConfirmation();
+    (fixture.nativeElement.querySelector('.delete-training-button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     const dialog = fixture.nativeElement.querySelector('app-training-delete-confirmation');
     expect(dialog.textContent).toContain('trwale usunąć');
+    expect(dialog.textContent).toContain(completedTraining.name);
     expect(dialog.textContent).toContain('wszystkie zapisane wyniki');
     expect(dialog.textContent).toContain('nie można cofnąć');
     (dialog.querySelector('.button--secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-training-delete-confirmation')).toBeNull();
-    expect(api.bulkDelete).not.toHaveBeenCalled();
+    expect(api.deleteTraining).not.toHaveBeenCalled();
     expect(visibleNames()).toEqual(['Trening techniczny']);
   });
 
   it('deletes only after explicit confirmation and removes the training from the list', async () => {
     let remaining = [...trainings, completedTraining];
     await createPage(() => of(remaining));
-    api.bulkDelete.mockImplementation(() => { remaining = trainings; return of(void 0); });
+    api.deleteTraining.mockImplementation(() => { remaining = trainings; return of(void 0); });
     const statusFilter = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
     statusFilter.value = 'COMPLETED';
     statusFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    fixture.componentInstance.selectedIds.set([completedTraining.id]);
-    fixture.componentInstance.openDeletionConfirmation();
+    fixture.componentInstance.selectedIds.set([trainings[0].id, completedTraining.id]);
+    (fixture.nativeElement.querySelector('.delete-training-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('app-training-delete-confirmation .button--danger') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(api.bulkDelete).toHaveBeenCalledWith([completedTraining.id]);
+    expect(api.deleteTraining).toHaveBeenCalledWith(completedTraining.id);
+    expect(fixture.componentInstance.selectedIds()).toEqual([trainings[0].id]);
     expect(fixture.componentInstance.allTrainings().some((training) => training.id === completedTraining.id)).toBe(false);
     expect(visibleNames()).toEqual([]);
-    expect(fixture.nativeElement.textContent).toContain('Zaznaczone treningi zostały trwale usunięte.');
+    expect(fixture.nativeElement.textContent).toContain('Trening został trwale usunięty.');
   });
 
   it('keeps the training visible and allows retry after a delete API failure', async () => {
@@ -646,9 +662,8 @@ describe('TrainingsPage', () => {
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })))
       .mockImplementationOnce(() => { remaining = [trainings[0]]; return of(void 0); });
     await createPage(() => of(remaining), true);
-    api.bulkDelete = deleteTraining;
-    fixture.componentInstance.selectedIds.set([2]);
-    fixture.componentInstance.openDeletionConfirmation();
+    api.deleteTraining = deleteTraining;
+    fixture.componentInstance.openDeletionConfirmation(trainings[1]);
     fixture.detectChanges();
     const confirmButton = fixture.nativeElement.querySelector(
       'app-training-delete-confirmation .button--danger',
@@ -670,9 +685,9 @@ describe('TrainingsPage', () => {
   it('prevents duplicate deletion submissions while the request is pending', async () => {
     const response = new Subject<void>();
     await createPage();
-    api.bulkDelete.mockReturnValue(response.asObservable());
+    api.deleteTraining.mockReturnValue(response.asObservable());
     fixture.componentInstance.selectedIds.set([2]);
-    fixture.componentInstance.openDeletionConfirmation();
+    fixture.componentInstance.openDeletionConfirmation(trainings[1]);
     fixture.detectChanges();
     const confirmButton = fixture.nativeElement.querySelector(
       'app-training-delete-confirmation .button--danger',
@@ -681,7 +696,7 @@ describe('TrainingsPage', () => {
     confirmButton.click();
     fixture.detectChanges();
 
-    expect(api.bulkDelete).toHaveBeenCalledTimes(1);
+    expect(api.deleteTraining).toHaveBeenCalledTimes(1);
     expect(confirmButton.disabled).toBe(true);
     expect(fixture.componentInstance.allTrainings()).toHaveLength(2);
 

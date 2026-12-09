@@ -162,7 +162,6 @@
             @if (canManageTrainings) {
               <button type="button" [disabled]="bulkPending()" (click)="exportSelected()">Eksportuj do JSON</button>
               <button type="button" [disabled]="!hasSelectedPlanned || bulkPending()" (click)="completeSelected()">Oznacz jako ukończony</button>
-              <button type="button" class="bulk-delete-button" [disabled]="bulkPending()" (click)="openDeletionConfirmation()">Usuń</button>
             }
           </div>
         }
@@ -320,6 +319,13 @@
                       [attr.aria-label]="'Uzupełnij trening: ' + training.name"
                     >Uzupełnij trening</a>
                   }
+                  <button type="button" class="delete-training-button" [disabled]="bulkPending()"
+                    [attr.aria-label]="'Usuń trening: ' + training.name"
+                    (click)="openDeletionConfirmation(training)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7" />
+                    </svg>
+                  </button>
                 </div>
               </td>
               }
@@ -343,9 +349,9 @@
   }
 </section>
 
-@if (deletionDialogOpen()) {
+@if (trainingToDelete(); as training) {
   <app-training-delete-confirmation
-    [trainingIds]="selectedIds()"
+    [training]="training"
     (deleted)="onTrainingDeleted()"
     (cancelled)="closeDeletionConfirmation()"
   />

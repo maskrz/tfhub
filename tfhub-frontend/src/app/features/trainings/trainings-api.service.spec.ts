@@ -172,14 +172,13 @@ describe('TrainingsApiService', () => {
   });
 
   it('sends one request for each bulk action and print preview', () => {
-    service.bulkDelete([1, 2]).subscribe();
     service.bulkComplete([1, 2]).subscribe();
     service.printPreview([1, 2]).subscribe();
-    for (const path of ['bulk-delete', 'bulk-complete', 'print-preview']) {
+    for (const path of ['bulk-complete', 'print-preview']) {
       const request = httpTesting.expectOne(`/api/trainings/${path}`);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ trainingIds: [1, 2] });
-      request.flush(path === 'bulk-delete' ? null : {});
+      request.flush({});
     }
   });
 

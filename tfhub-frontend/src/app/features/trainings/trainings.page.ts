@@ -46,7 +46,7 @@ export class TrainingsPage implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   readonly selectedIds = signal<number[]>([]);
-  readonly deletionDialogOpen = signal(false);
+  readonly trainingToDelete = signal<TrainingListItem | null>(null);
   readonly bulkPending = signal(false);
   readonly actionsOpen = signal(false);
   readonly bulkError = signal<string | null>(null);
@@ -327,14 +327,15 @@ export class TrainingsPage implements OnInit {
       training.status === 'PLANNED' && this.selectedIds().includes(training.id));
   }
 
-  openDeletionConfirmation(): void {
+  openDeletionConfirmation(training: TrainingListItem): void {
+    if (!this.canManageTrainings || this.bulkPending()) return;
     this.actionsOpen.set(false);
     this.successMessage.set(null);
-    this.deletionDialogOpen.set(true);
+    this.trainingToDelete.set(training);
   }
 
   closeDeletionConfirmation(): void {
-    this.deletionDialogOpen.set(false);
+    this.trainingToDelete.set(null);
   }
 
   printSelected(): void {
@@ -499,9 +500,10 @@ export class TrainingsPage implements OnInit {
   }
 
   onTrainingDeleted(): void {
-    this.selectedIds.set([]);
-    this.deletionDialogOpen.set(false);
-    this.loadTrainings('Zaznaczone treningi zostały trwale usunięte.', true);
+    const id = this.trainingToDelete()?.id;
+    this.selectedIds.update((ids) => ids.filter((selectedId) => selectedId !== id));
+    this.trainingToDelete.set(null);
+    this.loadTrainings('Trening został trwale usunięty.', true);
   }
 
   formatDate(date: string | null): string {
