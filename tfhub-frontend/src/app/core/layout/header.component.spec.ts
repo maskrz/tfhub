@@ -191,6 +191,7 @@ describe('HeaderComponent', () => {
       ['Definicje sprawdzianów', '/tests'],
       ['Konkurencje PZLA', '/competition-events'],
       ['Zarządzanie kontami', '/accounts'],
+      ['Kopia bazy danych', '/database-backups'],
     ]);
 
     auth.currentUser.update((user) => user && { ...user, role: 'ATHLETE', athleteId: 2 });

@@ -115,6 +115,17 @@ Detailed specification:
 Detailed specification:
 - [UC-404 Session Management](UC-404-session-management.md)
 
+## 7. Backup
+
+| ID | Use Case | Description | Status |
+|---|---|---|---|
+| UC-403 | Business-data backup | Weekly and manual XLSX export. | Implemented |
+| UC-405 | Full database backup | Daily and manual PostgreSQL backups. | Implemented |
+
+Detailed specifications:
+- [UC-403 Data Backup](UC-403-data-backup.md)
+- [UC-405 Full Database Backup](UC-405-database-backup.md)
+
 ---
 
 ## Future Modules

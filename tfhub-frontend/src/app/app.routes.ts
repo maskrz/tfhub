@@ -15,6 +15,12 @@ export const routes: Routes = [
   { path: 'dashboard', component: DashboardPage, canActivate: [staffGuard], title: 'Panel główny' },
   { path: 'tests', component: TestManagementPage, canActivate: [adminGuard], title: 'Testy' },
   {
+    path: 'database-backups',
+    loadComponent: () => import('./features/database-backups/database-backups.page').then((module) => module.DatabaseBackupsPage),
+    canActivate: [adminGuard],
+    title: 'Kopia bazy danych',
+  },
+  {
     path: 'competition-events',
     loadComponent: () => import('./features/competition/competition-events.page').then((module) => module.CompetitionEventsPage),
     canActivate: [adminGuard],

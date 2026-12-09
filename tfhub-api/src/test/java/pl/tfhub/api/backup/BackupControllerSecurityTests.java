@@ -54,6 +54,9 @@ class BackupControllerSecurityTests {
 	@MockitoBean
 	private BackupService backupService;
 
+	@MockitoBean
+	private DatabaseBackupService databaseBackupService;
+
 	@BeforeEach
 	void resetUsers() {
 		jdbcTemplate.execute(
@@ -110,6 +113,26 @@ class BackupControllerSecurityTests {
 		MockHttpSession admin = authenticate("admin");
 		mockMvc.perform(post("/api/admin/backup").session(admin))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void databaseBackupEndpointsAreAdminOnly() throws Exception {
+		MockHttpSession admin = authenticate("admin");
+		Csrf adminCsrf = csrfToken(admin);
+		when(databaseBackupService.status()).thenReturn(new DatabaseBackupService.DatabaseBackupStatus(
+				"NEVER", null, null, null, 0));
+		mockMvc.perform(get("/api/admin/database-backups").session(admin)).andExpect(status().isOk());
+		mockMvc.perform(post("/api/admin/database-backups").session(admin).cookie(adminCsrf.cookie())
+				.header("X-XSRF-TOKEN", adminCsrf.value())).andExpect(status().isAccepted());
+		verify(databaseBackupService).start();
+		for (String username : new String[] {"coach", "athlete"}) {
+			MockHttpSession session = authenticate(username);
+			Csrf csrf = csrfToken(session);
+			mockMvc.perform(get("/api/admin/database-backups").session(session)).andExpect(status().isForbidden());
+			mockMvc.perform(post("/api/admin/database-backups").session(session).cookie(csrf.cookie())
+					.header("X-XSRF-TOKEN", csrf.value())).andExpect(status().isForbidden());
+		}
+		mockMvc.perform(get("/api/admin/database-backups")).andExpect(status().isUnauthorized());
 	}
 
 	private void insertUser(String username, String role) {

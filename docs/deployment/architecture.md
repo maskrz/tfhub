@@ -204,17 +204,118 @@ The real client IP used for login rate limiting must be derived only from a corr
 
 Database and training-import image backups are required because their live volumes alone do not protect against device failure, accidental deletion, or storage corruption.
 
-The existing on-demand database backup does not include the image volume. Back up the database dump and `tfhub-prod-training-import-images` together, encrypt and transfer both off-device, and restore them as a coordinated set. Backups are not automated by this Compose stack. For production operations:
+Training import source-image metadata and storage keys are stored in PostgreSQL,
+but the JPEG files themselves are stored in the separate
+`tfhub-prod-training-import-images` volume. A database dump alone cannot
+recover those images. Keep a coordinated, independently encrypted backup of
+that volume; include images needed by the database snapshot being restored.
+Before starting the API against a restored database, restore the matching image
+set as well. On startup the API's image-storage recovery deletes files it
+considers orphaned, so retain an untouched copy of the image volume before any
+restore or startup with a different database state.
 
-- create a database backup daily;
-- encrypt backup files before transferring or storing them outside the Raspberry Pi;
-- retain approximately 30 daily and 12 monthly backups;
-- perform a restore test quarterly;
-- keep backup credentials separate from the application database credentials.
+The API creates an encrypted full database backup daily at 03:00 server local
+time and an ADMIN can also start one from **Konfiguracja → Kopia bazy danych**.
+The last 14 confirmed backups, including manual backups, are retained under
+`tfhub-crypt:database-backups/` when the existing configured backup path is
+`.`; a configured subdirectory is used as the parent instead. The remote must be the configured `crypt`
+remote and its underlying Google Drive destination must be private. The
+separate XLSX backup and its retention are unchanged. See
+[UC-405](../backend/use-cases/UC-405-database-backup.md) for verification,
+failure and status behavior.
 
-Copy completed backups to storage independent of the Raspberry Pi so that a device failure does not destroy both the live database and its backups. Encryption and off-device retention are operational responsibilities, not configured by this repository.
+The production image includes the PostgreSQL 17 client. Compose mounts the
+Debian host's `/etc/localtime` and `/etc/timezone` read-only for scheduling.
+Ensure both files exist and describe the server's intended local timezone.
+The dump uses the application database role; if that role cannot read every
+database object, the job fails and requires administrator investigation.
+Temporary plaintext dumps use the API's 512 MiB `/tmp` tmpfs, so monitor its
+capacity and ensure it is large enough for the compressed database. Dumps
+contain password hashes and other sensitive application data; protect them
+and the crypt recovery information accordingly.
 
-A backup is not considered verified until it has been successfully restored in a test environment.
+Back up the image volume separately, encrypted and off-device, in a manner
+coordinated with the database snapshot. The database backup does not automate
+this. Test recovery in an isolated environment at least quarterly.
+
+### Operational database restore
+
+Restoration requires authorized access to the Pi and the database administrator
+role; it is not exposed as an API operation. It discards database changes made
+after the selected snapshot. Plan downtime and take a fresh, independent copy
+of the live database and image volume first. Never remove the existing database
+until the restored database and its images have been validated.
+
+1. List the encrypted remote's `database-backups` directory and choose a
+   `.dump` with a matching `.verified` marker. The following example assumes
+   the default rclone destination path and the dedicated configuration
+   directory from `.env.example`; adjust these to match production. The file
+   timestamp is UTC. Run commands from the TFHub checkout on the Pi:
+
+   ```bash
+   set -Eeuo pipefail
+   C=(docker compose --env-file .env.production -f docker-compose.prod.yml)
+   R=("${C[@]}" exec -T api rclone --config /run/secrets/tfhub-rclone/rclone.conf)
+   "${R[@]}" lsf tfhub-crypt:database-backups --files-only --format pst --separator '  '
+   read -r -p "Backup filename: " name
+   [[ "$name" =~ ^tfhub-db-[0-9]{8}T[0-9]{9}Z-[0-9a-f]{32}\.dump$ ]] || { echo "Invalid filename"; exit 1; }
+   umask 077
+   dump="$(mktemp "${TMPDIR:-/tmp}/tfhub-restore.XXXXXXXX")"
+   "${R[@]}" cat "tfhub-crypt:database-backups/$name" > "$dump"
+   marker="$("${R[@]}" cat "tfhub-crypt:database-backups/$name.verified")"
+   size="$(wc -c < "$dump" | tr -d '[:space:]')"
+   [[ "$size" -gt 0 && "$marker" == "tfhub-database-backup-v1:$size" ]] || { echo "Backup verification failed"; exit 1; }
+   "${C[@]}" exec -T db pg_restore --list < "$dump" > /dev/null
+   ```
+
+   Stop if any command fails; do not continue on a failed verification. This
+   uses the running API container's existing rclone identity and configuration.
+   Ensure no backup job is running before invoking rclone. Use `sudo docker
+   compose` instead if the operator lacks Docker access. Keep the
+   downloaded plaintext file private and securely remove it after recovery.
+2. Create a **new**, empty staging database owned by the TFHub application
+   role. The following commands fail if the fixed staging name already exists;
+   investigate instead of dropping or reusing an existing database:
+
+   ```bash
+   "${C[@]}" exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" createdb -U "$POSTGRES_USER" --owner="$TFHUB_DB_USER" --template=template0 tfhub_restore_staging'
+   "${C[@]}" exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_restore -U "$POSTGRES_USER" -d tfhub_restore_staging --exit-on-error --single-transaction' < "$dump"
+   ```
+
+   Stop on any error; retain the live database unchanged. Restore or provision
+   any missing cluster-wide roles and extensions explicitly before retrying.
+3. Check the restored schema, Flyway history, permissions, and application
+   data in staging. If testing an application against staging, use a separate
+   copy of the image volume so startup cleanup cannot affect live images.
+   Prepare the
+   corresponding image-volume backup and retain an untouched copy of the
+   current volume. Ensure all referenced image keys are present.
+4. Stop the TFHub web and API containers. From a separate administrator
+   connection to PostgreSQL's `postgres` database, prevent new connections to
+   the live TFHub database and terminate remaining connections. Rename the live
+   database to an unused, clearly identified pre-restore name; then rename the
+   verified staging database to the original database name. For example, after
+   confirming that `tfhub_pre_restore_keep` does not already exist:
+
+   ```bash
+   "${C[@]}" stop web api
+   "${C[@]}" exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1' <<'SQL'
+   \getenv live POSTGRES_DB
+   SELECT format('ALTER DATABASE %I WITH ALLOW_CONNECTIONS false', :'live') \gexec
+   SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = :'live' AND pid <> pg_backend_pid();
+   SELECT format('ALTER DATABASE %I RENAME TO %I', :'live', 'tfhub_pre_restore_keep') \gexec
+   SELECT format('ALTER DATABASE %I RENAME TO %I', 'tfhub_restore_staging', :'live') \gexec
+   SQL
+   ```
+
+   Preserve the old database for rollback. If either rename fails, stop and
+   use the administrator connection to restore the original name and
+   `ALLOW_CONNECTIONS true` before restarting anything.
+5. Restore the coordinated images before starting the API, verify database
+   ownership and connection permissions, then start the services and check
+   functionality and backup status. Startup removes orphan images: do not
+   start against mismatched database and image sets. Keep the pre-restore
+   database and independent image copy until recovery has been confirmed.
 
 ## 11. Updates and operations
 

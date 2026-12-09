@@ -67,7 +67,7 @@ public class RcloneBackupStorage implements BackupStorage {
 		run("deletefile", remotePath(fileName));
 	}
 
-	private String remotePath(String fileName) {
+	String remotePath(String fileName) {
 		String path = properties.getRclonePath().trim();
 		if (path.startsWith("/") || Arrays.stream(path.split("/")).anyMatch(".."::equals)) {
 			throw new BackupStorageException("Configured backup destination path is invalid");
@@ -89,7 +89,7 @@ public class RcloneBackupStorage implements BackupStorage {
 		}
 	}
 
-	private String run(String... arguments) {
+	synchronized String run(String... arguments) {
 		Path config = Path.of(properties.getRcloneConfig());
 		if (!Files.isRegularFile(config) || !Files.isReadable(config)) {
 			throw new BackupStorageException("rclone configuration is unavailable");
