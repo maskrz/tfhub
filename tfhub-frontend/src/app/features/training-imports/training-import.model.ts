@@ -10,15 +10,17 @@ export type TrainingImportStatus =
 
 export interface TrainingImportUploadResponse {
   id: number;
-  trainingGroupId: number;
+  trainingGroupId: number | null;
   status: TrainingImportStatus;
   possibleDuplicate: boolean;
 }
 
 export interface TrainingImportListItem {
   id: number;
-  trainingGroupId: number;
-  trainingGroupName: string;
+  trainingGroupId: number | null;
+  trainingGroupName: string | null;
+  athleteId?: number;
+  athleteName?: string;
   trainingType: TrainingType;
   status: TrainingImportStatus;
   nextRetryAt: string | null;
@@ -40,7 +42,7 @@ export interface TrainingImportAttempt {
 
 export interface TrainingImportStatusResponse {
   id: number;
-  trainingGroupId: number;
+  trainingGroupId: number | null;
   status: TrainingImportStatus;
   nextRetryAt: string | null;
   createdAt: string;
@@ -102,7 +104,8 @@ export interface TrainingImportDraft {
   importId: number;
   status: TrainingImportStatus;
   trainingType: TrainingType;
-  trainingGroup: { id: number; name: string };
+  trainingGroup: { id: number; name: string } | null;
+  assignedAthlete?: ImportCandidate;
   name: string;
   trainingDate: string | null;
   recognitionMetadata: Record<string, unknown>;

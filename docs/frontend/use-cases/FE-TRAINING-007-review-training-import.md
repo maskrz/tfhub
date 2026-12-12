@@ -6,8 +6,8 @@ Allow an authorized user to inspect and correct the current OCR draft before the
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – may review imports for any group.
-- **COACH** – may review imports only while currently assigned to the import's group.
+- **ADMIN** – may review imports for any group or athlete.
+- **COACH** – may review imports only while assigned to the selected group's or selected athlete's current group.
 - The user is authenticated and backend UC-508 is available.
 - The import is in `REVIEW_REQUIRED` state and has a current draft.
 
@@ -22,7 +22,7 @@ Allow an authorized user to inspect and correct the current OCR draft before the
 
 ## 4. Review Data
 
-Display the training name and date, the immutable training group, ordered definitions and segments, athlete rows and matching state, per-segment execution status/result/spike usage, recognized text and uncertainty indicators.
+Display the training name and date and immutable group or individual athlete. For TEMPO, also display ordered definitions and segments, athlete rows and matching state, per-segment execution status/result/spike usage, recognized text and uncertainty indicators.
 
 The user may:
 
@@ -33,7 +33,7 @@ The user may:
 - Review approximate surname suggestions, if any, and explicitly select one; suggestions are never preselected.
 - Correct each execution status, measured result and spike usage independently.
 
-The group selected at upload is read-only. Athlete candidate results and assignments must be restricted to that group for both ADMIN and COACH users. The user cannot create athletes or change their group assignments.
+The target selected at upload is read-only. TEMPO athlete candidate results and assignments must be restricted to the selected group for both ADMIN and COACH users. The user cannot create athletes or change their group assignments.
 
 For FREE_TEXT imports, show editable section titles/content in order, allow section add/remove/reorder, and preserve partial or uncertain OCR for correction. A one-section fallback or uncertain grouping is reviewable; only outstanding required data/review issues should block readiness, not successful draft retrieval.
 
@@ -75,7 +75,7 @@ Provide a separate optional multiline `Sprzęt` field. Show uncertain source tex
 ## 8. Acceptance Criteria
 
 1. Authorized users can retrieve the current draft and optimized JPEG.
-2. The upload-selected group is displayed read-only.
+2. The upload-selected group or individual athlete is displayed read-only.
 3. Athlete candidate search and matching are restricted to the import's group, including for ADMIN users.
 4. Users can correct recognized training information, definitions, segments, athlete matches/skips and executions.
 5. Recognition text and uncertainty are visible, and uncertain fields can be manually corrected.

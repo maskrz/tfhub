@@ -10,8 +10,8 @@ Reviewing or modifying a draft must not create or modify persisted training sess
 
 ## 2. Actors
 
-- **ADMIN** – can review imports belonging to any training group.
-- **COACH** – can review imports belonging to groups currently assigned to that coach.
+- **ADMIN** – can review imports for any group or athlete.
+- **COACH** – can review imports for assigned groups or individual athletes currently in assigned groups.
 
 ## 3. Preconditions
 
@@ -29,7 +29,7 @@ Reviewing or modifying a draft must not create or modify persisted training sess
 - An import in REVIEW_REQUIRED state can be retrieved for review.
 - The review operation must return the complete draft, including:
     - Recognized training name and date.
-    - Selected training group.
+    - Selected training group or individual athlete.
     - Training definitions.
     - Training segments.
     - Segment distances and rest periods.
@@ -70,12 +70,12 @@ The authorized user must be able to correct all recognized training information,
 
 The corrected draft must satisfy the plan rules defined in UC-502 and the athlete participation/execution rules defined in UC-510.
 
-### 4.3 Training Group
+### 4.3 Assignment
 
-- Every import remains associated with the existing training group selected during upload.
-- The selected group is immutable through processing, review, retry, acceptance and rejection.
-- ADMIN may access imports for any existing group. COACH access is limited to groups currently assigned to that coach.
-- The backend must use the import's selected group as the authoritative scope for athlete matching and acceptance.
+- Every import remains associated with the group or individual athlete selected during upload.
+- The selected target is immutable through processing, review, retry, acceptance and rejection.
+- ADMIN may access imports for any target. COACH access requires current assignment to the selected group or selected athlete's current group.
+- For TEMPO, the backend must use the selected group as the authoritative scope for athlete matching and acceptance.
 
 ### 4.4 Athlete Matching
 
@@ -130,7 +130,7 @@ The corrected draft must satisfy the plan rules defined in UC-502 and the athlet
 
 - All corrected data must be validated before it can be considered ready for acceptance.
 - The draft must contain a valid training name and may omit its date, subject to the matched-execution readiness rule above.
-- The draft must retain the single existing training group selected at upload; the group is read-only and cannot be changed in the draft.
+- The draft must retain the group or individual athlete selected at upload; the target is read-only and cannot be changed in the draft.
 - The draft must contain at least one valid training definition.
 - Every definition must contain at least one valid segment.
 - All assigned athletes must belong to the selected training group.
@@ -156,9 +156,9 @@ The corrected draft must satisfy the plan rules defined in UC-502 and the athlet
 ## 5. Authorization Rules
 
 - Only authenticated ADMIN and COACH users may review training imports.
-- ADMIN can review imports belonging to any training group.
-- COACH can review imports only while currently assigned to the import's selected group.
-- A coach who is no longer assigned to the import's group cannot retrieve or modify its draft.
+- ADMIN can review imports for any group or athlete.
+- COACH can review imports only while currently assigned to the selected group or selected athlete's current group.
+- A coach who no longer has that assignment cannot retrieve or modify the draft.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.
 - The backend must not rely on client-supplied user identifiers, roles or group assignments.
 
@@ -167,7 +167,7 @@ The corrected draft must satisfy the plan rules defined in UC-502 and the athlet
 - **Unauthenticated request:** access is rejected.
 - **User without ADMIN or COACH role:** access is rejected.
 - **Import does not exist:** the operation returns an appropriate not-found response.
-- **COACH is not currently assigned to the import's group:** the operation returns the same not-found response as for a nonexistent import.
+- **COACH is not currently assigned to the target group or the individual athlete's current group:** the operation returns the same not-found response as for a nonexistent import.
 - **Import is not in REVIEW_REQUIRED state:** draft modification is rejected.
 - **Missing or blank training name:** modification is rejected.
 - **Invalid supplied training date:** modification is rejected.
@@ -196,8 +196,8 @@ The response must include at least:
 
 - Import identifier.
 - Import status.
-- Selected training group identifier and name.
-- The selected training group is read-only.
+- Selected training group identifier and name, or the selected individual athlete.
+- The selected assignment is read-only.
 - Recognized and corrected training information.
 - Training definitions and segments.
 - Athlete rows and their matching or skipped status.
@@ -211,7 +211,7 @@ Use `GET /api/training-imports/{importId}/draft` to retrieve the draft and `PUT 
 
 - Changes to a draft must be persisted atomically.
 - A failed modification must not leave partially updated draft data.
-- The selected group cannot be changed through draft modification.
+- The selected group or athlete cannot be changed through draft modification.
 - Removing or modifying definitions and segments must preserve valid references within the draft.
 - Draft changes must not affect the optimized JPEG.
 - Draft changes must not create or modify persisted training session or execution records.
@@ -231,11 +231,11 @@ Use `GET /api/training-imports/{importId}/draft` to retrieve the draft and `PUT 
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can retrieve and review imports belonging to any training group.
-2. COACH can retrieve and review imports only while assigned to the import's group.
+1. ADMIN can retrieve and review imports for any group or athlete.
+2. COACH can retrieve and review imports only while assigned to the selected group or selected athlete's current group.
 3. The complete draft and optimized JPEG are available for review.
 4. The authorized user can correct training name and date.
-5. The upload-selected training group is read-only throughout review.
+5. The upload-selected group or individual athlete is read-only throughout review.
 6. Athlete candidates and assignments are restricted to that group, including for ADMIN users.
 7. Every athlete row must be matched to an existing athlete or explicitly skipped before acceptance.
 8. The system does not create new athlete records during review.

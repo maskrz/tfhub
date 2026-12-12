@@ -6,7 +6,7 @@ import pl.tfhub.api.trainingimport.enums.TrainingImportStatus;
 
 public record TrainingImportStatusResponse(
 		long id,
-		long trainingGroupId,
+		Long trainingGroupId,
 		TrainingImportStatus status,
 		OffsetDateTime nextRetryAt,
 		OffsetDateTime createdAt,

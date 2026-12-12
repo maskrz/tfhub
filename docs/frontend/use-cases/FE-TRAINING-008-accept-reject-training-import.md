@@ -6,8 +6,8 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – may accept or reject imports for any group.
-- **COACH** – may accept or reject imports only while currently assigned to the import's group.
+- **ADMIN** – may accept or reject imports for any group or athlete.
+- **COACH** – may accept or reject imports only while assigned to the selected group's or selected athlete's current group.
 - The user is authenticated and backend UC-509 is available.
 - The import is in `REVIEW_REQUIRED` state.
 
@@ -24,11 +24,11 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 ## 4. Confirmation and Data Integrity
 
 - Acceptance and rejection are separate, explicit whole-import operations; never automatically finalize based on OCR confidence or draft validity.
-- Acceptance uses the latest saved draft. The backend revalidates it and atomically creates a `COMPLETED` training if dated, or a `PLANNED` training if undated. TEMPO imports create definitions, segments, matched participations and executions; FREE_TEXT imports create ordered sections and optional private equipment notes, with no athlete records.
+- Acceptance uses the latest saved draft. The backend revalidates it and atomically creates a `COMPLETED` training if dated, or a `PLANNED` training if undated. TEMPO imports create definitions, segments, matched participations and executions; FREE_TEXT imports create ordered sections and optional private equipment notes, without participations or executions, and retain the selected group or individual athlete assignment.
 - Skipped athlete rows do not create persisted participation or execution records.
 - Rejection does not create a training.
 - The optimized JPEG, current draft and processing attempts remain retained after either outcome. The UI must not imply that individual draft-edit history is stored.
-- The group remains the immutable group selected at upload.
+- The group or individual athlete remains the immutable target selected at upload.
 
 ## 5. Loading, Success, and Error Handling
 

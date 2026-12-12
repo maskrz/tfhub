@@ -142,7 +142,7 @@ Use the same numeric representation for training, but do not reuse `TestResult`,
 
 ## 3. Import and draft data
 
-Import/draft rows are not ordinary persisted training records. One required `training_group_id` is selected at upload and is immutable throughout processing, review, and finalization. Do not keep a second editable group field.
+Import/draft rows are not ordinary persisted training records. TEMPO imports select one group; FREE_TEXT imports select either one group or one individual athlete. The selection is immutable throughout processing, review, and finalization. V21 adds an athlete reference and makes the group nullable while preserving existing group imports.
 
 ### 3.1 `training_imports`
 
@@ -151,7 +151,8 @@ One upload and its workflow state.
 | Column | Type | Null | Meaning |
 |---|---|---:|---|
 | `id` | `BIGINT` identity | No | Primary key |
-| `training_group_id` | `BIGINT` | No | Immutable FK to `training_groups.id` |
+| `training_group_id` | `BIGINT` | Yes | Immutable group FK, required unless an individual athlete is selected |
+| `athlete_id` | `BIGINT` | Yes | Immutable athlete FK, mutually exclusive with group and allowed only for FREE_TEXT |
 | `initiated_by_user_id` | `BIGINT` | No | FK to `users.id` |
 | `status` | `VARCHAR` | No | Import lifecycle state |
 | `created_at` | `TIMESTAMPTZ` | No | Upload time |
@@ -282,7 +283,8 @@ erDiagram
   ATHLETES ||--o{ TRAINING_ATHLETE_PARTICIPATIONS : participates
   TRAINING_ATHLETE_PARTICIPATIONS ||--o{ TRAINING_SEGMENT_EXECUTIONS : performs
   TRAINING_SEGMENTS ||--o{ TRAINING_SEGMENT_EXECUTIONS : executed_as
-  TRAINING_GROUPS ||--o{ TRAINING_IMPORTS : selected_for
+  TRAINING_GROUPS o|--o{ TRAINING_IMPORTS : selected_for
+  ATHLETES o|--o{ TRAINING_IMPORTS : selected_for
   USERS ||--o{ TRAINING_IMPORTS : initiated
   TRAINING_IMPORTS ||--|| TRAINING_IMPORT_SOURCE_IMAGES : retains
   TRAINING_IMPORTS ||--o{ TRAINING_IMPORT_ATTEMPTS : processed_by
@@ -356,9 +358,9 @@ Validate the complete JSON file before showing the assignment dialog and again b
 
 Validate new OCR output before atomically replacing the current draft and setting `REVIEW_REQUIRED`. A failed attempt records its failure and leaves any existing valid draft untouched. Retry uses the same optimized source image and creates no second import. Keep recovery simple: a stale processing attempt is marked failed so the import can be explicitly retried; timeout is operational configuration.
 
-Acceptance locks the import, then revalidates the draft, current coach-group authorization, and each matched athlete's current group. In one transaction:
+Acceptance locks the import, then revalidates the draft and current authorization. TEMPO additionally revalidates each matched athlete's current group; individual FREE_TEXT revalidates that its selected athlete is active and accessible. In one transaction:
 
-1. Create one `training_session` using the immutable import group.
+1. Create one `training_session` using the immutable import group or individual athlete.
 2. Create definitions, segments, matched participations, and executions.
 3. Omit skipped rows from persisted training data.
 4. Mark a dated training `COMPLETED`; leave an undated training `PLANNED`. Set the import's accepted-session link and `ACCEPTED` status.
@@ -367,7 +369,7 @@ Any failure rolls back the session and all children and leaves the import unacce
 
 ## 9. Implementation alignment
 
-- The upload-selected group is immutable through processing, review, retry, and finalization. Athlete candidates and assignments are restricted to that group.
+- The upload-selected group or individual athlete is immutable through processing, review, retry, and finalization. TEMPO athlete candidates and matches are restricted to the selected group.
 - The retained source is the optimized JPEG. The original upload bytes are not retained.
 - Processing attempts retain the raw model response when one is returned; the response is not exposed to clients and is excluded from logs unless Gemini diagnostic logging is explicitly enabled.
 - Each import has one current editable draft and its processing-attempt records. User edits do not create draft versions or an audit trail.

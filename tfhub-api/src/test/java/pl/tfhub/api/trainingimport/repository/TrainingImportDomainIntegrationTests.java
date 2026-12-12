@@ -399,6 +399,89 @@ class TrainingImportDomainIntegrationTests {
 	}
 
 	@Test
+	void individualFreeTextImportProcessesAndCreatesOnlyTheSelectedAthleteAssignment() throws IOException {
+		setAuthenticatedUser(2, UserRole.COACH);
+		var upload = uploadService.upload(null, 1L, TrainingType.FREE_TEXT, createUpload("individual.png"));
+		assertNull(upload.trainingGroupId());
+		assertEquals("Ada Lovelace", importListService.listActive().getFirst().athleteName());
+		String response = """
+				{"name":{"value":"Session","uncertain":false},
+				 "trainingDate":{"value":"2026-11-10","uncertain":false},
+				 "sections":[{"sequenceNumber":1,"title":{"value":"Main","uncertain":false},
+				 "content":{"value":"Run","uncertain":false}}]}
+				""";
+		when(geminiClient.recognize(any(), eq(TrainingType.FREE_TEXT))).thenReturn(
+				new GeminiTrainingRecognitionClient.GeminiRecognitionResponse("raw", response));
+		processingService.processClaimedAttempt(processingStateService.claimPending(upload.id()));
+		var draft = draftService.getDraft(upload.id());
+		assertNull(draft.trainingGroup());
+		assertEquals(1L, draft.assignedAthlete().id());
+		assertTrue(draft.validation().readyForAcceptance());
+		jdbcTemplate.update("UPDATE athletes SET active = false WHERE id = 1");
+		assertThrows(AthleteNotFoundException.class, () -> finalizationService.accept(upload.id()));
+		assertEquals(0L, count("training_sessions"));
+		jdbcTemplate.update("UPDATE athletes SET active = true WHERE id = 1");
+		var accepted = finalizationService.accept(upload.id());
+		assertEquals("ATHLETES", jdbcTemplate.queryForObject(
+				"SELECT assignment_type FROM training_sessions WHERE id = ?", String.class, accepted.trainingId()));
+		assertNull(jdbcTemplate.queryForObject(
+				"SELECT training_group_id FROM training_sessions WHERE id = ?", Long.class, accepted.trainingId()));
+		assertEquals(List.of(1L), jdbcTemplate.queryForList(
+				"SELECT athlete_id FROM training_session_athletes WHERE training_session_id = ?",
+				Long.class, accepted.trainingId()));
+		assertEquals(0L, count("training_athlete_participations"));
+	}
+
+	@Test
+	void individualImportEnforcesTargetAndCurrentAthleteAccess() throws IOException {
+		var photo = createUpload("individual.png");
+		setAuthenticatedUser(2, UserRole.COACH);
+		assertThrows(AthleteNotFoundException.class, () -> uploadService.upload(null, 2L, TrainingType.FREE_TEXT, photo));
+		assertThrows(pl.tfhub.api.trainingimport.exception.InvalidTrainingImportUploadException.class,
+				() -> uploadService.upload(null, 1L, TrainingType.TEMPO, photo));
+		assertThrows(pl.tfhub.api.trainingimport.exception.InvalidTrainingImportUploadException.class,
+				() -> uploadService.upload(1L, 1L, TrainingType.FREE_TEXT, photo));
+		assertThrows(pl.tfhub.api.trainingimport.exception.InvalidTrainingImportUploadException.class,
+				() -> uploadService.upload(null, null, TrainingType.FREE_TEXT, photo));
+		var upload = uploadService.upload(null, 1L, TrainingType.FREE_TEXT, photo);
+		assertEquals(1, importListService.listActive().size());
+		jdbcTemplate.update("UPDATE athletes SET training_group_id = 2 WHERE id = 1");
+		assertTrue(importListService.listActive().isEmpty());
+		assertThrows(TrainingImportNotFoundException.class, () -> processingService.getStatus(upload.id()));
+		assertThrows(TrainingImportNotFoundException.class, () -> sourceImageService.getSourceImage(upload.id()));
+		setAuthenticatedUser(1, UserRole.ADMIN);
+		assertEquals(1, importListService.listActive().size());
+		jdbcTemplate.update("UPDATE athletes SET active = false WHERE id = 1");
+		assertThrows(AthleteNotFoundException.class, () -> uploadService.upload(null, 1L, TrainingType.FREE_TEXT, photo));
+	}
+
+	@Test
+	void databaseRejectsInvalidImportAssignments() {
+		assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+				INSERT INTO training_imports (training_group_id, athlete_id, training_type, initiated_by_user_id)
+				VALUES (1, 1, 'FREE_TEXT', 1)
+				"""));
+		assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+				INSERT INTO training_imports (training_group_id, athlete_id, training_type, initiated_by_user_id)
+				VALUES (NULL, 1, 'TEMPO', 1)
+				"""));
+		assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+				INSERT INTO training_imports (training_group_id, athlete_id, training_type, initiated_by_user_id)
+				VALUES (NULL, NULL, 'FREE_TEXT', 1)
+				"""));
+	}
+
+	@Test
+	void adminCanImportForAnUngroupedActiveAthlete() throws IOException {
+		jdbcTemplate.update("UPDATE athletes SET training_group_id = NULL WHERE id = 1");
+		var upload = uploadService.upload(null, 1L, TrainingType.FREE_TEXT, createUpload("ungrouped.png"));
+		assertEquals("Ada Lovelace", importListService.listActive().getFirst().athleteName());
+		setAuthenticatedUser(2, UserRole.COACH);
+		assertTrue(importListService.listActive().isEmpty());
+		assertThrows(TrainingImportNotFoundException.class, () -> processingService.getStatus(upload.id()));
+	}
+
+	@Test
 	void unauthenticatedAndAthleteUsersCannotUpload() throws IOException {
 		SecurityContextHolder.clearContext();
 		assertThrows(AccessDeniedException.class, () -> uploadService.upload(1, createUpload("anonymous.png")));
@@ -1602,7 +1685,8 @@ class TrainingImportDomainIntegrationTests {
 				storage,
 				trainingGroupService,
 				accountManagementService,
-				accessScopeService);
+				accessScopeService,
+				athleteService);
 	}
 
 	private TrainingImportProperties propertiesWithStoragePath(Path path) {

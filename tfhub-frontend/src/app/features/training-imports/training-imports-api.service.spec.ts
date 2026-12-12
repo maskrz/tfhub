@@ -69,6 +69,16 @@ describe('TrainingImportsApiService', () => {
 
   });
 
+  it('uploads a FREE_TEXT image for an athlete without a group', () => {
+    const image = new File(['image'], 'training.png', { type: 'image/png' });
+    service.upload(null, image, 'FREE_TEXT', 11).subscribe();
+    const request = httpTesting.expectOne('/api/training-imports');
+    expect(request.request.body.get('trainingType')).toBe('FREE_TEXT');
+    expect(request.request.body.get('athleteId')).toBe('11');
+    expect(request.request.body.has('trainingGroupId')).toBe(false);
+    request.flush({ id: 21, trainingGroupId: null, status: 'PENDING', possibleDuplicate: false });
+  });
+
   it('rejects the specified import using POST', () => {
     service.reject(21).subscribe();
     const request = httpTesting.expectOne('/api/training-imports/21/reject');

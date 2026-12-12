@@ -184,7 +184,7 @@ public class TrainingImportProcessingStateService {
 			return new ProcessingInput(
 					attemptId,
 					trainingImport.getId(),
-					trainingImport.getTrainingGroup().getId(),
+					trainingImport.getTrainingGroup() == null ? null : trainingImport.getTrainingGroup().getId(),
 					trainingImport.getTrainingType(),
 					imageStorage.load(sourceImage.getStorageKey()));
 		} catch (RuntimeException exception) {
@@ -362,7 +362,7 @@ public class TrainingImportProcessingStateService {
 				.orElse(null);
 		return new TrainingImportStatusResponse(
 				trainingImport.getId(),
-				trainingImport.getTrainingGroup().getId(),
+				trainingImport.getTrainingGroup() == null ? null : trainingImport.getTrainingGroup().getId(),
 				trainingImport.getStatus(),
 				trainingImport.getNextRetryAt(),
 				trainingImport.getCreatedAt(),
@@ -528,7 +528,7 @@ public class TrainingImportProcessingStateService {
 	public record ProcessingInput(
 			long attemptId,
 			long importId,
-			long trainingGroupId,
+			Long trainingGroupId,
 			TrainingType trainingType,
 			byte[] image) {
 	}

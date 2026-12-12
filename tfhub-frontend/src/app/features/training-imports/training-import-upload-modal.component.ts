@@ -7,6 +7,8 @@ import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/trai
 import { TrainingImportUploadResponse } from './training-import.model';
 import { TrainingImportsApiService } from './training-imports-api.service';
 import { TrainingType } from '../trainings/training.model';
+import { AthleteResponse } from '../athletes/athlete.model';
+import { AthletesApiService } from '../athletes/athletes-api.service';
 
 const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png']);
 const SUPPORTED_IMAGE_EXTENSIONS = /\.(jpe?g|png)$/i;
@@ -31,9 +33,15 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
   readonly imageError = signal<string | null>(null);
   readonly selectedImage = signal<File | null>(null);
   readonly trainingType = signal<TrainingType>('TEMPO');
+  readonly assignmentType = signal<'GROUP' | 'ATHLETES'>('GROUP');
+  readonly athletes = signal<AthleteResponse[]>([]);
+  readonly athletesLoading = signal(false);
+  readonly athletesError = signal<string | null>(null);
+  readonly athleteId = new FormControl<number | null>(null, Validators.required);
   readonly trainingGroupId = new FormControl<number | null>(null, Validators.required);
 
   private readonly groupsApi = inject(TrainingGroupsApiService);
+  private readonly athletesApi = inject(AthletesApiService);
   private readonly importsApi = inject(TrainingImportsApiService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -46,9 +54,11 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
 
   get canSubmit(): boolean {
     const groupId = this.trainingGroupId.value;
+    const assignmentValid = this.assignmentType() === 'GROUP'
+      ? groupId !== null && this.groups().some((group) => group.id === groupId)
+      : this.athleteId.value !== null && this.athletes().some((athlete) => athlete.id === this.athleteId.value);
     return !this.uploading()
-      && groupId !== null
-      && this.groups().some((group) => group.id === groupId)
+      && assignmentValid
       && this.selectedImage() !== null;
   }
 
@@ -66,7 +76,26 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
     if (!(select instanceof HTMLSelectElement)) return;
     if (select.value === 'TEMPO' || select.value === 'FREE_TEXT') {
       this.trainingType.set(select.value);
+      if (select.value === 'TEMPO') this.assignmentType.set('GROUP');
     }
+  }
+
+  onAssignmentTypeChange(event: Event): void {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement)) return;
+    if (select.value !== 'GROUP' && select.value !== 'ATHLETES') return;
+    this.assignmentType.set(select.value);
+    this.errorMessage.set(null);
+    if (select.value === 'ATHLETES') this.loadAthletes();
+  }
+
+  onAthleteChange(event: Event): void {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement)) return;
+    const athleteId = select.value === '' ? null : Number(select.value);
+    if (athleteId !== null && !this.athletes().some((athlete) => athlete.id === athleteId)) return;
+    this.athleteId.setValue(athleteId);
+    this.errorMessage.set(null);
   }
 
   onImageChange(event: Event): void {
@@ -102,19 +131,27 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
     this.loadGroups();
   }
 
+  retryLoadingAthletes(): void {
+    this.loadAthletes();
+  }
+
   submit(): void {
     if (this.uploading()) return;
     this.attemptedSubmit.set(true);
     this.errorMessage.set(null);
     this.trainingGroupId.markAsTouched();
+    this.athleteId.markAsTouched();
     if (!this.canSubmit) return;
 
     const groupId = this.trainingGroupId.value;
     const image = this.selectedImage();
-    if (groupId === null || image === null) return;
+    if (image === null) return;
 
     this.uploading.set(true);
-    this.importsApi.upload(groupId, image, this.trainingType()).pipe(
+    const upload = this.assignmentType() === 'GROUP'
+      ? this.importsApi.upload(groupId, image, this.trainingType())
+      : this.importsApi.upload(null, image, this.trainingType(), this.athleteId.value);
+    upload.pipe(
       take(1),
       catchError((error: unknown) => {
         this.errorMessage.set(this.getUploadErrorMessage(error));
@@ -159,6 +196,25 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
     });
   }
 
+  private loadAthletes(): void {
+    this.athletesLoading.set(true);
+    this.athletesError.set(null);
+    this.athletesApi.getActive().pipe(
+      take(1),
+      catchError(() => {
+        this.athletesError.set('Nie udało się pobrać dostępnych zawodników.');
+        return EMPTY;
+      }),
+      finalize(() => this.athletesLoading.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((athletes) => {
+      this.athletes.set(athletes);
+      if (this.athleteId.value !== null && !athletes.some((athlete) => athlete.id === this.athleteId.value)) {
+        this.athleteId.setValue(null);
+      }
+    });
+  }
+
   private getGroupsErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse && error.status === 401) {
       return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
@@ -174,10 +230,10 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
       return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
     }
     if (error instanceof HttpErrorResponse && error.status === 403) {
-      return 'Nie masz dostępu do wybranej grupy treningowej.';
+      return 'Nie masz dostępu do wybranej grupy lub zawodnika.';
     }
     if (error instanceof HttpErrorResponse && error.status === 404) {
-      return 'Nie znaleziono wybranej grupy treningowej.';
+      return 'Nie znaleziono wybranej grupy lub zawodnika.';
     }
     if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 413)) {
       return 'Nie udało się przesłać zdjęcia. Sprawdź jego format i rozmiar.';

@@ -20,12 +20,14 @@ export class TrainingImportsApiService {
   }
 
   upload(
-    trainingGroupId: number,
+    trainingGroupId: number | null,
     image: File,
     trainingType: TrainingType = 'TEMPO',
+    athleteId: number | null = null,
   ): Observable<TrainingImportUploadResponse> {
     const formData = new FormData();
-    formData.append('trainingGroupId', String(trainingGroupId));
+    if (trainingGroupId !== null) formData.append('trainingGroupId', String(trainingGroupId));
+    if (athleteId !== null) formData.append('athleteId', String(athleteId));
     formData.append('trainingType', trainingType);
     formData.append('image', image, image.name);
     return this.http.post<TrainingImportUploadResponse>('/api/training-imports', formData);

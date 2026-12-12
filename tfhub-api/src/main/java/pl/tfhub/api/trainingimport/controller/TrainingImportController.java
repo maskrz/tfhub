@@ -65,7 +65,8 @@ public class TrainingImportController {
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<TrainingImportUploadResponse> upload(
-			@RequestParam("trainingGroupId") long trainingGroupId,
+			@RequestParam(name = "trainingGroupId", required = false) Long trainingGroupId,
+			@RequestParam(name = "athleteId", required = false) Long athleteId,
 			@RequestParam(name = "trainingType", defaultValue = "TEMPO") TrainingType trainingType,
 			MultipartHttpServletRequest request) {
 		MultiValueMap<String, MultipartFile> files = request.getMultiFileMap();
@@ -73,7 +74,7 @@ public class TrainingImportController {
 		if (files.size() != 1 || images == null || images.size() != 1) {
 			throw new InvalidTrainingImportUploadException("Exactly one image file is required");
 		}
-		return ResponseEntity.accepted().body(uploadService.upload(trainingGroupId, trainingType, images.get(0)));
+		return ResponseEntity.accepted().body(uploadService.upload(trainingGroupId, athleteId, trainingType, images.get(0)));
 	}
 
 	@GetMapping("/{importId}")

@@ -1,5 +1,6 @@
 package pl.tfhub.api.trainingimport.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import pl.tfhub.api.trainingimport.enums.TrainingImportStatus;
@@ -7,7 +8,7 @@ import pl.tfhub.api.training.enums.TrainingType;
 
 public record TrainingImportListItemResponse(
 		long id,
-		long trainingGroupId,
+		Long trainingGroupId,
 		String trainingGroupName,
 		TrainingType trainingType,
 		TrainingImportStatus status,
@@ -16,7 +17,9 @@ public record TrainingImportListItemResponse(
 		boolean possibleDuplicate,
 		String name,
 		LocalDate trainingDate,
-		String failureMessage) {
+		String failureMessage,
+		@JsonInclude(JsonInclude.Include.NON_NULL) Long athleteId,
+		@JsonInclude(JsonInclude.Include.NON_NULL) String athleteName) {
 
 	public TrainingImportListItemResponse(
 			long id,
@@ -30,6 +33,6 @@ public record TrainingImportListItemResponse(
 			LocalDate trainingDate,
 			String failureMessage) {
 		this(id, trainingGroupId, trainingGroupName, TrainingType.TEMPO, status,
-				nextRetryAt, createdAt, possibleDuplicate, name, trainingDate, failureMessage);
+				nextRetryAt, createdAt, possibleDuplicate, name, trainingDate, failureMessage, null, null);
 	}
 }

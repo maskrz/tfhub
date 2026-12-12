@@ -42,7 +42,9 @@ public class TrainingImportAccessService {
 				: importRepository.findById(importId))
 				.orElseThrow(() -> new TrainingImportNotFoundException(importId));
 		if (accessScopeService.currentUser().role() == UserRole.COACH
-				&& !accessScopeService.assignedGroupIds().contains(trainingImport.getTrainingGroup().getId())) {
+				&& (trainingImport.getTrainingGroup() != null
+						? !accessScopeService.assignedGroupIds().contains(trainingImport.getTrainingGroup().getId())
+						: !accessScopeService.canAccessAthlete(trainingImport.getAthlete().getId()))) {
 			throw new TrainingImportNotFoundException(importId);
 		}
 		return trainingImport;

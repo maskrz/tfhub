@@ -224,6 +224,9 @@ public class TrainingImportDraftService {
 	@Transactional(readOnly = true)
 	public List<TrainingImportAthleteCandidateResponse> findAthleteCandidates(long importId, String query) {
 		TrainingImport trainingImport = getReviewableImport(importId);
+		if (trainingImport.getTrainingGroup() == null) {
+			throw new InvalidTrainingImportDraftException("Athlete matching requires a group-assigned import");
+		}
 		String normalizedQuery = query == null ? null : query.strip().toLowerCase(Locale.ROOT);
 		if (normalizedQuery != null && normalizedQuery.isEmpty()) {
 			normalizedQuery = null;
@@ -292,7 +295,7 @@ public class TrainingImportDraftService {
 			TrainingImportDraft draft,
 			DraftData data,
 			TrainingImport trainingImport) {
-		Set<Long> eligibleSuggestionIds = athleteRepository
+		Set<Long> eligibleSuggestionIds = trainingImport.getTrainingGroup() == null ? Set.of() : athleteRepository
 				.findByTrainingGroup_IdOrderByLastNameAscFirstNameAscIdAsc(trainingImport.getTrainingGroup().getId())
 				.stream().filter(Athlete::isActive).map(Athlete::getId).collect(java.util.stream.Collectors.toSet());
 		Map<Long, List<TrainingImportDraftSegment>> segmentsByDefinition = new HashMap<>();
@@ -378,12 +381,13 @@ public class TrainingImportDraftService {
 				.toList();
 
 		List<TrainingImportDraftResponse.ValidationIssue> issues =
-				validateReadiness(draft, data, trainingImport.getTrainingGroup().getId());
+				validateReadiness(draft, data, trainingImport.getTrainingGroup() == null
+						? null : trainingImport.getTrainingGroup().getId());
 		return new TrainingImportDraftResponse(
 				trainingImport.getId(),
 				trainingImport.getStatus(),
 				trainingImport.getTrainingType(),
-				new TrainingGroupResponse(
+				trainingImport.getTrainingGroup() == null ? null : new TrainingGroupResponse(
 						trainingImport.getTrainingGroup().getId(),
 						trainingImport.getTrainingGroup().getName()),
 				draft.getName(),
@@ -396,7 +400,9 @@ public class TrainingImportDraftService {
 				trainingImport.getTrainingType() == TrainingType.FREE_TEXT ? draft.getEquipment() : null,
 				trainingImport.getTrainingType() == TrainingType.FREE_TEXT ? equipmentMetadata(draft) : null,
 				trainingImport.getTrainingType() == TrainingType.FREE_TEXT
-						? TrainingImportRecognitionMetadata.isReviewed(equipmentMetadata(draft)) : null);
+						? TrainingImportRecognitionMetadata.isReviewed(equipmentMetadata(draft)) : null,
+				trainingImport.getAthlete() == null
+						? null : TrainingImportAthleteCandidateResponse.from(trainingImport.getAthlete()));
 	}
 
 	private Map<String, Object> equipmentMetadata(TrainingImportDraft draft) {
@@ -428,7 +434,7 @@ public class TrainingImportDraftService {
 	private List<TrainingImportDraftResponse.ValidationIssue> validateReadiness(
 			TrainingImportDraft draft,
 			DraftData data,
-			long groupId) {
+			Long groupId) {
 		List<TrainingImportDraftResponse.ValidationIssue> issues = new ArrayList<>();
 		addRecognitionIssue(issues, "training", draft.getRecognitionMetadata(),
 				TrainingImportRecognitionMetadata.isReviewed(draft.getRecognitionMetadata()));

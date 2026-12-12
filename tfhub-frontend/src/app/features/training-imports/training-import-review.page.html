@@ -60,7 +60,11 @@
             <span class="status-badge">Do weryfikacji</span>
           </div>
           <p>Rodzaj treningu: <strong>{{ current.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }}</strong></p>
-          <p>Grupa treningowa: <strong>{{ current.trainingGroup.name }}</strong></p>
+          @if (current.trainingGroup; as group) {
+            <p>Grupa treningowa: <strong>{{ group.name }}</strong></p>
+          } @else if (current.assignedAthlete; as athlete) {
+            <p>Zawodnik: <strong>{{ athlete.firstName }} {{ athlete.lastName }}</strong></p>
+          }
           @if (isUncertain(current.recognitionMetadata)) {
             <label class="checkbox review-confirmation" [class.needs-review]="needsTrainingReview()">
               <input type="checkbox" formControlName="recognitionReviewed" />

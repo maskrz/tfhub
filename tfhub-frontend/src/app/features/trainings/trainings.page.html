@@ -236,7 +236,7 @@
                 }
               </td>
               <td data-label="Data">{{ item.trainingDate ? formatDate(item.trainingDate) : '—' }}</td>
-              <td data-label="Grupa treningowa">{{ item.trainingGroupName }}</td>
+              <td data-label="Przypisanie">{{ item.trainingGroupName ?? item.athleteName }}</td>
               <td data-label="Liczba uczestników">—</td>
               <td data-label="Status">
                 <span class="status-badge">{{ importStatusLabel(item.status) }}</span>

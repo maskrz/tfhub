@@ -75,6 +75,22 @@ describe('TrainingImportReviewPage', () => {
     fixture.detectChanges();
   }
 
+  it('displays the individual athlete for a FREE_TEXT import without requesting matching candidates', async () => {
+    const individual: TrainingImportDraft = {
+      ...structuredClone(draft),
+      trainingType: 'FREE_TEXT',
+      trainingGroup: null,
+      assignedAthlete: { id: 4, firstName: 'Ada', lastName: 'Kowalska',
+        birthYear: 2000, gender: 'FEMALE', active: true },
+      definitions: [],
+      sections: [{ id: 1, sequenceNumber: 1, title: 'Trening', content: 'Bieg',
+        recognitionMetadata: {}, recognitionReviewed: false }],
+    };
+    await createPage(individual);
+    expect(fixture.nativeElement.textContent).toContain('Ada Kowalska');
+    expect(api.getCandidates).not.toHaveBeenCalled();
+  });
+
   it('lets staff correct and confirm uncertain equipment before saving a FREE_TEXT draft', async () => {
     const freeText: TrainingImportDraft = {
       ...structuredClone(draft),

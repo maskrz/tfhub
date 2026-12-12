@@ -25,7 +25,8 @@ public record TrainingImportDraftResponse(
 		Validation validation,
 		@JsonInclude(JsonInclude.Include.NON_NULL) String equipment,
 		@JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Object> equipmentRecognitionMetadata,
-		@JsonInclude(JsonInclude.Include.NON_NULL) Boolean equipmentRecognitionReviewed) {
+		@JsonInclude(JsonInclude.Include.NON_NULL) Boolean equipmentRecognitionReviewed,
+		@JsonInclude(JsonInclude.Include.NON_NULL) TrainingImportAthleteCandidateResponse assignedAthlete) {
 
 	public TrainingImportDraftResponse(
 			long importId,
@@ -38,7 +39,7 @@ public record TrainingImportDraftResponse(
 			List<Definition> definitions,
 			Validation validation) {
 		this(importId, status, TrainingType.TEMPO, trainingGroup, name, trainingDate,
-				recognitionMetadata, recognitionReviewed, definitions, List.of(), validation, null, null, null);
+				recognitionMetadata, recognitionReviewed, definitions, List.of(), validation, null, null, null, null);
 	}
 
 	public record Definition(

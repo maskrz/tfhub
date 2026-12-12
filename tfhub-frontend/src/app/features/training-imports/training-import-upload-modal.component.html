@@ -24,6 +24,18 @@
       </select>
     </div>
 
+    @if (trainingType() === 'FREE_TEXT') {
+      <div class="field">
+        <label for="assignment-type">Przypisz do</label>
+        <select id="assignment-type" class="field-control select-with-arrow" [value]="assignmentType()"
+          [disabled]="uploading()" (change)="onAssignmentTypeChange($event)">
+          <option value="GROUP">Grupy treningowej</option>
+          <option value="ATHLETES">Zawodnika</option>
+        </select>
+      </div>
+    }
+
+    @if (assignmentType() === 'GROUP') {
     <div class="field">
       <label for="training-group">Grupa treningowa <span aria-hidden="true">*</span></label>
       <select
@@ -60,6 +72,34 @@
         </div>
       }
     </div>
+    } @else {
+      <div class="field">
+        <label for="training-athlete">Zawodnik <span aria-hidden="true">*</span></label>
+        <select id="training-athlete" class="field-control select-with-arrow"
+          [value]="athleteId.value ?? ''" [disabled]="athletesLoading() || uploading() || athletes().length === 0"
+          [attr.aria-invalid]="attemptedSubmit() && athleteId.invalid ? 'true' : null"
+          (change)="onAthleteChange($event)">
+          <option value="" disabled>Wybierz zawodnika</option>
+          @for (athlete of athletes(); track athlete.id) {
+            <option [value]="athlete.id">{{ athlete.firstName }} {{ athlete.lastName }} ({{ athlete.birthYear }})</option>
+          }
+        </select>
+        @if (athletesLoading()) {
+          <span class="field-hint" role="status">Ładowanie zawodników...</span>
+        } @else if (athletes().length === 0 && !athletesError()) {
+          <span class="field-hint" role="status">Nie masz dostępnych aktywnych zawodników.</span>
+        }
+        @if (attemptedSubmit() && athleteId.invalid) {
+          <span class="field-error">Wybierz zawodnika.</span>
+        }
+        @if (athletesError(); as message) {
+          <div class="field-error" role="alert">
+            <span>{{ message }}</span>
+            <button type="button" class="button button--secondary" (click)="retryLoadingAthletes()">Spróbuj ponownie</button>
+          </div>
+        }
+      </div>
+    }
 
     <div class="field">
       <label for="training-image">Zdjęcie karty treningowej <span aria-hidden="true">*</span></label>

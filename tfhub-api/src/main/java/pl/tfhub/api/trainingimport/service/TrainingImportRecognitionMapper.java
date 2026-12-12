@@ -47,7 +47,7 @@ public class TrainingImportRecognitionMapper {
 
 	public TrainingImportRecognizedDraft validateAndMap(
 			String candidateText,
-			long trainingGroupId,
+			Long trainingGroupId,
 			TrainingType trainingType) {
 		TrainingImportRecognitionData recognized = normalizeDate(parse(candidateText));
 		if (trainingType == TrainingType.FREE_TEXT) {

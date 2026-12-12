@@ -72,6 +72,12 @@ describe('TrainingImportStatusPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Grupa nr 7');
   });
 
+  it('shows individual assignment when no group is selected', async () => {
+    await createPage(() => of({ ...failedStatus, trainingGroupId: null }));
+    expect(fixture.nativeElement.textContent).toContain('Indywidualne');
+    expect(fixture.nativeElement.textContent).not.toContain('Grupa nr null');
+  });
+
   it('retries the same import once and resumes polling after success', async () => {
     let statusRequestCount = 0;
     await createPage(() => {

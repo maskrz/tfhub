@@ -10,8 +10,8 @@ Rejection must preserve the import, its current draft, processing attempts and o
 
 ## 2. Actors
 
-- **ADMIN** – can accept or reject imports belonging to any training group.
-- **COACH** – can accept or reject imports belonging to groups currently assigned to that coach.
+- **ADMIN** – can accept or reject imports for any group or athlete.
+- **COACH** – can accept or reject imports for assigned groups or individual athletes currently in assigned groups.
 
 ## 3. Preconditions
 
@@ -31,25 +31,25 @@ Rejection must preserve the import, its current draft, processing attempts and o
 - Individual cells, athletes or training definitions cannot be accepted separately.
 - Acceptance creates exactly one persisted training session using the import's immutable type and latest saved, validated draft.
 - For `TEMPO`, the persisted session includes the training name/date, one assigned group, ordered definitions/segments, matched participations and valid executions.
-- For `FREE_TEXT`, the persisted session includes the training name/date, one assigned group, ordered free-text sections and the latest saved optional equipment note. It creates no definitions, athlete participations or execution records.
+- For `FREE_TEXT`, the persisted session includes the training name/date, the selected group or individual athlete assignment, ordered free-text sections and the latest saved optional equipment note. It creates no definitions, athlete participations or execution records.
 - Athlete rows explicitly marked as skipped must not create athlete participations or execution records.
 - Unresolved athlete rows must prevent acceptance.
-- Only athletes matched to existing athletes belonging to the selected training group may be persisted.
+- For TEMPO, only athletes matched to existing athletes belonging to the selected training group may be persisted.
 - An athlete may participate in only one training definition within the created training session.
 - Training definitions and segments must preserve their reviewed order.
 - Execution status, measured results and spike usage must preserve the values confirmed during review.
 - A dated import creates a `COMPLETED` session, even if some executions remain `PENDING`. An undated import creates a `PLANNED` session.
 - Undated TEMPO acceptance preserves matched participations and PENDING executions. Any non-PENDING execution in a matched row requires a date; skipped rows are not imported.
-- The created training session must retain the immutable group selected during upload.
+- The created training session must retain the immutable group or individual athlete selected during upload.
 - The import must transition to ACCEPTED only after the complete training session and its related data have been successfully persisted.
 
 ### 4.2 Acceptance Validation
 
 - The complete draft must be validated again during acceptance.
 - The draft must contain a non-empty training name and, when supplied, a valid date.
-- The import must reference the existing training group selected during upload; the group is immutable.
-- The requesting user must still be authorized for the selected group.
-- The draft must contain at least one training definition.
+- The import must retain the existing group or individual athlete selected during upload; the target is immutable.
+- The requesting user must still be authorized for the selected target, and an individual athlete must still be active.
+- A TEMPO draft must contain at least one training definition.
 - Every definition must have a non-empty name and at least one valid segment.
 - Every segment must have a positive distance and valid unique ordering within its definition.
 - A null distance blocks acceptance; the validation error identifies the definition and segment.
@@ -99,10 +99,10 @@ Rejection must preserve the import, its current draft, processing attempts and o
 ## 5. Authorization Rules
 
 - Only authenticated ADMIN and COACH users may accept or reject training imports.
-- ADMIN can accept or reject imports belonging to any existing training group.
-- COACH can accept or reject imports only while currently assigned to the import's selected group.
-- Authorization must be checked against the immutable group selected during upload.
-- A coach who is no longer assigned to the import's group cannot accept or reject it.
+- ADMIN can accept or reject imports for any group or athlete.
+- COACH can accept or reject imports only while currently assigned to the selected group or selected athlete's current group.
+- Authorization must be checked against the immutable target selected during upload.
+- A coach who no longer has that assignment cannot accept or reject the import.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.
 - The backend must not rely on client-supplied user identifiers, roles or group assignments.
 
@@ -111,11 +111,11 @@ Rejection must preserve the import, its current draft, processing attempts and o
 - **Unauthenticated request:** access is rejected.
 - **User without ADMIN or COACH role:** access is rejected.
 - **Import does not exist:** the operation returns an appropriate not-found response.
-- **COACH is not currently assigned to the import's group:** the operation returns the same not-found response as for a nonexistent import.
+- **COACH is not currently assigned to the target group or the individual athlete's current group:** the operation returns the same not-found response as for a nonexistent import.
 - **Import is not in REVIEW_REQUIRED state:** acceptance or rejection is rejected.
 - **Draft is missing or invalid:** acceptance is rejected.
-- **Training group does not exist:** acceptance is rejected.
-- **COACH is no longer assigned to the selected group:** acceptance or rejection is rejected.
+- **Selected group or athlete does not exist, or the selected athlete is inactive:** acceptance is rejected.
+- **COACH is no longer assigned to the selected group or the selected athlete's current group:** acceptance or rejection is rejected.
 - **Training name or supplied date is invalid, or matched non-PENDING execution data lacks a date:** acceptance is rejected.
 - **No valid training definitions exist:** acceptance is rejected.
 - **Training definition has no segments:** acceptance is rejected.
@@ -189,8 +189,8 @@ Use `POST /api/training-imports/{importId}/reject`.
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can accept or reject imports belonging to any training group.
-2. COACH can accept or reject imports only while currently assigned to the import's selected group.
+1. ADMIN can accept or reject imports for any group or athlete.
+2. COACH can accept or reject imports only while assigned to the selected group or selected athlete's current group.
 3. Acceptance requires an import in REVIEW_REQUIRED state.
 4. Rejection requires an import in REVIEW_REQUIRED state.
 5. Acceptance confirms the complete reviewed draft in one operation.
@@ -199,7 +199,7 @@ Use `POST /api/training-imports/{importId}/reject`.
 8. Only existing athletes belonging to the selected group can be persisted as participants.
 9. Skipped athlete rows do not create athlete participations or execution records.
 10. Acceptance creates exactly one training session, `COMPLETED` if dated and `PLANNED` if undated.
-11. A TEMPO session contains the reviewed definitions, segments, participants and execution data; a FREE_TEXT session contains its ordered sections and no athlete records. TEMPO participation and execution changes after creation use UC-510.
+11. A TEMPO session contains the reviewed definitions, segments, participants and execution data; a FREE_TEXT session contains its ordered sections and selected assignment, but no participations or executions. TEMPO participation and execution changes after creation use UC-510.
 12. Execution statuses, measured results and spike usage are preserved.
 13. The import transitions to ACCEPTED only after successful creation of all training data.
 14. Acceptance is atomic: failure leaves no partially created training data and the import remains REVIEW_REQUIRED.

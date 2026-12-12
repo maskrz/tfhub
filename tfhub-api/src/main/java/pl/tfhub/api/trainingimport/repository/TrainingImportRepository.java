@@ -17,16 +17,20 @@ public interface TrainingImportRepository extends JpaRepository<TrainingImport, 
 	@Query("""
 			SELECT new pl.tfhub.api.trainingimport.dto.response.TrainingImportListItemResponse(
 				i.id, g.id, g.name, i.trainingType, i.status, i.nextRetryAt, i.createdAt, i.possibleDuplicate,
-				d.name, d.trainingDate, a.failureMessage)
+				d.name, d.trainingDate, a.failureMessage, athlete.id,
+				CASE WHEN athlete.id IS NULL THEN NULL ELSE CONCAT(athlete.firstName, ' ', athlete.lastName) END)
 			FROM TrainingImport i
-			JOIN i.trainingGroup g
+			LEFT JOIN i.trainingGroup g
+			LEFT JOIN i.athlete athlete
+			LEFT JOIN athlete.trainingGroup athleteGroup
 			LEFT JOIN TrainingImportDraft d ON d.trainingImport = i
 			LEFT JOIN TrainingImportAttempt a ON a.trainingImport = i
 				AND a.attemptNumber = (
 					SELECT MAX(latest.attemptNumber) FROM TrainingImportAttempt latest
 					WHERE latest.trainingImport = i
 				)
-			WHERE i.status IN :statuses AND (:admin = true OR g.id IN :groupIds)
+			WHERE i.status IN :statuses AND (:admin = true OR g.id IN :groupIds
+				OR athleteGroup.id IN :groupIds)
 			ORDER BY i.createdAt DESC, i.id DESC
 			""")
 	java.util.List<TrainingImportListItemResponse> findActiveForGroups(

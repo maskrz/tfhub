@@ -83,9 +83,9 @@ public class TrainingImportFinalizationService {
 			CreateTrainingResponse created = freeTextTrainingService.create(new CreateFreeTextTrainingRequest(
 					draft.name(),
 					draft.trainingDate(),
-					TrainingAssignmentType.GROUP,
-					trainingImport.getTrainingGroup().getId(),
-					List.of(),
+					trainingImport.getAthlete() == null ? TrainingAssignmentType.GROUP : TrainingAssignmentType.ATHLETES,
+					trainingImport.getTrainingGroup() == null ? null : trainingImport.getTrainingGroup().getId(),
+					trainingImport.getAthlete() == null ? List.of() : List.of(trainingImport.getAthlete().getId()),
 					sections,
 					draft.equipment()));
 			if (draft.trainingDate() != null) {

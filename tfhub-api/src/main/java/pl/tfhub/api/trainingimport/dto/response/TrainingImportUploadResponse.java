@@ -4,7 +4,7 @@ import pl.tfhub.api.trainingimport.enums.TrainingImportStatus;
 
 public record TrainingImportUploadResponse(
 		long id,
-		long trainingGroupId,
+		Long trainingGroupId,
 		TrainingImportStatus status,
 		boolean possibleDuplicate) {
 }

@@ -97,8 +97,8 @@ class TrainingImportControllerTests {
 
 	@Test
 	void acceptsExactlyOneImageAndReturnsUploadDetails() throws Exception {
-		when(uploadService.upload(eq(7L), eq(pl.tfhub.api.training.enums.TrainingType.TEMPO), any()))
-				.thenReturn(new TrainingImportUploadResponse(42, 7, TrainingImportStatus.PENDING, true));
+		when(uploadService.upload(eq(7L), eq(null), eq(pl.tfhub.api.training.enums.TrainingType.TEMPO), any()))
+				.thenReturn(new TrainingImportUploadResponse(42, 7L, TrainingImportStatus.PENDING, true));
 
 		mockMvc.perform(uploadRequest().file(image("photo.png")))
 				.andExpect(status().isAccepted())
@@ -111,7 +111,7 @@ class TrainingImportControllerTests {
 						}
 						""", true));
 
-		verify(uploadService).upload(eq(7L), eq(pl.tfhub.api.training.enums.TrainingType.TEMPO), any());
+		verify(uploadService).upload(eq(7L), eq(null), eq(pl.tfhub.api.training.enums.TrainingType.TEMPO), any());
 	}
 
 	@Test
@@ -125,6 +125,19 @@ class TrainingImportControllerTests {
 		mockMvc.perform(uploadRequest()
 						.file(new MockMultipartFile("other", "photo.png", MediaType.IMAGE_PNG_VALUE, new byte[] {1})))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void acceptsFreeTextUploadForAnAthlete() throws Exception {
+		when(uploadService.upload(eq(null), eq(11L), eq(pl.tfhub.api.training.enums.TrainingType.FREE_TEXT), any()))
+				.thenReturn(new TrainingImportUploadResponse(42, null, TrainingImportStatus.PENDING, false));
+		mockMvc.perform(multipart("/api/training-imports")
+						.file(image("photo.png")).param("athleteId", "11").param("trainingType", "FREE_TEXT"))
+				.andExpect(status().isAccepted())
+				.andExpect(content().json("""
+						{"id":42,"trainingGroupId":null,"status":"PENDING","possibleDuplicate":false}
+						""", true));
+		verify(uploadService).upload(eq(null), eq(11L), eq(pl.tfhub.api.training.enums.TrainingType.FREE_TEXT), any());
 	}
 
 	@Test
@@ -262,7 +275,7 @@ class TrainingImportControllerTests {
 	void retrievesSanitizedStatusAndRetriesWithAcceptedResponse() throws Exception {
 		TrainingImportStatusResponse statusResponse = new TrainingImportStatusResponse(
 				42,
-				7,
+				7L,
 				TrainingImportStatus.FAILED,
 				null,
 				java.time.OffsetDateTime.parse("2026-11-12T10:00:00Z"),
@@ -277,7 +290,7 @@ class TrainingImportControllerTests {
 		when(processingService.getStatus(42L)).thenReturn(statusResponse);
 		when(processingService.retry(42L)).thenReturn(new TrainingImportStatusResponse(
 				42,
-				7,
+				7L,
 				TrainingImportStatus.PROCESSING,
 				null,
 				statusResponse.createdAt(),

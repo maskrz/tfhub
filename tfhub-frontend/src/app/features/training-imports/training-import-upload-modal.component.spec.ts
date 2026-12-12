@@ -5,6 +5,7 @@ import { TrainingGroupsApiService } from '../training-groups/training-groups-api
 import { TrainingImportUploadResponse } from './training-import.model';
 import { TrainingImportsApiService } from './training-imports-api.service';
 import { TrainingImportUploadModalComponent } from './training-import-upload-modal.component';
+import { AthletesApiService } from '../athletes/athletes-api.service';
 
 describe('TrainingImportUploadModalComponent', () => {
   let fixture: ComponentFixture<TrainingImportUploadModalComponent>;
@@ -24,6 +25,9 @@ describe('TrainingImportUploadModalComponent', () => {
       providers: [
         { provide: TrainingGroupsApiService, useValue: groupsApi },
         { provide: TrainingImportsApiService, useValue: importsApi },
+        { provide: AthletesApiService, useValue: { getActive: vi.fn(() => of([
+          { id: 11, firstName: 'Ada', lastName: 'Nowak', birthYear: 2001 },
+        ])) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(TrainingImportUploadModalComponent);
@@ -92,6 +96,32 @@ describe('TrainingImportUploadModalComponent', () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it('uploads FREE_TEXT for one athlete without a group and switches TEMPO back to group assignment', async () => {
+    await createModal();
+    const type = fixture.nativeElement.querySelector('#training-type') as HTMLSelectElement;
+    type.value = 'FREE_TEXT';
+    type.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const assignment = fixture.nativeElement.querySelector('#assignment-type') as HTMLSelectElement;
+    assignment.value = 'ATHLETES';
+    assignment.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const athlete = fixture.nativeElement.querySelector('#training-athlete') as HTMLSelectElement;
+    athlete.value = '11';
+    athlete.dispatchEvent(new Event('change'));
+    const image = new File(['photo'], 'training.png', { type: 'image/png' });
+    chooseImage(image);
+    expect(submitButton().disabled).toBe(false);
+    submitForm();
+    expect(importsApi.upload).toHaveBeenCalledWith(null, image, 'FREE_TEXT', 11);
+
+    type.value = 'TEMPO';
+    type.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#training-group')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#training-athlete')).toBeNull();
+  });
+
   it('prevents duplicate uploads, disables cancellation while pending, and preserves selections on errors', async () => {
     const pendingUpload = new Subject<TrainingImportUploadResponse>();
     await createModal(() => pendingUpload);
@@ -146,6 +176,7 @@ describe('TrainingImportUploadModalComponent', () => {
       providers: [
         { provide: TrainingGroupsApiService, useValue: groupsApi },
         { provide: TrainingImportsApiService, useValue: importsApi },
+        { provide: AthletesApiService, useValue: { getActive: vi.fn(() => of([])) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(TrainingImportUploadModalComponent);

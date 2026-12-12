@@ -1,7 +1,7 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <h1 id="page-title">Status importu treningu</h1>
-    <p>Import pozostaje przypisany do wybranej grupy treningowej.</p>
+    <p>Import pozostaje przypisany do wybranej grupy lub zawodnika.</p>
   </div>
 
   @if (loading()) {
@@ -20,8 +20,8 @@
           <dd>{{ statusText(status.status) }}</dd>
         </div>
         <div>
-          <dt>Grupa treningowa</dt>
-          <dd>Grupa nr {{ status.trainingGroupId }}</dd>
+          <dt>Przypisanie</dt>
+          <dd>{{ status.trainingGroupId === null ? 'Indywidualne' : 'Grupa nr ' + status.trainingGroupId }}</dd>
         </div>
         <div>
           <dt>Identyfikator importu</dt>

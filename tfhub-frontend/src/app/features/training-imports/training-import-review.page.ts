@@ -3,7 +3,7 @@ import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject, signal } 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, catchError, finalize, forkJoin, take } from 'rxjs';
+import { EMPTY, catchError, finalize, map, of, switchMap, take } from 'rxjs';
 import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select.component';
 import { formatResult, normalizeTimeInput, parseTimeSeconds } from '../trainings/training-time';
 import { formatRestMinutes, parseRestDuration } from '../trainings/training-rest-time';
@@ -122,7 +122,10 @@ export class TrainingImportReviewPage implements OnInit {
       return;
     }
     this.importId = id;
-    forkJoin({ draft: this.api.getDraft(id), candidates: this.api.getCandidates(id) }).pipe(
+    this.api.getDraft(id).pipe(
+      switchMap((draft) => draft.trainingType === 'TEMPO'
+        ? this.api.getCandidates(id).pipe(map((candidates) => ({ draft, candidates })))
+        : of<ImportCandidate[]>([]).pipe(map((candidates) => ({ draft, candidates })))),
       take(1),
       catchError((error: unknown) => {
         this.error.set(this.requestError(error, 'Nie udało się pobrać importu.'));

@@ -4,7 +4,7 @@
 
 Provide an asynchronous process for recognizing and extracting training data from an uploaded training sheet photo, using the immutable type selected during UC-506.
 
-The process must use an AI-based image recognition service to identify the training structure, recognize handwritten execution data, match athletes against the selected training group and create an editable import draft.
+The process must use an AI-based image recognition service to identify the training structure and create an editable import draft. TEMPO processing recognizes handwritten execution data and matches athletes against the selected training group; FREE_TEXT processing does not match athletes.
 
 The process must not create or modify persisted training sessions or athlete execution records.
 
@@ -12,13 +12,13 @@ The process must not create or modify persisted training sessions or athlete exe
 
 - **System** – processes pending training imports asynchronously.
 - **ADMIN** – can retry processing for imports they are authorized to access.
-- **COACH** – can retry processing for imports belonging to groups currently assigned to that coach.
+- **COACH** – can retry imports for assigned groups or individual athletes currently in assigned groups.
 
 ## 3. Preconditions
 
 - A training import has been successfully created through UC-506.
 - The import has an associated optimized JPEG source image.
-- The import has an associated training group.
+- The import has an associated group or individual athlete.
 - The import is in a state eligible for processing or retry.
 - The requesting user, if retrying processing, is authorized to access the import.
 
@@ -98,8 +98,8 @@ Additional recognition rules:
 
 ### 4.5 Training Group Context
 
-- The training group selected during UC-506 is authoritative for athlete matching.
-- The import must remain associated with the same training group throughout processing.
+- For TEMPO, the training group selected during UC-506 is authoritative for athlete matching.
+- The import must retain its selected group or individual athlete throughout processing.
 - Athlete matching must be restricted to athletes belonging to the selected group at the time of processing.
 - The system must not search for matching athletes in other groups.
 - The system must not automatically change the import's training group based on text recognized in the image.
@@ -169,16 +169,16 @@ Additional recognition rules:
 
 - The system may process pending imports asynchronously without requiring an active user request.
 - Only ADMIN and COACH users may explicitly retry failed processing.
-- ADMIN can access imports belonging to any training group.
-- COACH can access and retry imports only while currently assigned to the import's group.
-- A coach who is no longer assigned to the import's group cannot retry its processing.
+- ADMIN can access imports for any group or athlete.
+- COACH can access and retry imports only while currently assigned to the selected group or the selected athlete's current group.
+- A coach who no longer has that assignment cannot retry processing.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.
 - The backend must not rely on client-supplied user identifiers, roles or group assignments.
 
 ## 6. Validation and Error Scenarios
 
 - **Import does not exist:** the operation returns an appropriate not-found response.
-- **COACH is not currently assigned to the import's group:** the operation returns the same not-found response as for a nonexistent import.
+- **COACH is not currently assigned to the target group or the individual athlete's current group:** the operation returns the same not-found response as for a nonexistent import.
 - **Import is not in a state eligible for processing:** processing is rejected.
 - **Import is already PROCESSING:** another processing attempt is rejected.
 - **Source image is missing or unreadable:** processing fails.

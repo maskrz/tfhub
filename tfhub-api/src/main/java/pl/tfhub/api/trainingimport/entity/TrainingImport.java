@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
+import pl.tfhub.api.athlete.entity.Athlete;
 import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.trainingimport.enums.TrainingImportStatus;
 import pl.tfhub.api.user.entity.User;
@@ -26,9 +27,13 @@ public class TrainingImport {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "training_group_id", nullable = false, updatable = false)
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "training_group_id", updatable = false)
 	private TrainingGroup trainingGroup;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "athlete_id", updatable = false)
+	private Athlete athlete;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "training_type", nullable = false, updatable = false, length = 32)
@@ -85,12 +90,21 @@ public class TrainingImport {
 		this.possibleDuplicate = possibleDuplicate;
 	}
 
+	public TrainingImport(Athlete athlete, User initiatedBy, OffsetDateTime createdAt, boolean possibleDuplicate) {
+		this((TrainingGroup) null, initiatedBy, createdAt, possibleDuplicate, TrainingType.FREE_TEXT);
+		this.athlete = athlete;
+	}
+
 	public Long getId() {
 		return id;
 	}
 
 	public TrainingGroup getTrainingGroup() {
 		return trainingGroup;
+	}
+
+	public Athlete getAthlete() {
+		return athlete;
 	}
 
 	public TrainingType getTrainingType() {

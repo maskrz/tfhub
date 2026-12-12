@@ -41,12 +41,12 @@ class TrainingImportRecognitionMapperTests {
 				 "trainingDate":{"value":null,"uncertain":false},
 				 "sections":[]%s}
 				""";
-		var old = mapper.validateAndMap(base.formatted(""), 1, TrainingType.FREE_TEXT);
+		var old = mapper.validateAndMap(base.formatted(""), 1L, TrainingType.FREE_TEXT);
 		assertNull(old.equipment());
 		assertNull(old.recognitionMetadata().get("equipment"));
 		var recognized = mapper.validateAndMap(base.formatted(
 				",\"equipment\":{\"value\":\"Ball\\nBands\",\"originalText\":\"Ball\\nBands\",\"uncertain\":true}"),
-				1, TrainingType.FREE_TEXT);
+				1L, TrainingType.FREE_TEXT);
 		assertEquals("Ball\nBands", recognized.equipment());
 		var metadata = (java.util.Map<?, ?>) recognized.recognitionMetadata().get("equipment");
 		assertEquals(Boolean.TRUE, metadata.get("uncertain"));

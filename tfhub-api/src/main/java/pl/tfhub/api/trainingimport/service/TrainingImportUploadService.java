@@ -2,6 +2,8 @@ package pl.tfhub.api.trainingimport.service;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import pl.tfhub.api.athlete.entity.Athlete;
+import pl.tfhub.api.athlete.service.AthleteService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class TrainingImportUploadService {
 	private final TrainingGroupService trainingGroupService;
 	private final AccountManagementService accountManagementService;
 	private final AccessScopeService accessScopeService;
+	private final AthleteService athleteService;
 
 	public TrainingImportUploadService(
 			TrainingImportRepository trainingImportRepository,
@@ -44,7 +47,8 @@ public class TrainingImportUploadService {
 			TrainingImportImageStorage imageStorage,
 			TrainingGroupService trainingGroupService,
 			AccountManagementService accountManagementService,
-			AccessScopeService accessScopeService) {
+			AccessScopeService accessScopeService,
+			AthleteService athleteService) {
 		this.trainingImportRepository = trainingImportRepository;
 		this.sourceImageRepository = sourceImageRepository;
 		this.imageProcessor = imageProcessor;
@@ -52,6 +56,7 @@ public class TrainingImportUploadService {
 		this.trainingGroupService = trainingGroupService;
 		this.accountManagementService = accountManagementService;
 		this.accessScopeService = accessScopeService;
+		this.athleteService = athleteService;
 	}
 
 	@Transactional
@@ -64,16 +69,31 @@ public class TrainingImportUploadService {
 			long trainingGroupId,
 			TrainingType trainingType,
 			MultipartFile upload) {
-		if (trainingGroupId <= 0) {
-			throw new InvalidTrainingImportUploadException("Training group ID must be positive");
-		}
+		return upload(Long.valueOf(trainingGroupId), null, trainingType, upload);
+	}
+
+	@Transactional
+	public TrainingImportUploadResponse upload(
+			Long trainingGroupId, Long athleteId, TrainingType trainingType, MultipartFile upload) {
 		if (trainingType == null) {
 			throw new InvalidTrainingImportUploadException("Training type is required");
 		}
+		if ((trainingGroupId == null) == (athleteId == null)
+				|| (trainingGroupId != null && trainingGroupId <= 0)
+				|| (athleteId != null && (athleteId <= 0 || trainingType != TrainingType.FREE_TEXT))) {
+			throw new InvalidTrainingImportUploadException(
+					"Select one group, or one athlete for a FREE_TEXT import");
+		}
 		accessScopeService.requireCoachOrAdmin();
 		AuthenticatedUser authenticatedUser = accessScopeService.currentUser();
-		accessScopeService.requireGroupAssignment(trainingGroupId);
-		TrainingGroup group = trainingGroupService.getTrainingGroupEntity(trainingGroupId);
+		TrainingGroup group = null;
+		Athlete athlete = null;
+		if (trainingGroupId != null) {
+			accessScopeService.requireGroupAssignment(trainingGroupId);
+			group = trainingGroupService.getTrainingGroupEntity(trainingGroupId);
+		} else {
+			athlete = athleteService.getActiveTrainingAssignee(athleteId);
+		}
 		User initiator = accountManagementService.getAccountEntity(authenticatedUser.id());
 
 		OptimizedTrainingImage optimized = imageProcessor.optimize(upload);
@@ -82,8 +102,10 @@ public class TrainingImportUploadService {
 		String storageKey = imageStorage.store(jpegContents);
 		registerRollbackCleanup(storageKey);
 
-		TrainingImport trainingImport = trainingImportRepository.saveAndFlush(new TrainingImport(
-				group, initiator, OffsetDateTime.now(ZoneOffset.UTC), possibleDuplicate, trainingType));
+		OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
+		TrainingImport trainingImport = trainingImportRepository.saveAndFlush(group != null
+				? new TrainingImport(group, initiator, createdAt, possibleDuplicate, trainingType)
+				: new TrainingImport(athlete, initiator, createdAt, possibleDuplicate));
 		sourceImageRepository.saveAndFlush(new TrainingImportSourceImage(
 				trainingImport,
 				storageKey,

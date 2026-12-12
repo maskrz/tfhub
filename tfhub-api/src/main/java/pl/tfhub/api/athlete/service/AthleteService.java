@@ -220,8 +220,16 @@ public class AthleteService {
 			if (!activeIds.contains(athleteId)) {
 				throw new AthleteNotFoundException(athleteId);
 			}
+
 			accessScopeService.requireAthleteWriteAccess(athleteId);
 		}
+	}
+
+	@Transactional(readOnly = true)
+	public Athlete getActiveTrainingAssignee(long athleteId) {
+		validateActiveTrainingAssignees(List.of(athleteId));
+		return athleteRepository.findById(athleteId)
+				.orElseThrow(() -> new AthleteNotFoundException(athleteId));
 	}
 
 	private Map<Long, List<String>> aliasesFor(List<Athlete> athletes) {
