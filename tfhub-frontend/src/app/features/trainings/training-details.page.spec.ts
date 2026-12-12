@@ -137,6 +137,54 @@ describe('TrainingDetailsPage', () => {
     expect(fixture.nativeElement.querySelectorAll('.training-actions > .button')).toHaveLength(2);
   });
 
+  it('links tempo participants in the results table to their athlete profiles', async () => {
+    await createPage();
+    const links = [...fixture.nativeElement.querySelectorAll('.executions-table tbody th a')] as HTMLAnchorElement[];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Anna Nowak', '/athletes/21'],
+      ['Jan Kowalski', '/athletes/20'],
+    ]);
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    links[0].click();
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(navigate.mock.calls[0][0].toString()).toBe('/athletes/21');
+  });
+
+  it('links tempo participants when the subgroup has no segments', async () => {
+    await createPage(() => of({
+      ...training,
+      definitions: [{ ...training.definitions[0], segments: [] }],
+    }));
+    const links = [...fixture.nativeElement.querySelectorAll('.participant-list a')] as HTMLAnchorElement[];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Anna Nowak', '/athletes/21'],
+      ['Jan Kowalski', '/athletes/20'],
+    ]);
+  });
+
+  it.each(['ADMIN', 'COACH'] as const)('links individual FREE_TEXT assignees for %s', async (role) => {
+    await createPage(() => of({
+      ...training,
+      trainingType: 'FREE_TEXT',
+      assignmentType: 'ATHLETES',
+      trainingGroup: null,
+      assignedAthletes: [
+        { id: 21, firstName: 'Anna', lastName: 'Nowak' },
+        { id: 20, firstName: 'Jan', lastName: 'Kowalski' },
+      ],
+      definitions: [],
+    }), '12', role);
+    const summary = fixture.nativeElement.querySelector('.training-summary') as HTMLElement;
+    const links = [...summary.querySelectorAll('.athlete-profile-link')] as HTMLAnchorElement[];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Anna Nowak', '/athletes/21'],
+      ['Jan Kowalski', '/athletes/20'],
+    ]);
+    expect(summary.textContent).toMatch(/Przypisani zawodnicy:\s*Anna Nowak,\s*Jan Kowalski/);
+  });
+
   it('shows completed trainings with edit and completion actions', async () => {
     await createPage(() => of({ ...training, status: 'COMPLETED' }));
     const text = fixture.nativeElement.textContent as string;
@@ -181,6 +229,7 @@ describe('TrainingDetailsPage', () => {
       equipment: 'Prywatny sprzęt',
       assignmentType: 'ATHLETES',
       trainingGroup: null,
+      assignedAthletes: [{ id: 20, firstName: 'Jan', lastName: 'Kowalski' }],
       definitions: [],
       sections: [{ id: 31, title: 'Część główna', content: 'Ćwiczenia biegowe', sequenceNumber: 1 }],
     };
@@ -189,6 +238,8 @@ describe('TrainingDetailsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Trening przypisany bezpośrednio do Ciebie.');
     expect(fixture.nativeElement.textContent).toContain('Ćwiczenia biegowe');
     expect(fixture.nativeElement.textContent).not.toContain('Prywatny sprzęt');
+    expect(fixture.nativeElement.textContent).not.toContain('Jan Kowalski');
+    expect(fixture.nativeElement.querySelector('.athlete-profile-link')).toBeNull();
     expect(fixture.nativeElement.querySelector('#equipment-heading')).toBeNull();
     expect(fixture.nativeElement.querySelector('.training-actions')).toBeNull();
     expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeNull();

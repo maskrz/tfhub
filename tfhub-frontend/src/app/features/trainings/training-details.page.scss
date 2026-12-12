@@ -117,6 +117,9 @@ h1 {
 .empty-message { color: #59667e; margin: 0; }
 .participant-list { margin: 0; padding-left: 1.25rem; }
 .participant-list li + li { margin-top: .35rem; }
+.athlete-profile-link { color: #000; text-decoration: none; }
+.athlete-profile-link:hover { text-decoration: underline; }
+.athlete-profile-link:focus-visible { border-radius: .2rem; outline: 3px solid var(--button-focus); outline-offset: 2px; }
 
 .table-surface {
   background: #fff;

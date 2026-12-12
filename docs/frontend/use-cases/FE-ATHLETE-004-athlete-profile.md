@@ -15,6 +15,7 @@ The athlete profile must be accessible by clicking an athlete from:
 - Athletes list.
 - Dashboard club records.
 - Results list.
+- Training details, for displayed TEMPO participants and staff-visible individual FREE_TEXT assignees.
 
 All entry points must navigate to the same athlete profile view.
 

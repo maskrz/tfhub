@@ -115,12 +115,6 @@ export class TrainingDetailsPage implements OnInit {
     }
   }
 
-  assignedAthleteNames(): string {
-    return this.training()?.assignedAthletes
-      .map((athlete) => `${athlete.firstName} ${athlete.lastName}`)
-      .join(', ') ?? '';
-  }
-
   resultLabel(execution: TrainingExecutionDetails | undefined): string {
     if (!execution) return 'Brak danych';
     switch (execution.status) {

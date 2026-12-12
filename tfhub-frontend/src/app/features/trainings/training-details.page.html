@@ -28,7 +28,11 @@
             }
           </p>
           @if (currentTraining.assignmentType === 'ATHLETES' && canManageTraining) {
-            <p>Przypisani zawodnicy: {{ assignedAthleteNames() }}</p>
+            <p>Przypisani zawodnicy:
+              @for (athlete of currentTraining.assignedAthletes; track athlete.id; let last = $last) {
+                <a class="athlete-profile-link" [routerLink]="['/athletes', athlete.id]">{{ athlete.firstName }} {{ athlete.lastName }}</a>@if (!last) {<span>, </span>}
+              }
+            </p>
           } @else if (currentTraining.assignmentType === 'ATHLETES') {
             <p>Trening przypisany bezpośrednio do Ciebie.</p>
           }
@@ -164,7 +168,7 @@
             } @else if (definition.segments.length === 0) {
               <ul class="participant-list">
                 @for (participant of definition.participations; track participant.id) {
-                  <li>{{ participant.firstName }} {{ participant.lastName }}</li>
+                  <li><a class="athlete-profile-link" [routerLink]="['/athletes', participant.athleteId]">{{ participant.firstName }} {{ participant.lastName }}</a></li>
                 }
               </ul>
             } @else {
@@ -184,7 +188,7 @@
                   <tbody>
                     @for (participant of definition.participations; track participant.id) {
                       <tr>
-                        <th scope="row">{{ participant.firstName }} {{ participant.lastName }}</th>
+                        <th scope="row"><a class="athlete-profile-link" [routerLink]="['/athletes', participant.athleteId]">{{ participant.firstName }} {{ participant.lastName }}</a></th>
                         @for (segment of definition.segments; track segment.id) {
                           @if (executionFor(participant, segment.id); as execution) {
                             <td>

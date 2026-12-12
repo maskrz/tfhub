@@ -23,6 +23,7 @@ Display complete training details, including type, immutable training group and 
 ## 4. Display and Navigation Requirements
 
 - Display historical participants and all execution statuses regardless of athletes' current group assignments.
+- Link each displayed TEMPO participant and each staff-visible individual FREE_TEXT assignee to their athlete profile by ID. Profile access remains subject to existing authorization, including for historical participants who have changed groups.
 - Preserve definition and segment ordering and associate executions with the correct athlete and segment.
 - Display rest in minutes and remaining seconds (for example `4m 10s`); show a dash when no rest was specified.
 - Empty collections must render normally.
