@@ -20,7 +20,7 @@ The application data model consists of athlete, test, test-result, official comp
 - `TrainingGroup` – current athlete group and coach access scope.
 - `Training` – a persisted session with TEMPO group assignment or FREE_TEXT group/individual-athlete assignment, plus type-specific training data.
 
-There is no public registration or account-management UI. Administrators manage accounts through the authenticated backend API; training-group and athlete CRUD remain separate use cases.
+There is no public registration. Account management, training-group management, and athlete CRUD remain separate use cases.
 
 ## 2. Entity Relationship Diagram
 
@@ -160,6 +160,8 @@ The username's maximum length and case-normalization rules must be enforced cons
 ## 3.1 TrainingGroup and memberships
 
 `training_groups` contains an identity, required name, and optional descriptive `coach_name`. The descriptive field does not confer access. `user_training_group` is a many-to-many join for coaches and groups; each pair is unique. `user_athlete_access` is a many-to-many association between accounts and athletes, also with unique pairs. An ATHLETE account must have exactly one linked athlete in this release, and an athlete may be assigned to at most one ATHLETE account. The existing relationship schema is retained; account-management service validation and serialized transactional updates enforce role/membership compatibility and these cardinality rules.
+
+Administrators can create and edit groups, and delete a group only when no records reference it. Group names are not required to be unique. Deletion never removes or changes associated athletes, memberships, trainings, or imports.
 
 Account-management writes acquire a PostgreSQL transaction-scoped advisory lock before validating assignments or changing account role/status. Under that lock, the service verifies that the committed result still contains at least one active ADMIN. This serializes competing administrator updates without changing the existing schema.
 
@@ -470,7 +472,7 @@ Hibernate uses schema validation and must not modify the schema automatically.
 The following entities and capabilities are not part of the current model:
 
 - Public registration or account-management UI
-- Training-group management UI and athlete group-reassignment UI
+- A separate athlete group-reassignment UI
 - A general competition entity; competition name and location remain metadata on each result
 - TrainingPlan
 
@@ -480,7 +482,6 @@ They may be introduced later when supported by actual application requirements.
 
 Potential future improvements include:
 
-- Administrative user/group management screens.
 - Parent accounts and multiple athlete profiles per account.
 - A common chart that presents normalized competition and TFHub test results together without merging their storage models.
 - Performance history and analytics.

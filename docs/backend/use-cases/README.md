@@ -106,6 +106,11 @@ Administrators manage application accounts and their existing group/athlete assi
 Detailed specification:
 - [UC-402 Account Management](UC-402-account-management.md)
 
+## 5.1 Training Group Management
+
+Administrators manage training groups as specified in
+[Training Group Management](UC-406-training-group-management.md).
+
 ## 6. Authentication and Session Management
 
 | ID | Use Case | Description | Status |

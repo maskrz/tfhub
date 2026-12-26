@@ -100,13 +100,14 @@ Verify token initialization, refresh, and state-changing request validation with
 
 - Require authentication for all business endpoints.
 - Require the ADMIN role for every `/api/accounts/**` endpoint.
+- Require the ADMIN role for training-group management; preserve the existing scoped accessible-groups endpoint.
 - Return HTTP `401 Unauthorized` for unauthenticated API requests; do not redirect API clients to an HTML login page.
 - Return HTTP `403 Forbidden` when an authenticated request is not permitted, including when CSRF validation fails.
 - Allow only `POST /api/auth/login` and `GET /api/csrf` without authentication. `GET /api/auth/session` returns `401 Unauthorized` when no authenticated session exists.
 - Require `ADMIN` to manage tests. Coaches may read active tests needed to enter results; they cannot create, update, activate, deactivate, or delete tests. Athlete accounts cannot manage or browse tests as a global resource.
 - Administrators have unrestricted business-data access. Coaches can access only athletes currently assigned to their groups and results belonging to those athletes; unassigned athletes are not coach-accessible. Athlete accounts can read only their linked athlete profile, history, and statistics and cannot mutate athletes or results.
 - Scope must be enforced in service and data-access paths for lists, direct IDs, updates, deletes, profile history, batches, records, and dashboard aggregation. Route guards and filters in Angular are UX only.
-- An athlete created by a coach must be assigned to one of that coach's groups in the create request. The server validates current membership. An administrator may create an unassigned athlete or choose any group. No group-management or separate reassignment UI is included; existing assignments may initially be managed in PostgreSQL.
+- An athlete created by a coach must be assigned to one of that coach's groups in the create request. The server validates current membership. An administrator may create an unassigned athlete or choose any group. Administrators can manage groups; group deletion is rejected while any records reference the group. The descriptive coach name does not grant access.
 - New results require active tests. An existing result may be edited with its current inactive test retained; it cannot be changed to another inactive test.
 - Return `404` for inaccessible scoped resources where revealing their existence would leak data. Use `403` for authenticated users denied an operation independent of hidden-resource existence.
 - Do not expose Actuator or a health endpoint publicly. Reconsider a minimal health endpoint only if a concrete deployment requirement appears.
@@ -215,7 +216,7 @@ The initial security scope does not include:
 
 - Public registration or self-service account creation.
 - User-management UI or public user CRUD endpoints.
-- Training-group management UI or separate athlete group-reassignment UI.
+- Separate athlete group-reassignment UI.
 - JWT-based authentication.
 - MFA.
 - Public business functionality.

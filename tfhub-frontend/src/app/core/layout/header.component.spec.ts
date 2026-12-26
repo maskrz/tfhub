@@ -190,6 +190,7 @@ describe('HeaderComponent', () => {
       .map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       ['Definicje sprawdzianów', '/tests'],
       ['Konkurencje PZLA', '/competition-events'],
+      ['Grupy treningowe', '/training-groups'],
       ['Zarządzanie kontami', '/accounts'],
       ['Kopia bazy danych', '/database-backups'],
     ]);
@@ -270,6 +271,8 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('nav a[href="/tests"]')?.textContent).toContain('Definicje sprawdzianów');
     expect(fixture.nativeElement.querySelector('nav a[href="/competition-events"]')?.textContent)
       .toContain('Konkurencje PZLA');
+    expect(fixture.nativeElement.querySelector('nav a[href="/training-groups"]')?.textContent)
+      .toContain('Grupy treningowe');
     const focus = vi.spyOn(management, 'focus');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
@@ -290,10 +293,11 @@ describe('HeaderComponent', () => {
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('nav a[href="/competition-events"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('nav a[href="/training-groups"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.management-toggle')).toBeNull();
   });
 
-  it.each(['/tests', '/competition-events', '/accounts'])(
+  it.each(['/tests', '/competition-events', '/accounts', '/training-groups'])(
     'closes both navigation levels after selecting %s on mobile',
     (url) => {
       auth.currentUser.update((user) => user && { ...user, role: 'ADMIN' });

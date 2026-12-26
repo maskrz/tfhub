@@ -64,7 +64,7 @@ Główna nawigacja i przycisk „Menu” są widoczne tylko po zalogowaniu; mark
 
 Na wąskich ekranach przycisk „Menu” rozwija pionową nawigację z tymi samymi elementami zależnymi od roli, bez wymuszania poziomego przewijania strony. Wybór odnośnika lub kliknięcie poza menu zamyka nawigację; Escape zamyka najpierw otwarte podmenu, a następnie nawigację, przywracając fokus do odpowiedniego przycisku.
 
-Kolejność dla ADMIN to „Dashboard”, „Zawodnicy”, „Treningi”, „Wyniki” i menu „Konfiguracja” z pozycjami „Definicje sprawdzianów”, „Konkurencje PZLA” i „Zarządzanie kontami”. Dla COACH menu „Konfiguracja” jest niedostępne; ATHLETE zachowuje odnośnik „Moje wyniki”. Menu użytkownika zawiera „Zmiana hasła” i „Wyloguj”.
+Kolejność dla ADMIN to „Dashboard”, „Zawodnicy”, „Treningi”, „Wyniki” i menu „Konfiguracja” z pozycjami „Definicje sprawdzianów”, „Konkurencje PZLA”, „Grupy treningowe” i „Zarządzanie kontami”. Dla COACH menu „Konfiguracja” jest niedostępne; ATHLETE zachowuje odnośnik „Moje wyniki”. Menu użytkownika zawiera „Zmiana hasła” i „Wyloguj”.
 
 Menu „Konfiguracja” otwiera się przyciskiem zarówno na komputerze, jak i w nawigacji mobilnej. Wybranie odnośnika, kliknięcie poza menu lub Escape zamyka je; Escape przywraca fokus do jego przycisku. W nawigacji mobilnej Escape zamyka najpierw menu „Konfiguracja”, a kolejne naciśnięcie zamyka nawigację. Dostęp do wszystkich pozycji pozostaje ograniczony do ADMIN.
 

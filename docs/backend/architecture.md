@@ -136,7 +136,11 @@ pl.tfhub.api/
 │   ├── repository/
 │   └── service/
 ├── traininggroup/
+│   ├── controller/
+│   ├── dto/request/
+│   ├── dto/response/
 │   ├── entity/
+│   ├── exception/
 │   ├── repository/
 │   └── service/
 ├── config/
@@ -252,7 +256,7 @@ Avoid circular dependencies between modules.
 
 ### 3.4 Authentication and authorization boundary
 
-Spring Security configuration belongs in application-wide `config/`. Login, logout, current-session, and administrator account-management endpoints expose safe DTOs only. Account management is implemented in `user/`; every `/api/accounts/**` endpoint requires the ADMIN role. Services and repository queries must enforce role, group, and athlete ownership for both reads and writes; URL rules alone are insufficient. No registration or account-management UI is included.
+Spring Security configuration belongs in application-wide `config/`. Login, logout, current-session, account-management and training-group-management endpoints expose safe DTOs only. Account management is implemented in `user/`; every `/api/accounts/**` endpoint requires the ADMIN role. Group management is ADMIN-only, while the existing accessible-groups endpoint remains available to authenticated users. Services and repository queries must enforce role, group, and athlete ownership for both reads and writes; URL rules alone are insufficient. No public registration is included.
 
 ## 4. Frontend Architecture
 
@@ -547,7 +551,6 @@ GitHub Copilot should follow these rules:
 
 The architecture should remain open to future expansion:
 
-- User and training-group management screens.
 - Parent accounts and multiple athlete profiles per account.
 - Training plans and training sessions.
 - Advanced performance analytics.

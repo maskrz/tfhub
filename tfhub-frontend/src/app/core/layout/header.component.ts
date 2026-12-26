@@ -36,6 +36,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
               <div id="management-links" class="management-links" [hidden]="!managementOpen()">
                 <a routerLink="/tests" routerLinkActive="active" ariaCurrentWhenActive="page">Definicje sprawdzianów</a>
                 <a routerLink="/competition-events" routerLinkActive="active" ariaCurrentWhenActive="page">Konkurencje PZLA</a>
+                <a routerLink="/training-groups" routerLinkActive="active" ariaCurrentWhenActive="page">Grupy treningowe</a>
                 <a routerLink="/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Zarządzanie kontami</a>
                 <a routerLink="/database-backups" routerLinkActive="active" ariaCurrentWhenActive="page">Kopia bazy danych</a>
               </div>

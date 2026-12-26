@@ -45,6 +45,7 @@ import pl.tfhub.api.test.exception.TestAlreadyExistsException;
 import pl.tfhub.api.test.exception.TestHasResultsException;
 import pl.tfhub.api.test.exception.TestNotFoundException;
 import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
+import pl.tfhub.api.traininggroup.exception.TrainingGroupInUseException;
 import pl.tfhub.api.training.exception.InvalidTrainingRequestException;
 import pl.tfhub.api.training.exception.InvalidTrainingIdException;
 import pl.tfhub.api.training.exception.TrainingNotFoundException;
@@ -67,6 +68,13 @@ import org.slf4j.LoggerFactory;
 public class ApiExceptionHandler {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	@ExceptionHandler(TrainingGroupInUseException.class)
+	public ProblemDetail handleTrainingGroupInUse(TrainingGroupInUseException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+		problem.setTitle("Training group is in use");
+		return problem;
+	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ProblemDetail handleValidation(MethodArgumentNotValidException exception) {

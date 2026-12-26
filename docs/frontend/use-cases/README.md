@@ -12,6 +12,11 @@ Katalog opisuje planowaną funkcjonalność interfejsu. Kontrakty API i reguły 
 | FE-AUTH-001 | Logowanie do aplikacji | Implemented |
 | FE-AUTH-002 | Wylogowanie z aplikacji | Implemented |
 
+## Grupy treningowe
+
+Administratorzy zarządzają grupami w widoku „Konfiguracja” opisanym w
+[FE-GROUP-001 Zarządzanie grupami](FE-GROUP-001-training-group-management.md).
+
 ## Testy (`FE-TEST`)
 
 | ID | Use case | Status |

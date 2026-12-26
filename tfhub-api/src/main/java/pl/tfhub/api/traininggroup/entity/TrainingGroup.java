@@ -24,6 +24,15 @@ public class TrainingGroup {
 	protected TrainingGroup() {
 	}
 
+	public TrainingGroup(String name, String coachName) {
+		update(name, coachName);
+	}
+
+	public void update(String name, String coachName) {
+		this.name = name;
+		this.coachName = coachName;
+	}
+
 	public Long getId() {
 		return id;
 	}
