@@ -26,7 +26,8 @@ Example:
 }
 ```
 
-All four fields are required.
+The four original fields are required. `contactMatCode` is optional and may be
+`CMJ`, `DJ`, `POGO`, or `null`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -34,6 +35,7 @@ All four fields are required.
 | unit | String | Yes | Measurement unit: `s`, `m` or `m/s` |
 | category | Enum | Yes | `TIME`, `DISTANCE` or `SPEED` |
 | higherIsBetter | Boolean | Yes | Whether a higher numerical result represents a better performance |
+| contactMatCode | String | No | Optional unique Contact Mat code |
 
 ## 4. Validation Rules
 
@@ -86,6 +88,13 @@ The response must contain:
 - `active`
 
 Include a `Location` header pointing to `/api/tests/{id}`.
+
+The response also includes nullable `contactMatCode`. The code is saved
+atomically with the definition. An administrator may also assign it after
+creation using `PATCH /api/tests/{id}/contact-mat-code` with
+`{"code":"CMJ"}`, `"DJ"`, `"POGO"`, or `null` to clear it. Codes are unique
+across active and inactive definitions and require `m`, `m/s`, and `s`
+respectively.
 
 ## 7. Error Handling
 

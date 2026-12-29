@@ -1,0 +1,21 @@
+export type TestingProtocol = 'CMJ' | 'DJ' | 'POGO';
+export type ParticipantStatus = 'PENDING' | 'SKIPPED' | 'FINISHED';
+export interface TestingAttempt {
+  id: string; sequenceNumber: number; deviceId: string; deviceResultId: string | null;
+  rawJson: string | null; measurementStatus: string | null; decision: 'ACCEPT' | 'DISCARD' | null;
+  createdAt: string; receivedAt: string | null; decidedAt: string | null; acceptable: boolean; abandoned: boolean;
+  acknowledged: boolean;
+}
+export interface TestingParticipant {
+  id: number; athleteId: number | null; athleteName: string; sequenceNumber: number; status: ParticipantStatus;
+  finalValue: number | null; resultId: number | null; attempts: TestingAttempt[];
+}
+export interface TestingSession {
+  id: number; ownerId: number; ownerName: string; protocol: TestingProtocol; testId: number;
+  date: string; resultType: 'TRAINING' | 'COMPETITION'; attemptTarget: number;
+  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; participants: TestingParticipant[];
+}
+export interface CreateTestingSession {
+  protocol: TestingProtocol; testId: number; date: string; resultType: 'TRAINING' | 'COMPETITION';
+  attemptTarget: number; athleteIds: number[]; guestNames?: string[];
+}

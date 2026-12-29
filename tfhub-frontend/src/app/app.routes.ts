@@ -42,6 +42,18 @@ export const routes: Routes = [
   { path: 'athletes', component: AthletesPage, canActivate: [staffGuard], title: 'Zawodnicy' },
   { path: 'results', component: ResultsPage, canActivate: [staffGuard], title: 'Wyniki' },
   {
+    path: 'testing-sessions/:id',
+    loadComponent: () => import('./features/testing-sessions/testing-sessions.page').then((module) => module.TestingSessionsPage),
+    canActivate: [staffGuard],
+    title: 'Sesja testowa',
+  },
+  {
+    path: 'testing-sessions',
+    loadComponent: () => import('./features/testing-sessions/testing-sessions.page').then((module) => module.TestingSessionsPage),
+    canActivate: [staffGuard],
+    title: 'Sesje testowe',
+  },
+  {
     path: 'training-imports/:id/review',
     loadComponent: () => import('./features/training-imports/training-import-review.page').then((module) => module.TrainingImportReviewPage),
     canActivate: [staffGuard],

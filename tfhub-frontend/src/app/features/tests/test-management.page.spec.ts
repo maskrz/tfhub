@@ -48,6 +48,7 @@ describe('TestManagementPage', () => {
     createTest: ReturnType<typeof vi.fn>;
     updateTest: ReturnType<typeof vi.fn>;
     changeStatus: ReturnType<typeof vi.fn>;
+    changeContactMatCode: ReturnType<typeof vi.fn>;
   };
 
   async function createPage(
@@ -61,6 +62,8 @@ describe('TestManagementPage', () => {
       changeStatus: vi.fn((_id: number, body: { active: boolean }) =>
         of(body.active ? activeTest : inactiveTest),
       ),
+      changeContactMatCode: vi.fn((_id: number, code: TestResponse['contactMatCode']) =>
+        of({ ...activeTest, contactMatCode: code })),
       ...overrides,
     };
     await TestBed.configureTestingModule({
@@ -114,6 +117,12 @@ describe('TestManagementPage', () => {
     (fixture.nativeElement.querySelector('.save-button') as HTMLButtonElement).click();
     fixture.detectChanges();
   }
+
+  it('does not show a code selector in the test list', async () => {
+    await createPage();
+    expect(fixture.nativeElement.querySelector('#test-contact-mat-code')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Kod maty');
+  });
 
   it('loads the complete list once and displays only active tests by default', async () => {
     await createPage();
@@ -313,6 +322,7 @@ describe('TestManagementPage', () => {
       unit: 'm',
       category: 'DISTANCE',
       higherIsBetter: true,
+      contactMatCode: null,
     });
     expect(fixture.nativeElement.querySelector('app-test-form-modal')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Rzut piłką');
@@ -409,10 +419,43 @@ describe('TestManagementPage', () => {
       unit: 's',
       category: 'TIME',
       higherIsBetter: false,
+      contactMatCode: null,
     });
     expect(fixture.nativeElement.textContent).toContain('Bieg na 50 m');
     expect(fixture.nativeElement.textContent).not.toContain(activeTest.name);
     expect(fixture.nativeElement.querySelector('app-test-form-modal')).toBeNull();
+  });
+
+  it('saves the selected code together with a new test', async () => {
+    await createPage();
+    openCreate();
+    expect(fixture.nativeElement.textContent).toContain('Kod testu specyficznego');
+    setTextInput('#test-name', 'Skok');
+    setSelect('#test-unit', 'm');
+    setSelect('#test-category', 'DISTANCE');
+    setSelect('#test-contact-mat-code', 'CMJ');
+    submitForm();
+    expect(api.createTest).toHaveBeenCalledWith(expect.objectContaining({ contactMatCode: 'CMJ' }));
+    expect(api.changeContactMatCode).not.toHaveBeenCalled();
+  });
+
+  it('loads and clears an existing code in the edit form', async () => {
+    const codedTest: TestResponse = { ...activeTest, contactMatCode: 'POGO' };
+    await createPage(() => of([codedTest]));
+    openEdit();
+    expect((fixture.nativeElement.querySelector('#test-contact-mat-code') as HTMLSelectElement).value).toBe('POGO');
+    setSelect('#test-contact-mat-code', '');
+    submitForm();
+    expect(api.updateTest).toHaveBeenCalledWith(1, expect.objectContaining({ contactMatCode: null }));
+  });
+
+  it('rejects a code with the wrong unit before saving', async () => {
+    await createPage();
+    openEdit();
+    setSelect('#test-contact-mat-code', 'CMJ');
+    submitForm();
+    expect(api.updateTest).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Ten kod wymaga jednostki m.');
   });
 
   it('keeps entered edit values after an API error', async () => {

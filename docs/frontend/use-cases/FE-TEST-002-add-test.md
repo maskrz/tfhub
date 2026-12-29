@@ -30,6 +30,8 @@ Category (TIME, DISTANCE, SPEED)
 
 Higher is better
 
+Optional specific test code (CMJ, DJ, or POGO)
+
 The user clicks "Zapisz".
 
 The application validates the form.
@@ -80,13 +82,13 @@ Adding a test does not navigate to a separate page.
 
 The form is displayed in a modal dialog.
 
-The form contains the fields accepted by the create request: name, unit, category and higher-is-better.
+The form contains name, unit, category, higher-is-better and optional "Kod testu specyficznego".
 
 The backend creates new tests as active; active status is not a create-form field.
 
 Client-side validation is consistent with backend validation.
 
-The existing backend API is used; no backend changes are required.
+The backend saves the definition and optional code atomically.
 
 Successful creation updates the list without a full page reload.
 

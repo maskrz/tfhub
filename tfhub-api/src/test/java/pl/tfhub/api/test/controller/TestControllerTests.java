@@ -7,6 +7,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.ArgumentCaptor;
 import pl.tfhub.api.test.dto.request.ChangeTestStatusRequest;
 import pl.tfhub.api.test.dto.request.CreateTestRequest;
 import pl.tfhub.api.test.dto.request.TestSearchRequest;
@@ -53,11 +54,37 @@ class TestControllerTests {
 				.andExpect(header().string("Location", "/api/tests/12"))
 				.andExpect(content().json("""
 						{"id":12,"name":"Sprint 40m","unit":"s","category":"TIME",
-						"higherIsBetter":false,"active":true}
+						"higherIsBetter":false,"active":true,"contactMatCode":null}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
 		verify(testService).createTest(request);
+	}
+
+	@Test
+	void acceptsOptionalCodeOnCreateAndDistinguishesOmittedAndClearedCodeOnUpdate() throws Exception {
+		when(testService.createTest(org.mockito.ArgumentMatchers.any()))
+				.thenReturn(new TestResponse(12L, "Jump", "m", TestCategory.DISTANCE, true, true, "CMJ"));
+		mockMvc.perform(post("/api/tests").contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"name":"Jump","unit":"m","category":"DISTANCE","higherIsBetter":true,"contactMatCode":"CMJ"}
+						"""))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.contactMatCode").value("CMJ"));
+		verify(testService).createTest(new CreateTestRequest("Jump", "m", TestCategory.DISTANCE, true, "CMJ"));
+		assertBadRequest("""
+				{"name":"Jump","unit":"m","category":"DISTANCE","higherIsBetter":true,"contactMatCode":"OTHER"}
+				""");
+
+		when(testService.updateTest(org.mockito.ArgumentMatchers.eq(12L), org.mockito.ArgumentMatchers.any()))
+				.thenReturn(new TestResponse(12L, "Jump", "m", TestCategory.DISTANCE, true, true));
+		mockMvc.perform(put("/api/tests/12").contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"name":"Jump","unit":"m","category":"DISTANCE","higherIsBetter":true,"contactMatCode":null}
+						""")).andExpect(status().isOk());
+		ArgumentCaptor<UpdateTestRequest> request = ArgumentCaptor.forClass(UpdateTestRequest.class);
+		verify(testService).updateTest(org.mockito.ArgumentMatchers.eq(12L), request.capture());
+		org.junit.jupiter.api.Assertions.assertNotNull(request.getValue().contactMatCode());
+		org.junit.jupiter.api.Assertions.assertTrue(request.getValue().contactMatCode().isNull());
 	}
 
 	@Test
@@ -147,7 +174,7 @@ class TestControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"id":12,"name":"Sprint 40m","unit":"s","category":"TIME",
-						"higherIsBetter":false,"active":true}
+						"higherIsBetter":false,"active":true,"contactMatCode":null}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
@@ -204,7 +231,7 @@ class TestControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"id":12,"name":"Sprint 40m","unit":"m/s","category":"SPEED",
-						"higherIsBetter":true,"active":true}
+						"higherIsBetter":true,"active":true,"contactMatCode":null}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
@@ -283,7 +310,7 @@ class TestControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"id":12,"name":"Sprint 40m","unit":"s","category":"TIME",
-						"higherIsBetter":false,"active":false}
+						"higherIsBetter":false,"active":false,"contactMatCode":null}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
@@ -354,7 +381,7 @@ class TestControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						[{"id":12,"name":"Sprint 40m","unit":"s","category":"TIME",
-						"higherIsBetter":false,"active":true}]
+						"higherIsBetter":false,"active":true,"contactMatCode":null}]
 						""", true))
 				.andExpect(jsonPath("$[0].class").doesNotExist());
 

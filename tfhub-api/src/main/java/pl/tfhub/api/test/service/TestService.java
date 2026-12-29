@@ -10,6 +10,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import pl.tfhub.api.test.dto.request.ChangeTestStatusRequest;
 import pl.tfhub.api.test.dto.request.CreateTestRequest;
 import pl.tfhub.api.test.dto.request.TestSearchRequest;
@@ -49,12 +51,15 @@ public class TestService {
 				request.unit(),
 				request.category(),
 				request.higherIsBetter());
+		validateContactMatCode(request.contactMatCode(), request.unit(), null);
+		test.setContactMatCode(request.contactMatCode());
 		try {
 			return TestResponse.from(testRepository.saveAndFlush(test));
 		} catch (DataIntegrityViolationException exception) {
 			if (isDuplicateTestConstraint(exception)) {
 				throw new TestAlreadyExistsException();
 			}
+			throwIfDuplicateCode(exception);
 			throw exception;
 		}
 	}
@@ -93,19 +98,73 @@ public class TestService {
 
 		boolean measurementConfigurationChanged =
 				!test.getUnit().equals(request.unit()) || test.getCategory() != request.category();
+		String code = test.getContactMatCode();
+		if (request.contactMatCode() != null) {
+			if (request.contactMatCode().isNull()) code = null;
+			else if (request.contactMatCode().isString()) code = request.contactMatCode().stringValue();
+			else throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid contact mat code");
+		}
+		validateContactMatCode(code, request.unit(), id);
 		if (measurementConfigurationChanged && testRepository.existsResultsByTestId(id)) {
 			throw new TestHasResultsException();
 		}
 
 		test.updateDefinition(request.name(), request.unit(), request.category(), request.higherIsBetter());
+		test.setContactMatCode(code);
 		try {
 			return TestResponse.from(testRepository.saveAndFlush(test));
 		} catch (DataIntegrityViolationException exception) {
 			if (isDuplicateTestConstraint(exception)) {
 				throw new TestAlreadyExistsException();
 			}
+			throwIfDuplicateCode(exception);
 			throw exception;
 		}
+	}
+
+	@Transactional
+	public TestResponse changeContactMatCode(long id, String code) {
+		accessScopeService.requireAdmin();
+		AthleticTest test = testRepository.findById(id).orElseThrow(() -> new TestNotFoundException(id));
+		validateContactMatCode(code, test.getUnit(), id);
+		test.setContactMatCode(code);
+		try {
+			return TestResponse.from(testRepository.saveAndFlush(test));
+		} catch (DataIntegrityViolationException exception) {
+			throwIfDuplicateCode(exception);
+			throw exception;
+		}
+	}
+
+	private void validateContactMatCode(String code, String unit, Long id) {
+		if (code == null) return;
+		if (!unitForCode(code).equals(unit)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Unit does not match contact mat code");
+		}
+		if (id == null ? testRepository.existsByContactMatCode(code)
+				: testRepository.existsByContactMatCodeAndIdNot(code, id)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Contact mat code is already assigned");
+		}
+	}
+
+	private void throwIfDuplicateCode(Throwable exception) {
+		Throwable cause = exception;
+		while (cause != null) {
+			if (cause instanceof ConstraintViolationException violation
+					&& "uq_tests_contact_mat_code".equals(violation.getConstraintName())) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Contact mat code is already assigned");
+			}
+			cause = cause.getCause();
+		}
+	}
+
+	private String unitForCode(String code) {
+		return switch (code) {
+			case "CMJ" -> "m";
+			case "DJ" -> "m/s";
+			case "POGO" -> "s";
+			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid contact mat code");
+		};
 	}
 
 	@Transactional

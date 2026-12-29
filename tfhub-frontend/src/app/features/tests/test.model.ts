@@ -1,4 +1,5 @@
 export type TestCategory = 'TIME' | 'DISTANCE' | 'SPEED';
+export type ContactMatCode = 'CMJ' | 'DJ' | 'POGO';
 
 export interface TestResponse {
   id: number;
@@ -7,6 +8,7 @@ export interface TestResponse {
   category: TestCategory;
   higherIsBetter: boolean;
   active: boolean;
+  contactMatCode?: ContactMatCode | null;
 }
 
 export interface TestSearchRequest {
@@ -19,6 +21,7 @@ interface TestDefinitionFields {
   unit: string;
   category: TestCategory;
   higherIsBetter: boolean;
+  contactMatCode?: ContactMatCode | null;
 }
 
 export type CreateTestRequest = TestDefinitionFields;

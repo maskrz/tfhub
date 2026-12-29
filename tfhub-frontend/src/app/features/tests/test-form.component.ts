@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } 
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import {
   CreateTestRequest,
+  ContactMatCode,
   TestCategory,
   TestFormMode,
   TestResponse,
@@ -51,6 +52,7 @@ export class TestFormComponent {
       validators: [Validators.required],
     }),
     higherIsBetter: new FormControl(false, { nonNullable: true }),
+    contactMatCode: new FormControl<ContactMatCode | ''>('', { nonNullable: true }),
   });
 
   private readonly api = inject(TestsApiService);
@@ -62,11 +64,12 @@ export class TestFormComponent {
         unit: this.test.unit,
         category: this.test.category,
         higherIsBetter: this.test.higherIsBetter,
+        contactMatCode: this.test.contactMatCode ?? '',
       });
     }
   }
 
-  fieldError(field: 'name' | 'unit' | 'category'): string | null {
+  fieldError(field: 'name' | 'unit' | 'category' | 'contactMatCode'): string | null {
     const control = this.form.controls[field];
     if (control.invalid && (control.touched || control.dirty)) {
       if (control.hasError('required')) {
@@ -91,12 +94,20 @@ export class TestFormComponent {
     if (this.form.invalid || !this.isTestCategory(category)) {
       return;
     }
+    const code = this.form.controls.contactMatCode.value;
+    const unit = this.form.controls.unit.value;
+    const requiredUnit = code === 'CMJ' ? 'm' : code === 'DJ' ? 'm/s' : code === 'POGO' ? 's' : null;
+    if (requiredUnit && unit !== requiredUnit) {
+      this.serverFieldErrors.set({ contactMatCode: `Ten kod wymaga jednostki ${requiredUnit}.` });
+      return;
+    }
 
     const request = {
       name: this.form.controls.name.value.trim(),
       unit: this.form.controls.unit.value,
       category,
       higherIsBetter: this.form.controls.higherIsBetter.value,
+      contactMatCode: code || null,
     };
 
     if (this.mode === 'EDIT' && !this.test) {
@@ -158,6 +169,8 @@ export class TestFormComponent {
       this.errorMessage.set('Test o tej nazwie już istnieje.');
     } else if (error.status === 409 && body?.title === 'Test configuration cannot be changed') {
       this.errorMessage.set('Nie można zmienić jednostki ani kategorii testu, który ma przypisane wyniki.');
+    } else if (error.status === 409) {
+      this.errorMessage.set('Nie można zapisać kodu. Sprawdź jednostkę i czy kod nie jest już używany.');
     } else if (error.status === 404) {
       this.errorMessage.set('Nie znaleziono testu do edycji.');
     } else if (error.status === 400) {

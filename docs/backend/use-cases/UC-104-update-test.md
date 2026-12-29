@@ -32,6 +32,11 @@ All four fields are required:
 | unit | String | Yes |
 | category | Enum | Yes |
 | higherIsBetter | Boolean | Yes |
+| contactMatCode | String | No |
+
+When `contactMatCode` is omitted, the current code remains unchanged. Send
+`null` to clear it, or `CMJ`, `DJ`, or `POGO` to assign a code. The complete
+update is transactional and the requested code must match the requested unit.
 
 ## 4. Validation Rules
 
@@ -107,6 +112,10 @@ Use the existing centralized exception-handling conventions.
 - Preserve all associated test results.
 - Execute the operation within a service-layer transaction.
 - No database migration is required.
+
+The separate administrator-only `PATCH /api/tests/{id}/contact-mat-code`
+assigns or clears a unique Contact Mat code. A test's unit must remain
+compatible with its assigned code. Updating other fields does not clear it.
 
 ## 9. Out of Scope
 

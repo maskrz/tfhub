@@ -1,0 +1,142 @@
+package pl.tfhub.api.testingsession.repository;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import pl.tfhub.api.result.enums.ResultType;
+import pl.tfhub.api.testingsession.enums.TestingProtocol;
+
+@Repository
+public class TestingSessionRepository {
+	private final JdbcTemplate jdbc;
+
+	public TestingSessionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+	public record SessionRow(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
+			LocalDate date, ResultType resultType, int target, String status, Instant createdAt, Instant completedAt) {}
+	public record ParticipantRow(long id, long sessionId, Long athleteId, String name, int order,
+			String status, BigDecimal finalValue, Long resultId) {}
+	public record AttemptRow(UUID id, long participantId, int sequence, String deviceId, String resultId,
+			String rawJson, String measurementStatus, String decision, Instant createdAt, Instant receivedAt,
+			Instant decidedAt, boolean abandoned, Instant acknowledgedAt) {}
+
+	public long create(long ownerId, String ownerName, TestingProtocol protocol, long testId, LocalDate date,
+			ResultType type, int target) {
+		return jdbc.queryForObject("""
+				INSERT INTO testing_sessions(owner_id,owner_name,protocol,test_id,session_date,result_type,attempt_target,status)
+				VALUES (?,?,?,?,?,?,?,'DRAFT') RETURNING id
+				""", Long.class, ownerId, ownerName, protocol.name(), testId, date, type.name(), target);
+	}
+
+	public Optional<SessionRow> session(long id, boolean lock) {
+		return jdbc.query("SELECT * FROM testing_sessions WHERE id = ?" + (lock ? " FOR UPDATE" : ""),
+				(rs, row) -> sessionRow(rs), id).stream().findFirst();
+	}
+
+	public List<SessionRow> sessions(long userId, boolean admin) {
+		return jdbc.query("SELECT * FROM testing_sessions WHERE (? OR owner_id = ?) ORDER BY id DESC",
+				(rs, row) -> sessionRow(rs), admin, userId);
+	}
+
+	public void deleteAttempts(long sessionId) {
+		jdbc.update("DELETE FROM testing_attempts WHERE participation_id IN "
+				+ "(SELECT id FROM testing_participations WHERE session_id=?)", sessionId);
+	}
+	public void deleteParticipants(long sessionId) {
+		jdbc.update("DELETE FROM testing_participations WHERE session_id=?", sessionId);
+	}
+	public void deleteSession(long sessionId) {
+		jdbc.update("DELETE FROM testing_sessions WHERE id=?", sessionId);
+	}
+
+	public long addParticipant(long sessionId, Long athleteId, String name, int order) {
+		return jdbc.queryForObject("""
+				INSERT INTO testing_participations(session_id,athlete_id,athlete_name,sequence_number,status)
+				VALUES (?,?,?,?,'PENDING') RETURNING id
+				""", Long.class, sessionId, athleteId, name, order);
+	}
+
+	public List<ParticipantRow> participants(long sessionId) {
+		return jdbc.query("SELECT * FROM testing_participations WHERE session_id=? ORDER BY sequence_number",
+				(rs, row) -> new ParticipantRow(rs.getLong("id"), rs.getLong("session_id"), (Long) rs.getObject("athlete_id"),
+						rs.getString("athlete_name"), rs.getInt("sequence_number"), rs.getString("status"),
+						rs.getBigDecimal("final_value"), (Long) rs.getObject("result_id")), sessionId);
+	}
+
+	public void order(long participantId, int order) {
+		jdbc.update("UPDATE testing_participations SET sequence_number=? WHERE id=?", order, participantId);
+	}
+	public void participantStatus(long participantId, String status) {
+		jdbc.update("UPDATE testing_participations SET status=? WHERE id=?", status, participantId);
+	}
+	public void status(long sessionId, String status) {
+		jdbc.update("UPDATE testing_sessions SET status=?, completed_at=CASE WHEN ?='COMPLETED' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?",
+				status, status, sessionId);
+	}
+	public void date(long sessionId, LocalDate date) {
+		jdbc.update("UPDATE testing_sessions SET session_date=? WHERE id=?", date, sessionId);
+	}
+	public void trainingResultType(long sessionId) {
+		jdbc.update("UPDATE testing_sessions SET result_type='TRAINING' WHERE id=?", sessionId);
+	}
+	public void finalResult(long participantId, BigDecimal value, Long resultId) {
+		jdbc.update("UPDATE testing_participations SET final_value=?, result_id=? WHERE id=?", value, resultId, participantId);
+	}
+
+	public List<AttemptRow> attempts(long participantId) {
+		return jdbc.query("SELECT * FROM testing_attempts WHERE participation_id=? ORDER BY sequence_number",
+				(rs, row) -> attemptRow(rs), participantId);
+	}
+	public Optional<AttemptRow> attempt(UUID id) {
+		return jdbc.query("SELECT * FROM testing_attempts WHERE id=?", (rs, row) -> attemptRow(rs), id)
+				.stream().findFirst();
+	}
+	public Optional<AttemptRow> deviceResult(String deviceId, String resultId) {
+		return jdbc.query("SELECT * FROM testing_attempts WHERE device_id=? AND device_result_id=?",
+				(rs, row) -> attemptRow(rs), deviceId, resultId).stream().findFirst();
+	}
+	public void addAttempt(UUID id, long participantId, int sequence, String deviceId) {
+		jdbc.update("INSERT INTO testing_attempts(id,participation_id,sequence_number,device_id) VALUES (?,?,?,?)",
+				id, participantId, sequence, deviceId);
+	}
+	public void measurement(UUID id, String resultId, String rawJson, String status) {
+		jdbc.update("""
+				UPDATE testing_attempts SET device_result_id=?,raw_json=?,measurement_status=?,received_at=CURRENT_TIMESTAMP
+				WHERE id=?
+				""", resultId, rawJson, status, id);
+	}
+	public void decision(UUID id, String decision) {
+		jdbc.update("UPDATE testing_attempts SET decision=?,decided_at=CURRENT_TIMESTAMP WHERE id=?", decision, id);
+	}
+	public void abandon(UUID id) {
+		jdbc.update("UPDATE testing_attempts SET abandoned=TRUE WHERE id=?", id);
+	}
+	public void acknowledge(UUID id) {
+		jdbc.update("UPDATE testing_attempts SET acknowledged_at=COALESCE(acknowledged_at,CURRENT_TIMESTAMP) WHERE id=?", id);
+	}
+
+	private SessionRow sessionRow(ResultSet rs) throws SQLException {
+		return new SessionRow(rs.getLong("id"), rs.getLong("owner_id"), rs.getString("owner_name"),
+				TestingProtocol.valueOf(rs.getString("protocol")), rs.getLong("test_id"),
+				rs.getObject("session_date", LocalDate.class), ResultType.valueOf(rs.getString("result_type")),
+				rs.getInt("attempt_target"), rs.getString("status"), instant(rs, "created_at"), instant(rs, "completed_at"));
+	}
+	private AttemptRow attemptRow(ResultSet rs) throws SQLException {
+		return new AttemptRow(rs.getObject("id", UUID.class), rs.getLong("participation_id"),
+				rs.getInt("sequence_number"), rs.getString("device_id"), rs.getString("device_result_id"),
+				rs.getString("raw_json"), rs.getString("measurement_status"), rs.getString("decision"),
+				instant(rs, "created_at"), instant(rs, "received_at"), instant(rs, "decided_at"), rs.getBoolean("abandoned"),
+				instant(rs, "acknowledged_at"));
+	}
+	private Instant instant(ResultSet rs, String field) throws SQLException {
+		var timestamp = rs.getTimestamp(field);
+		return timestamp == null ? null : timestamp.toInstant();
+	}
+}

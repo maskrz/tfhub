@@ -60,6 +60,20 @@
     }
   </div>
 
+  <div class="field">
+    <label for="test-contact-mat-code">Kod testu specyficznego</label>
+    <select id="test-contact-mat-code" class="field-control select-with-arrow" formControlName="contactMatCode"
+      [attr.aria-invalid]="fieldError('contactMatCode') ? 'true' : null" aria-describedby="test-contact-mat-code-error">
+      <option value="">Brak</option>
+      <option value="CMJ">CMJ</option>
+      <option value="DJ">DJ</option>
+      <option value="POGO">POGO</option>
+    </select>
+    @if (fieldError('contactMatCode'); as message) {
+      <span class="field-error" id="test-contact-mat-code-error">{{ message }}</span>
+    }
+  </div>
+
   <label class="checkbox-field">
     <input id="test-higher-is-better" type="checkbox" formControlName="higherIsBetter" />
     <span>Wyższy wynik jest lepszy</span>

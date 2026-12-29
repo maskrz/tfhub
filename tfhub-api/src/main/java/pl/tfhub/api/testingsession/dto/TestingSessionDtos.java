@@ -1,0 +1,56 @@
+package pl.tfhub.api.testingsession.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.AssertTrue;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import pl.tfhub.api.result.enums.ResultType;
+import pl.tfhub.api.testingsession.enums.TestingProtocol;
+
+public final class TestingSessionDtos {
+	private TestingSessionDtos() {}
+
+	public record CreateRequest(@NotNull TestingProtocol protocol, @NotNull @Positive Long testId,
+			@NotNull LocalDate date, @NotNull ResultType resultType, @NotNull @Positive Integer attemptTarget,
+			List<@NotNull @Positive Long> athleteIds, List<@NotBlank @Size(max = 201) String> guestNames) {
+		public CreateRequest {
+			if (attemptTarget == null) attemptTarget = 3;
+			if (athleteIds == null) athleteIds = List.of();
+			if (guestNames == null) guestNames = List.of();
+		}
+		public CreateRequest(TestingProtocol protocol, Long testId, LocalDate date, ResultType resultType,
+				Integer attemptTarget, List<Long> athleteIds) {
+			this(protocol, testId, date, resultType, attemptTarget, athleteIds, List.of());
+		}
+		@AssertTrue(message = "At least one participant is required")
+		public boolean isParticipantPresent() { return !athleteIds.isEmpty() || !guestNames.isEmpty(); }
+	}
+	public record AddParticipantRequest(@Positive Long athleteId, @Size(max = 201) String guestName) {
+		@AssertTrue(message = "Specify either athleteId or guestName")
+		public boolean isParticipantValid() {
+			return (athleteId != null && guestName == null)
+					|| (athleteId == null && guestName != null && !guestName.isBlank());
+		}
+	}
+	public record DateRequest(@NotNull LocalDate date) {}
+	public record ReorderRequest(@NotEmpty List<@NotNull @Positive Long> participationIds) {}
+	public record StatusRequest(@NotBlank String status) {}
+	public record CaptureRequest(@NotNull UUID attemptId, @NotBlank @Size(max = 256) String deviceId) {}
+	public record MeasurementRequest(@NotBlank String rawJson) {}
+	public record DecisionRequest(@NotBlank String decision) {}
+	public record Attempt(UUID id, int sequenceNumber, String deviceId, String deviceResultId,
+			String rawJson, String measurementStatus, String decision, Instant createdAt, Instant receivedAt,
+			Instant decidedAt, boolean acceptable, boolean abandoned, boolean acknowledged) {}
+	public record Participant(long id, Long athleteId, String athleteName, int sequenceNumber, String status,
+			BigDecimal finalValue, Long resultId, List<Attempt> attempts) {}
+	public record Session(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
+			LocalDate date, ResultType resultType, int attemptTarget, String status, Instant createdAt,
+			Instant completedAt, List<Participant> participants) {}
+}

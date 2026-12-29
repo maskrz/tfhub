@@ -1,0 +1,344 @@
+package pl.tfhub.api.testingsession.service;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import pl.tfhub.api.athlete.dto.response.AthleteResponse;
+import pl.tfhub.api.athlete.service.AthleteService;
+import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.result.dto.request.CreateResultRequest;
+import pl.tfhub.api.result.service.ResultService;
+import pl.tfhub.api.test.dto.response.TestResponse;
+import pl.tfhub.api.test.service.TestService;
+import pl.tfhub.api.testingsession.dto.TestingSessionDtos.*;
+import pl.tfhub.api.testingsession.enums.TestingProtocol;
+import pl.tfhub.api.testingsession.repository.TestingSessionRepository;
+import pl.tfhub.api.testingsession.repository.TestingSessionRepository.AttemptRow;
+import pl.tfhub.api.testingsession.repository.TestingSessionRepository.ParticipantRow;
+import pl.tfhub.api.testingsession.repository.TestingSessionRepository.SessionRow;
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+public class TestingSessionService {
+	private static final Logger LOGGER = LoggerFactory.getLogger(TestingSessionService.class);
+	private static final JsonMapper LOG_JSON = JsonMapper.builder().build();
+	private final TestingSessionRepository repository;
+	private final AccessScopeService access;
+	private final AthleteService athletes;
+	private final TestService tests;
+	private final ResultService results;
+	private final ContactMatMeasurementParser parser;
+	private final TestingResultCalculator calculator;
+
+	public TestingSessionService(TestingSessionRepository repository, AccessScopeService access,
+			AthleteService athletes, TestService tests, ResultService results,
+			ContactMatMeasurementParser parser, TestingResultCalculator calculator) {
+		this.repository = repository;
+		this.access = access;
+		this.athletes = athletes;
+		this.tests = tests;
+		this.results = results;
+		this.parser = parser;
+		this.calculator = calculator;
+	}
+
+	@Transactional
+	public Session create(CreateRequest request) {
+		access.requireCoachOrAdmin();
+		TestResponse test = requireCompatibleTest(request.testId(), request.protocol());
+		if (!request.protocol().name().equals(test.contactMatCode())) {
+			throw conflict("Test contact mat code must match the session protocol");
+		}
+		if (request.resultType() != pl.tfhub.api.result.enums.ResultType.TRAINING) {
+			throw bad("Testing sessions must use TRAINING results");
+		}
+		if (!request.isParticipantPresent()) throw bad("At least one participant is required");
+		if (new HashSet<>(request.athleteIds()).size() != request.athleteIds().size()) {
+			throw bad("Duplicate athletes are not allowed");
+		}
+		List<AthleteResponse> selected = request.athleteIds().stream().map(this::eligibleAthlete).toList();
+		List<String> guests = request.guestNames().stream().map(this::guestName).toList();
+		var user = access.currentUser();
+		long id = repository.create(user.id(), user.username(), request.protocol(), request.testId(), request.date(),
+				request.resultType(), request.attemptTarget());
+		for (int i = 0; i < selected.size(); i++) {
+			AthleteResponse athlete = selected.get(i);
+			repository.addParticipant(id, athlete.id(), athlete.firstName() + " " + athlete.lastName(), i + 1);
+		}
+		for (int i = 0; i < guests.size(); i++) {
+			repository.addParticipant(id, null, guests.get(i), selected.size() + i + 1);
+		}
+		return detail(id);
+	}
+
+	@Transactional(readOnly = true)
+	public List<Session> list() {
+		access.requireCoachOrAdmin();
+		var user = access.currentUser();
+		return repository.sessions(user.id(), access.isAdmin()).stream().map(this::response).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public Session detail(long id) { return response(authorized(id, false)); }
+
+	@Transactional
+	public void delete(long id) {
+		authorized(id, true);
+		List<Long> resultIds = repository.participants(id).stream()
+				.map(ParticipantRow::resultId).filter(java.util.Objects::nonNull).toList();
+		for (Long resultId : resultIds) results.deleteResult(resultId);
+		repository.deleteAttempts(id);
+		repository.deleteParticipants(id);
+		repository.deleteSession(id);
+	}
+
+	@Transactional
+	public Session start(long id) {
+		SessionRow session = authorized(id, true);
+		if ("ACTIVE".equals(session.status())) return response(session);
+		requireStatus(session, "DRAFT");
+		requireCompatibleTest(session.testId(), session.protocol());
+		if (repository.participants(id).isEmpty()) throw conflict("Add at least one athlete");
+		repository.status(id, "ACTIVE");
+		return response(authorized(id, false));
+	}
+
+	@Transactional
+	public Session changeDate(long id, java.time.LocalDate date) {
+		SessionRow session = authorized(id, true);
+		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
+		if (date == null) throw bad("Date is required");
+		repository.date(id, date);
+		return response(authorized(id, false));
+	}
+
+	@Transactional
+	public Session addParticipant(long id, AddParticipantRequest request) {
+		SessionRow session = authorized(id, true);
+		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
+		if (!request.isParticipantValid()) throw bad("Specify either athleteId or guestName");
+		List<ParticipantRow> current = repository.participants(id);
+		if (request.athleteId() != null) {
+			if (current.stream().anyMatch(p -> request.athleteId().equals(p.athleteId()))) throw conflict("Athlete already participates");
+			AthleteResponse athlete = eligibleAthlete(request.athleteId());
+			repository.addParticipant(id, athlete.id(), athlete.firstName() + " " + athlete.lastName(), current.size() + 1);
+		} else {
+			repository.addParticipant(id, null, guestName(request.guestName()), current.size() + 1);
+		}
+		return response(session);
+	}
+
+	@Transactional
+	public Session reorder(long id, List<Long> order) {
+		SessionRow session = authorized(id, true);
+		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
+		List<ParticipantRow> participants = repository.participants(id);
+		Set<Long> expected = new HashSet<>(participants.stream().map(ParticipantRow::id).toList());
+		if (order.size() != expected.size() || !expected.equals(new HashSet<>(order))) {
+			throw bad("Order must contain each participant exactly once");
+		}
+		for (int i = 0; i < order.size(); i++) repository.order(order.get(i), i + 1);
+		return response(session);
+	}
+
+	@Transactional
+	public Session participantStatus(long id, long participantId, String status) {
+		SessionRow session = authorized(id, true);
+		requireStatus(session, "ACTIVE");
+		ParticipantRow participant = participant(id, participantId);
+		if (!Set.of("PENDING", "SKIPPED", "FINISHED").contains(status)) throw bad("Invalid participant status");
+		if (hasOpenAttempt(participant.id())) throw conflict("Resolve the current attempt first");
+		repository.participantStatus(participantId, status);
+		return response(session);
+	}
+
+	@Transactional
+	public Session capture(long id, long participantId, CaptureRequest request) {
+		SessionRow session = authorized(id, true);
+		requireStatus(session, "ACTIVE");
+		ParticipantRow participant = participant(id, participantId);
+		AttemptRow existing = repository.attempt(request.attemptId()).orElse(null);
+		if (existing != null) {
+			if (existing.participantId() != participantId || !existing.deviceId().equals(request.deviceId())) {
+				throw conflict("Attempt identity already used");
+			}
+			return response(session);
+		}
+		if (!"PENDING".equals(participant.status())) throw conflict("Select an active participant");
+		if (repository.participants(id).stream().anyMatch(p -> hasOpenAttempt(p.id()))) {
+			throw conflict("Resolve the current attempt first");
+		}
+		int sequence = repository.attempts(participantId).size() + 1;
+		repository.addAttempt(request.attemptId(), participantId, sequence, request.deviceId());
+		return response(session);
+	}
+
+	@Transactional
+	public Session measurement(long id, UUID attemptId, String raw) {
+		SessionRow session = authorized(id, true);
+		LOGGER.info("Contact mat result received: sessionId={} attemptId={} payload={}",
+				id, attemptId, LOG_JSON.writeValueAsString(raw));
+		requireStatus(session, "ACTIVE");
+		AttemptRow attempt = attempt(id, attemptId);
+		if (attempt.abandoned()) throw conflict("Attempt has been abandoned");
+		ContactMatMeasurement measurement;
+		try {
+			measurement = parser.parse(raw, session.protocol());
+		} catch (IllegalArgumentException ex) {
+			throw bad(ex.getMessage());
+		}
+		if (attempt.rawJson() != null) {
+			if (!attempt.rawJson().equals(raw)) throw conflict("Attempt already has a different result");
+			return response(session);
+		}
+		if (repository.deviceResult(attempt.deviceId(), measurement.deviceResultId()).isPresent()) {
+			throw conflict("Device result has already been recorded");
+		}
+		try {
+			repository.measurement(attemptId, measurement.deviceResultId(), raw, measurement.status());
+		} catch (DataIntegrityViolationException ex) {
+			if (ex.getMostSpecificCause().getMessage().contains("uq_testing_device_result")) {
+				throw conflict("Device result has already been recorded");
+			}
+			throw ex;
+		}
+		return response(session);
+	}
+
+	@Transactional
+	public Session acknowledge(long id, UUID attemptId) {
+		SessionRow session = authorized(id, true);
+		requireStatus(session, "ACTIVE");
+		AttemptRow attempt = attempt(id, attemptId);
+		if (attempt.abandoned() || attempt.rawJson() == null) throw conflict("No measurement received");
+		repository.acknowledge(attemptId);
+		return response(session);
+	}
+
+	@Transactional
+	public Session decision(long id, UUID attemptId, String decision) {
+		SessionRow session = authorized(id, true);
+		requireStatus(session, "ACTIVE");
+		AttemptRow attempt = attempt(id, attemptId);
+		if (attempt.abandoned()) throw conflict("Attempt has been abandoned");
+		if (!Set.of("ACCEPT", "DISCARD").contains(decision)) throw bad("Invalid decision");
+		if (attempt.decision() != null) {
+			if (!attempt.decision().equals(decision)) throw conflict("Attempt already decided");
+			return response(session);
+		}
+		if (attempt.rawJson() == null) throw conflict("No measurement received");
+		if ("ACCEPT".equals(decision) && !parser.parse(attempt.rawJson(), session.protocol()).canAccept()) {
+			throw conflict("Measurement is not valid for acceptance");
+		}
+		repository.decision(attemptId, decision);
+		return response(session);
+	}
+
+	@Transactional
+	public Session abandon(long id, UUID attemptId) {
+		SessionRow session = authorized(id, true);
+		requireStatus(session, "ACTIVE");
+		AttemptRow attempt = attempt(id, attemptId);
+		if (attempt.rawJson() != null) throw conflict("A received measurement cannot be abandoned");
+		if (!attempt.abandoned()) repository.abandon(attemptId);
+		return response(session);
+	}
+
+	@Transactional
+	public Session end(long id) {
+		SessionRow session = authorized(id, true);
+		if ("COMPLETED".equals(session.status())) return response(session);
+		requireStatus(session, "ACTIVE");
+		List<ParticipantRow> participants = repository.participants(id);
+		if (participants.stream().anyMatch(p -> hasOpenAttempt(p.id()))) throw conflict("Resolve the current attempt first");
+		requireCompatibleTest(session.testId(), session.protocol());
+		for (ParticipantRow participant : participants) {
+			List<ContactMatMeasurement> accepted = repository.attempts(participant.id()).stream()
+					.filter(a -> "ACCEPT".equals(a.decision()))
+					.map(a -> parser.parse(a.rawJson(), session.protocol())).toList();
+			java.util.Optional<java.math.BigDecimal> value;
+			try {
+				value = calculator.calculate(session.protocol(), accepted);
+			} catch (IllegalArgumentException ex) {
+				throw conflict(ex.getMessage());
+			}
+			if (value.isPresent()) {
+				Long resultId = null;
+				if (participant.athleteId() != null) {
+					var result = results.createResult(new CreateResultRequest(participant.athleteId(), session.testId(),
+							session.date(), value.get(), pl.tfhub.api.result.enums.ResultType.TRAINING));
+					resultId = result.id();
+				}
+				repository.finalResult(participant.id(), value.get(), resultId);
+			}
+		}
+		repository.trainingResultType(id);
+		repository.status(id, "COMPLETED");
+		return response(authorized(id, false));
+	}
+
+	private SessionRow authorized(long id, boolean lock) {
+		access.requireCoachOrAdmin();
+		SessionRow row = repository.session(id, lock).orElseThrow(() -> notFound());
+		if (!access.isAdmin() && row.ownerId() != access.currentUser().id()) throw notFound();
+		return row;
+	}
+	private ParticipantRow participant(long sessionId, long participantId) {
+		return repository.participants(sessionId).stream().filter(p -> p.id() == participantId)
+				.findFirst().orElseThrow(TestingSessionService::notFound);
+	}
+	private AttemptRow attempt(long sessionId, UUID id) {
+		AttemptRow attempt = repository.attempt(id).orElseThrow(TestingSessionService::notFound);
+		participant(sessionId, attempt.participantId());
+		return attempt;
+	}
+	private AthleteResponse eligibleAthlete(long id) {
+		access.requireAthleteWriteAccess(id);
+		AthleteResponse athlete = athletes.getAthlete(id);
+		if (!athlete.active()) throw conflict("Athlete is inactive");
+		return athlete;
+	}
+	private String guestName(String name) {
+		if (name == null || name.isBlank() || name.length() > 201) throw bad("Guest name must contain 1 to 201 characters");
+		return name.strip();
+	}
+	private TestResponse requireCompatibleTest(long id, TestingProtocol protocol) {
+		TestResponse test = tests.getTest(id);
+		String unit = switch (protocol) { case CMJ -> "m"; case DJ -> "m/s"; case POGO -> "s"; };
+		if (!test.active() || !unit.equals(test.unit())) throw conflict("Test must be active and use unit " + unit);
+		return test;
+	}
+	private boolean hasOpenAttempt(long participantId) {
+		return repository.attempts(participantId).stream().anyMatch(a -> !a.abandoned()
+				&& (a.decision() == null || (a.rawJson() != null && a.acknowledgedAt() == null)));
+	}
+	private void requireStatus(SessionRow row, String expected) {
+		if (!expected.equals(row.status())) throw conflict("Session is not " + expected);
+	}
+	private Session response(SessionRow row) {
+		List<Participant> participants = new ArrayList<>();
+		for (ParticipantRow p : repository.participants(row.id())) {
+			List<Attempt> attempts = repository.attempts(p.id()).stream().map(a -> new Attempt(a.id(), a.sequence(),
+					a.deviceId(), a.resultId(), a.rawJson(), a.measurementStatus(), a.decision(), a.createdAt(),
+					a.receivedAt(), a.decidedAt(), a.rawJson() != null && parser.parse(a.rawJson(), row.protocol()).canAccept(),
+					a.abandoned(), a.acknowledgedAt() != null)).toList();
+			Long visibleResultId = p.resultId() != null && results.canViewResult(p.resultId()) ? p.resultId() : null;
+			participants.add(new Participant(p.id(), p.athleteId(), p.name(), p.order(), p.status(), p.finalValue(),
+					visibleResultId, attempts));
+		}
+		return new Session(row.id(), row.ownerId(), row.ownerName(), row.protocol(), row.testId(), row.date(),
+				row.resultType(), row.target(), row.status(), row.createdAt(), row.completedAt(), participants);
+	}
+	private static ResponseStatusException bad(String detail) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, detail); }
+	private static ResponseStatusException conflict(String detail) { return new ResponseStatusException(HttpStatus.CONFLICT, detail); }
+	private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Testing session resource not found"); }
+}

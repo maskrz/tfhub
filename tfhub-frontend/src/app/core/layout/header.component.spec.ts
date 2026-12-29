@@ -182,10 +182,10 @@ describe('HeaderComponent', () => {
       fixture.nativeElement.querySelectorAll('nav > a, nav > .management-menu > button') as NodeListOf<HTMLElement>,
     ).map((item) => item.textContent?.trim().replace(/\s*▾$/, ''));
 
-    expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Wyniki']);
+    expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Sesje testowe', 'Wyniki']);
     auth.currentUser.update((user) => user && { ...user, role: 'ADMIN' });
     fixture.detectChanges();
-    expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Wyniki', 'Konfiguracja']);
+    expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Sesje testowe', 'Wyniki', 'Konfiguracja']);
     expect(Array.from(fixture.nativeElement.querySelectorAll('.management-links a') as NodeListOf<HTMLAnchorElement>)
       .map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       ['Definicje sprawdzianów', '/tests'],

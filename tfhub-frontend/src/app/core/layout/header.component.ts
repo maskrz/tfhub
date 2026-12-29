@@ -26,6 +26,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
           @if (account.role === 'ADMIN' || account.role === 'COACH') {
             <a routerLink="/athletes" routerLinkActive="active" ariaCurrentWhenActive="page">Zawodnicy</a>
             <a routerLink="/trainings" routerLinkActive="active" ariaCurrentWhenActive="page">Treningi</a>
+            <a routerLink="/testing-sessions" routerLinkActive="active" ariaCurrentWhenActive="page">Sesje testowe</a>
             <a routerLink="/results" routerLinkActive="active" ariaCurrentWhenActive="page">Wyniki</a>
           }
           @if (account.role === 'ADMIN') {

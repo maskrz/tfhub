@@ -34,6 +34,9 @@ public class AthleticTest {
 	@Column(nullable = false)
 	private boolean active = true;
 
+	@Column(name = "contact_mat_code", length = 4)
+	private String contactMatCode;
+
 	protected AthleticTest() {
 	}
 
@@ -66,6 +69,14 @@ public class AthleticTest {
 
 	public boolean isActive() {
 		return active;
+	}
+
+	public String getContactMatCode() {
+		return contactMatCode;
+	}
+
+	public void setContactMatCode(String contactMatCode) {
+		this.contactMatCode = contactMatCode;
 	}
 
 	public void updateDefinition(String name, String unit, TestCategory category, boolean higherIsBetter) {

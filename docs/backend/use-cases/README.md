@@ -131,6 +131,13 @@ Detailed specifications:
 - [UC-403 Data Backup](UC-403-data-backup.md)
 - [UC-405 Full Database Backup](UC-405-database-backup.md)
 
+## 8. Testing Sessions
+
+The contact-mat testing-session workflow is **planned** and is not yet
+implemented. Agreed product decisions and unresolved technical questions are
+recorded in [Testing Sessions with Contact Mat](../testing-sessions-design.md).
+Detailed use cases and API contracts remain to be specified.
+
 ---
 
 ## Future Modules

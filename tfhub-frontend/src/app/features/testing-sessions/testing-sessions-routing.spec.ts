@@ -1,0 +1,108 @@
+import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject, of } from 'rxjs';
+import { vi } from 'vitest';
+import { routes } from '../../app.routes';
+import { AuthService } from '../../core/auth/auth.service';
+import { AthletesApiService } from '../athletes/athletes-api.service';
+import { TestsApiService } from '../tests/tests-api.service';
+import { ContactMatService } from './contact-mat.service';
+import { TestingSession } from './testing-session.model';
+import { TestingSessionsApiService } from './testing-sessions-api.service';
+import { TestingSessionsPage } from './testing-sessions.page';
+
+@Component({ template: 'Login' })
+class LoginStub {}
+
+describe('testing session routing', () => {
+  const session: TestingSession = {
+    id: 8, ownerId: 1, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
+    resultType: 'TRAINING', attemptTarget: 3, status: 'ACTIVE', participants: [{
+      id: 4, athleteId: 5, athleteName: 'Athlete', sequenceNumber: 1, status: 'PENDING',
+      finalValue: null, resultId: null, attempts: [],
+    }],
+  };
+  const list = vi.fn(() => of([session]));
+  const get = vi.fn((id: number) => of({ ...session, id }));
+  const create = vi.fn(() => of(session));
+  const ensureSession = vi.fn(() => of<{ role: string; athleteId: number | null } | null>(
+    { role: 'COACH', athleteId: null }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.setItem('tfhub.testing-session', '8');
+    TestBed.configureTestingModule({ providers: [
+      provideRouter([...routes.filter(route => route.path?.startsWith('testing-sessions')),
+        { path: 'login', component: LoginStub }]),
+      provideLocationMocks(),
+      { provide: AuthService, useValue: { ensureSession } },
+      { provide: TestingSessionsApiService, useValue: { list, get, create } },
+      { provide: AthletesApiService, useValue: { getActive: () => of([]) } },
+      { provide: TestsApiService, useValue: { getAll: () => of([{ id: 1, name: 'Skok', unit: 'm',
+        category: 'DISTANCE', higherIsBetter: true, active: true, contactMatCode: 'CMJ' }]) } },
+      { provide: ContactMatService, useValue: { connected: signal(false), status: signal(null),
+        error: signal(null), supported: true } },
+    ] });
+  });
+
+  afterEach(() => sessionStorage.removeItem('tfhub.testing-session'));
+
+  it('navigates between the list and workspaces, including reused routes and browser history', async () => {
+    const harness = await RouterTestingHarness.create('/testing-sessions');
+    TestBed.inject(Router).setUpLocationChangeListener();
+    let page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    expect(page.session()).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+    page.open(session);
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
+    page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    expect(page.session()?.id).toBe(8);
+
+    await harness.navigateByUrl('/testing-sessions/9', TestingSessionsPage);
+    expect(page.session()?.id).toBe(9);
+    TestBed.inject(Location).back();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
+    expect(page.session()?.id).toBe(8);
+    TestBed.inject(Location).back();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions'));
+    expect((harness.routeDebugElement!.componentInstance as TestingSessionsPage).session()).toBeNull();
+  });
+
+  it('opens a newly created session at its workspace URL', async () => {
+    const harness = await RouterTestingHarness.create('/testing-sessions');
+    const page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    page.testId = 1;
+    page.guestNames = ['Gość'];
+    page.create();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
+    expect((harness.routeDebugElement!.componentInstance as TestingSessionsPage).session()?.id).toBe(8);
+  });
+
+  it('cancels a previous workspace load when the session URL changes', async () => {
+    const first = new Subject<TestingSession>();
+    get.mockReturnValueOnce(first.asObservable());
+    const harness = await RouterTestingHarness.create('/testing-sessions/8');
+    const page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    expect(page.busy()).toBe(true);
+    await harness.navigateByUrl('/testing-sessions/9', TestingSessionsPage);
+    expect(page.session()?.id).toBe(9);
+    first.next(session);
+    first.complete();
+    expect(page.session()?.id).toBe(9);
+  });
+
+  it('guards both the list and direct workspace URL', async () => {
+    ensureSession.mockReturnValue(of(null));
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/testing-sessions');
+    expect(TestBed.inject(Router).url).toBe('/login');
+    await harness.navigateByUrl('/testing-sessions/8');
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(list).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+  });
+});

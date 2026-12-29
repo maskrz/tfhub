@@ -23,6 +23,7 @@ import pl.tfhub.api.test.service.TestService;
 @RestController
 @RequestMapping("/api/tests")
 public class TestController {
+	public record ContactMatCodeRequest(@jakarta.validation.constraints.Pattern(regexp = "CMJ|DJ|POGO") String code) {}
 
 	private final TestService testService;
 
@@ -62,6 +63,12 @@ public class TestController {
 			throw new InvalidTestIdException();
 		}
 		return testService.changeTestStatus(id, request);
+	}
+
+	@PatchMapping("/{id}/contact-mat-code")
+	public TestResponse changeContactMatCode(@PathVariable Long id, @Valid @RequestBody ContactMatCodeRequest request) {
+		if (id <= 0) throw new InvalidTestIdException();
+		return testService.changeContactMatCode(id, request.code());
 	}
 
 	@PostMapping("/search")

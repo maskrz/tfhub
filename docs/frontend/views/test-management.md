@@ -79,7 +79,7 @@ Widok korzysta z istniejącego kontraktu wyszukiwania `POST /api/tests/search` i
 - Aktywacja/dezaktywacja odbywa się kontrolką statusu w wierszu, niezależnie od formularza definicji testu.
 - Zmiana statusu używa `PATCH /api/tests/{id}/status` z istniejącym `ChangeTestStatusRequest`; odpowiedź `TestResponse` aktualizuje element lokalnej kolekcji bez ponownego pobrania listy.
 - Dodawanie i edycja korzystają z jednego wspólnego komponentu formularza w modalnym oknie. Tytuł to „Dodaj test” lub „Edytuj test”, zależnie od trybu. Modal ma osobne sekcje nagłówka, treści i stopki z akcjami: drugorzędną „Anuluj” i podstawową „Zapisz”.
-- Formularz zawiera nazwę, jednostkę, kategorię i informację, czy wyższy wynik jest lepszy. W trybie CREATE nowy test jest aktywny zgodnie z backendem; status nie jest polem formularza. W trybie EDIT status również zmienia się poza formularzem przez akcję w wierszu.
+- Formularz zawiera nazwę, jednostkę, kategorię, informację, czy wyższy wynik jest lepszy, oraz opcjonalny „Kod testu specyficznego” (CMJ, DJ lub POGO). Kod jest zapisywany razem z definicją; musi pasować do jednostki i być unikalny. W trybie CREATE nowy test jest aktywny zgodnie z backendem; status nie jest polem formularza. W trybie EDIT status również zmienia się poza formularzem przez akcję w wierszu.
 - Błędy walidacji i API są prezentowane w modalu po polsku; modal pozostaje otwarty, a wprowadzone wartości są zachowywane.
 - Zrzut modalu jest odniesieniem wizualnym dla prezentacji; zakres pól i reguły wynikają z kontraktów backendu, a nie z przykładowego zrzutu.
 

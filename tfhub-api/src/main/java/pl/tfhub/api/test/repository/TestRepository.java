@@ -31,4 +31,7 @@ public interface TestRepository extends JpaRepository<AthleticTest, Long>, JpaSp
 
 	@Query(value = "SELECT EXISTS (SELECT 1 FROM test_results WHERE test_id = :testId)", nativeQuery = true)
 	boolean existsResultsByTestId(@Param("testId") long testId);
+
+	boolean existsByContactMatCodeAndIdNot(String contactMatCode, Long id);
+	boolean existsByContactMatCode(String contactMatCode);
 }

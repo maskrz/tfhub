@@ -9,7 +9,13 @@ public record TestResponse(
 		String unit,
 		TestCategory category,
 		boolean higherIsBetter,
-		boolean active) {
+		boolean active,
+		String contactMatCode) {
+
+	public TestResponse(Long id, String name, String unit, TestCategory category,
+			boolean higherIsBetter, boolean active) {
+		this(id, name, unit, category, higherIsBetter, active, null);
+	}
 
 	public static TestResponse from(AthleticTest test) {
 		return new TestResponse(
@@ -18,6 +24,7 @@ public record TestResponse(
 				test.getUnit(),
 				test.getCategory(),
 				test.isHigherIsBetter(),
-				test.isActive());
+				test.isActive(),
+				test.getContactMatCode());
 	}
 }

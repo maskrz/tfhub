@@ -103,6 +103,13 @@ public class ResultService {
 		return ResultResponse.from(result);
 	}
 
+	@Transactional(readOnly = true)
+	public boolean canViewResult(long id) {
+		return resultRepository.findById(id)
+				.map(result -> accessScopeService.canAccessAthlete(result.getAthleteId()))
+				.orElse(false);
+	}
+
 	@Transactional
 	public ResultResponse updateResult(long id, UpdateResultRequest request) {
 		accessScopeService.requireCoachOrAdmin();

@@ -28,6 +28,8 @@ Category (TIME, DISTANCE, SPEED)
 
 Higher is better
 
+Optional specific test code (CMJ, DJ, or POGO)
+
 The user modifies the desired fields.
 
 The user clicks "Zapisz".
@@ -78,7 +80,7 @@ Business Rules
 
 Activation and deactivation are performed by the separate status action in each Test Management table row, not through this form.
 
-The form contains only name, unit, category and higher-is-better, matching the existing `UpdateTestRequest`. The active status remains unchanged by the update request.
+The form contains name, unit, category, higher-is-better and optional "Kod testu specyficznego". The active status remains unchanged by the update request.
 
 Existing backend rules concerning changes to tests with associated results must be respected.
 

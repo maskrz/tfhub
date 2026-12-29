@@ -27,4 +27,8 @@ export class TestsApiService {
   changeStatus(id: number, request: ChangeTestStatusRequest): Observable<TestResponse> {
     return this.http.patch<TestResponse>(`/api/tests/${id}/status`, request);
   }
+
+  changeContactMatCode(id: number, code: TestResponse['contactMatCode']): Observable<TestResponse> {
+    return this.http.patch<TestResponse>(`/api/tests/${id}/contact-mat-code`, { code });
+  }
 }

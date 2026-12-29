@@ -480,6 +480,10 @@ They may be introduced later when supported by actual application requirements.
 
 ## 13. Future Extensions
 
+The testing-session domain and its relationship to existing test results are
+described separately in [Testing Sessions with Contact Mat](testing-sessions-design.md).
+Migration V23 adds an optional, unique Contact Mat code to test definitions.
+
 Potential future improvements include:
 
 - Parent accounts and multiple athlete profiles per account.

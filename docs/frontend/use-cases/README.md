@@ -60,6 +60,13 @@ Administratorzy zarządzają grupami w widoku „Konfiguracja” opisanym w
 | FE-TRAINING-009 | Uzupełnienie treningu | Implemented |
 | FE-TRAINING-010 | [Akcje zbiorcze i wydruk](FE-TRAINING-010-bulk-actions-print.md) | In Progress |
 
+## Sesje testowe z matą kontaktową
+
+Widok sesji testowej umożliwia wybór testu i zawodników, połączenie maty,
+swobodne przełączanie zawodników oraz akceptację lub odrzucenie zapisanych
+prób. Administrator przypisuje kody maty w definicjach testów.
+Przebieg oraz ograniczenia opisuje [projekt sesji testowych](../../backend/testing-sessions-design.md).
+
 ## Przyszły zakres
 
 Statystyki, rankingi i wykresy pozostają poza początkowym zakresem. Konkretne przypadki użycia i ich identyfikatory należy dodać po uzgodnieniu wymagań.
