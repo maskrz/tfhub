@@ -68,7 +68,7 @@
       <span>Test</span>
       <select class="field-control select-with-arrow" aria-label="Filtruj według testu" [value]="selectedTestId()" (change)="onTestChange($event)">
         <option value="">Wszystkie testy</option>
-        @for (test of tests(); track test.id) {
+        @for (test of testFilterOptions(); track test.id) {
           <option [value]="test.id">{{ test.name }}{{ test.active ? '' : ' (nieaktywny)' }}</option>
         }
       </select>

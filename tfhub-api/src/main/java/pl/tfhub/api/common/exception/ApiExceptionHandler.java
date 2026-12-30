@@ -25,6 +25,7 @@ import pl.tfhub.api.competition.exception.InvalidCompetitionResultIdException;
 import pl.tfhub.api.competition.exception.CompetitionSyncAlreadyRunningException;
 import pl.tfhub.api.competition.exception.CompetitionSyncNotFoundException;
 import pl.tfhub.api.competition.exception.PzlaIdRequiredException;
+import pl.tfhub.api.athlete.controller.AthleteController;
 import pl.tfhub.api.athlete.exception.InvalidAthleteIdException;
 import pl.tfhub.api.athlete.exception.InvalidAthleteGroupException;
 import pl.tfhub.api.user.exception.AccountNotFoundException;
@@ -430,7 +431,13 @@ public class ApiExceptionHandler {
 		if ("id".equals(exception.getName())
 				&& (Long.class.equals(exception.getRequiredType())
 						|| long.class.equals(exception.getRequiredType()))) {
-			return handleInvalidAthleteId();
+			if (AthleteController.class.equals(exception.getParameter().getContainingClass())) {
+				return handleInvalidAthleteId();
+			}
+			ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+					HttpStatus.BAD_REQUEST, "ID must be a positive integer");
+			problem.setTitle("Invalid ID");
+			return problem;
 		}
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(
 				HttpStatus.BAD_REQUEST, "Request parameter has an invalid value");

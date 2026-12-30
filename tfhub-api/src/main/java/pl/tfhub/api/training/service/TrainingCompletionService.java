@@ -22,12 +22,12 @@ import pl.tfhub.api.training.entity.TrainingDefinition;
 import pl.tfhub.api.training.entity.TrainingSegment;
 import pl.tfhub.api.training.entity.TrainingSegmentExecution;
 import pl.tfhub.api.training.enums.TrainingExecutionStatus;
-import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.training.exception.InvalidTrainingIdException;
 import pl.tfhub.api.training.exception.InvalidTrainingRequestException;
 import pl.tfhub.api.training.exception.TrainingNotFoundException;
 import pl.tfhub.api.training.repository.AthleteTrainingParticipationRepository;
 import pl.tfhub.api.training.repository.TrainingCreationRepository;
+import pl.tfhub.api.training.repository.TrainingAssignmentRepository;
 import pl.tfhub.api.training.repository.TrainingDefinitionRepository;
 import pl.tfhub.api.training.repository.TrainingRepository;
 import pl.tfhub.api.training.repository.TrainingSegmentExecutionRepository;
@@ -44,6 +44,7 @@ public class TrainingCompletionService {
     private final TrainingSegmentExecutionRepository executionRepository;
     private final TrainingCreationRepository trainingCreationRepository;
     private final AthleteRepository athleteRepository;
+    private final TrainingAssignmentRepository assignmentRepository;
     private final AccessScopeService accessScopeService;
 
     public TrainingCompletionService(
@@ -54,6 +55,7 @@ public class TrainingCompletionService {
             TrainingSegmentExecutionRepository executionRepository,
             TrainingCreationRepository trainingCreationRepository,
             AthleteRepository athleteRepository,
+            TrainingAssignmentRepository assignmentRepository,
             AccessScopeService accessScopeService) {
         this.trainingRepository = trainingRepository;
         this.definitionRepository = definitionRepository;
@@ -62,32 +64,37 @@ public class TrainingCompletionService {
         this.executionRepository = executionRepository;
         this.trainingCreationRepository = trainingCreationRepository;
         this.athleteRepository = athleteRepository;
+        this.assignmentRepository = assignmentRepository;
         this.accessScopeService = accessScopeService;
     }
 
     @Transactional
     public UpdateTrainingResponse completeTraining(long trainingId, CompleteTrainingRequest request) {
-        applyTrainingChanges(trainingId, request, true);
+        applyTrainingChanges(trainingId, request, true, false);
         return new UpdateTrainingResponse(trainingId);
+    }
+
+    /** A photo may document a training from before an athlete was deactivated, so imports accept them. */
+    @Transactional
+    public void completeImportedTraining(long trainingId, CompleteTrainingRequest request) {
+        applyTrainingChanges(trainingId, request, true, true);
     }
 
     @Transactional
     public void addUndatedImportParticipations(long trainingId, CompleteTrainingRequest request) {
-        applyTrainingChanges(trainingId, request, false);
+        applyTrainingChanges(trainingId, request, false, true);
     }
 
-    private void applyTrainingChanges(long trainingId, CompleteTrainingRequest request, boolean complete) {
+    private void applyTrainingChanges(
+            long trainingId, CompleteTrainingRequest request, boolean complete, boolean allowInactiveAthletes) {
         accessScopeService.requireCoach();
         if (trainingId <= 0) {
             throw new InvalidTrainingIdException();
         }
         Training training = trainingRepository.findByIdForUpdate(trainingId)
                 .orElseThrow(() -> new TrainingNotFoundException(trainingId));
-        accessScopeService.requireGroupAssignment(training.getTrainingGroup().getId());
-        if (training.getTrainingType() != TrainingType.TEMPO) {
-            throw new InvalidTrainingRequestException(
-                    "Participation completion is only available for TEMPO trainings");
-        }
+        TempoTrainingAccess.require(training, assignmentRepository, accessScopeService,
+                "Participation completion is only available for TEMPO trainings");
         if (request == null || request.add() == null || request.update() == null
                 || request.removeParticipationIds() == null) {
             throw new InvalidTrainingRequestException("Add, update, and removal collections are required");
@@ -129,7 +136,7 @@ public class TrainingCompletionService {
 
         CompletionPlan plan = validateAndPlan(
                 request, definitionsById, segments, segmentsById, participationsById, executionsById, executions,
-                training.getTrainingGroup().getId());
+                training.getTrainingGroup().getId(), allowInactiveAthletes);
         applyPlan(training, plan, participationsById);
         if (complete) {
             training.markCompleted();
@@ -144,7 +151,8 @@ public class TrainingCompletionService {
             Map<Long, AthleteTrainingParticipation> participationsById,
             Map<Long, TrainingSegmentExecution> executionsById,
             List<TrainingSegmentExecution> executions,
-            long trainingGroupId) {
+            long trainingGroupId,
+            boolean allowInactiveAthletes) {
         Set<Long> removedIds = new HashSet<>();
         for (Long id : request.removeParticipationIds()) {
             if (id == null || !removedIds.add(id) || !participationsById.containsKey(id)) {
@@ -240,7 +248,11 @@ public class TrainingCompletionService {
                     .toList();
             additions.add(new AdditionPlan(add, definition, definitionSegments));
         }
-        validateNewAthletes(newAthleteIds, trainingGroupId);
+        Set<Long> currentAthleteIds = participationsById.values().stream()
+                .map(participation -> participation.getAthlete().getId())
+                .collect(java.util.stream.Collectors.toSet());
+        validateNewAthletes(newAthleteIds, trainingGroupId, athleteId ->
+                allowInactiveAthletes || currentAthleteIds.contains(athleteId));
         return new CompletionPlan(
                 List.copyOf(request.removeParticipationIds()),
                 List.copyOf(request.update()),
@@ -249,12 +261,16 @@ public class TrainingCompletionService {
                 executionsById);
     }
 
-    private void validateNewAthletes(List<Long> athleteIds, long trainingGroupId) {
+    private void validateNewAthletes(
+            List<Long> athleteIds, long trainingGroupId, java.util.function.LongPredicate mayBeInactive) {
         if (athleteIds.isEmpty()) return;
         Map<Long, Long> athleteGroups = new HashMap<>();
         for (TrainingCreationRepository.AthleteTrainingGroup row
                 : trainingCreationRepository.findAthleteTrainingGroups(athleteIds)) {
             athleteGroups.put(row.athleteId(), row.trainingGroupId());
+            if (!row.active() && !mayBeInactive.test(row.athleteId())) {
+                throw new InvalidTrainingRequestException("An inactive athlete cannot be added to a training");
+            }
         }
         for (Long athleteId : athleteIds) {
             if (!athleteGroups.containsKey(athleteId)) {

@@ -73,7 +73,7 @@ public class FreeTextTrainingService {
                 .map(CreateTrainingSectionRequest::sequenceNumber)
                 .toList());
         ResolvedAssignment assignment = resolveAssignment(
-                request.assignmentType(), request.trainingGroupId(), request.athleteIds());
+                request.assignmentType(), request.trainingGroupId(), request.athleteIds(), Set.of());
 
         Training training = trainingRepository.saveAndFlush(new Training(
                 request.name(),
@@ -100,7 +100,8 @@ public class FreeTextTrainingService {
             throw new InvalidTrainingRequestException("A completed training must have a date");
         }
         ResolvedAssignment assignment = resolveAssignment(
-                request.assignmentType(), request.trainingGroupId(), request.athleteIds());
+                request.assignmentType(), request.trainingGroupId(), request.athleteIds(),
+                Set.copyOf(assignmentRepository.findAthleteIds(trainingId)));
         validateSectionOrders(request.sections().stream()
                 .map(EditTrainingSectionRequest::sequenceNumber)
                 .toList());
@@ -178,7 +179,8 @@ public class FreeTextTrainingService {
     private ResolvedAssignment resolveAssignment(
             TrainingAssignmentType assignmentType,
             Long trainingGroupId,
-            List<Long> athleteIds) {
+            List<Long> athleteIds,
+            Set<Long> currentAthleteIds) {
         if (assignmentType == null) {
             throw new InvalidTrainingRequestException("A FREE_TEXT training assignment type is required");
         }
@@ -202,7 +204,11 @@ public class FreeTextTrainingService {
         if (uniqueIds.size() != athleteIds.size() || uniqueIds.stream().anyMatch(id -> id == null || id <= 0)) {
             throw new InvalidTrainingRequestException("Athlete IDs must be positive and unique");
         }
-        athleteService.validateActiveTrainingAssignees(athleteIds);
+        // Athletes already assigned may stay after they were deactivated or changed groups.
+        List<Long> addedIds = athleteIds.stream().filter(id -> !currentAthleteIds.contains(id)).toList();
+        if (!addedIds.isEmpty()) {
+            athleteService.validateActiveTrainingAssignees(addedIds);
+        }
         return new ResolvedAssignment(assignmentType, null, List.copyOf(athleteIds));
     }
 

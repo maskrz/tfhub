@@ -182,11 +182,11 @@ Keep the scope strictly limited to FE-RESULT-001.
 
 The Results view is available at `/results` and from the shared main navigation. It loads the full results collection and the athlete and test collections once in parallel when the view is entered:
 
-- `GET /api/results` returns `ResultResponse[]` (`id`, `athleteId`, `testId`, `resultDate`, `value`, `type`) without query parameters.
+- `GET /api/results` returns `ResultResponse[]` (`id`, `athleteId`, `testId`, `resultDate`, `value`, `type`, `testName`, `unit`) without query parameters.
 - `POST /api/athletes/search` with `{}` returns `AthleteResponse[]`.
 - `POST /api/tests/search` with `{}` returns `TestResponse[]`.
 
-The result response does not contain athlete names, test names, or units, so the two existing search endpoints provide the display data and filter options. Their unfiltered responses include inactive records. Results are joined by IDs in the frontend and are not removed when the athlete or test is inactive.
+The result response contains the test name and unit, because coaches receive only active tests from the test search. Athlete names are joined by ID in the frontend. Filter options come from the two search endpoints; tests that appear only in results are added as inactive. Results are not removed when the athlete or test is inactive.
 
 Search across athlete and test names, athlete and test selection, inclusive date bounds, result type, and date sorting are all applied locally. Date sorting defaults to newest first, with descending result ID as the tie-breaker. Changing any filter, clearing filters, or changing sort direction does not make additional API requests.
 

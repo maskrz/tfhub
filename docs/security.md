@@ -117,7 +117,7 @@ Verify token initialization, refresh, and state-changing request validation with
 |---|---|---|---|
 | Accounts, groups, test definitions, PZLA events, backups | Manage | Read tests and PZLA events | – |
 | Athlete records, PZLA IDs, synchronization, competition results | Manage all | Manage | Read |
-| Trainings and training imports | Read, print, export all | Manage | Read visible FREE_TEXT |
+| Trainings and training imports | Read, print, export all | Manage, including individual trainings with at least one own athlete | Read visible FREE_TEXT |
 | Test results | Read all | Manage | Read |
 | Testing sessions | Read all | Manage own sessions | – |
 

@@ -778,7 +778,7 @@ class TrainingDomainIntegrationTests {
     }
 
     @Test
-    void coachCanManageAthleteAssignedTrainingOnlyWhileAssignedToEverySelectedAthletesCurrentGroup() {
+    void coachManagesIndividualTrainingWhileTrainingAtLeastOneOfItsAthletes() {
         long secondGroup = insertGroup("Second group");
         long thirdGroup = insertGroup("Third group");
         jdbcTemplate.update("UPDATE athletes SET training_group_id = ? WHERE id = ?", secondGroup, 2);
@@ -803,18 +803,84 @@ class TrainingDomainIntegrationTests {
                 List.of(new EditTrainingSectionRequest(null, "Section", "Updated content", 1))));
 
         jdbcTemplate.update("UPDATE athletes SET training_group_id = ? WHERE id = ?", thirdGroup, 2);
+        assertEquals(List.of(tempoTraining, individualTraining),
+                trainingQueryService.listTrainings(true, null).stream().map(item -> item.id()).toList());
+        assertTrue(trainingDetailsService.getTraining(individualTraining).canManage());
+        freeTextTrainingService.update(individualTraining, individualEdit(List.of(1L, 2L)));
+        assertEquals(2, trainingDetailsService.getTraining(individualTraining).assignedAthletes().size());
+
+        freeTextTrainingService.update(individualTraining, individualEdit(List.of(1L)));
+        assertThrows(AthleteNotFoundException.class,
+                () -> freeTextTrainingService.update(individualTraining, individualEdit(List.of(1L, 2L))));
+
+        jdbcTemplate.update("UPDATE athletes SET training_group_id = NULL WHERE id = 1");
         assertEquals(List.of(tempoTraining),
                 trainingQueryService.listTrainings(true, null).stream().map(item -> item.id()).toList());
         assertThrows(TrainingNotFoundException.class, () -> trainingDetailsService.getTraining(individualTraining));
-        assertThrows(TrainingNotFoundException.class, () -> freeTextTrainingService.update(
-                individualTraining,
-                new EditFreeTextTrainingRequest(
-                        "Not allowed",
-                        LocalDate.parse("2026-03-05"),
-                        TrainingAssignmentType.ATHLETES,
-                        null,
-                        List.of(1L, 2L),
-                        List.of(new EditTrainingSectionRequest(null, "Section", "Content", 1)))));
+        assertThrows(TrainingNotFoundException.class,
+                () -> freeTextTrainingService.update(individualTraining, individualEdit(List.of(1L))));
+        assertThrows(TrainingNotFoundException.class, () -> trainingDeletionService.deleteTraining(individualTraining));
+    }
+
+    @Test
+    void individualTrainingCanBeEditedWithAnAssignedInactiveAthleteButNoneCanBeAdded() {
+        long training = createFreeTextTraining(
+                "Individual session", TrainingAssignmentType.ATHLETES, null, List.of(1L, 2L));
+        jdbcTemplate.update("UPDATE athletes SET active = FALSE WHERE id IN (2, 3)");
+
+        freeTextTrainingService.update(training, individualEdit(List.of(1L, 2L)));
+
+        assertEquals("Edited", trainingDetailsService.getTraining(training).name());
+        assertThrows(AthleteNotFoundException.class,
+                () -> freeTextTrainingService.update(training, individualEdit(List.of(1L, 2L, 3L))));
+    }
+
+    @Test
+    void tempoOperationsRejectIndividualTrainingsWithoutRevealingInaccessibleOnes() {
+        long training = createFreeTextTraining(
+                "Individual session", TrainingAssignmentType.ATHLETES, null, List.of(1L));
+        CompleteTrainingRequest completion = new CompleteTrainingRequest(List.of(), List.of(), List.of());
+
+        assertThrows(InvalidTrainingRequestException.class,
+                () -> trainingUpdateService.updateTraining(training, emptyEditRequest("Training", null)));
+        assertThrows(InvalidTrainingRequestException.class,
+                () -> trainingCompletionService.completeTraining(training, completion));
+
+        authenticate(insertUser("unrelated-coach", "COACH"), UserRole.COACH, "unrelated-coach");
+        assertThrows(TrainingNotFoundException.class,
+                () -> trainingUpdateService.updateTraining(training, emptyEditRequest("Training", null)));
+        assertThrows(TrainingNotFoundException.class,
+                () -> trainingCompletionService.completeTraining(training, completion));
+    }
+
+    @Test
+    void completionRejectsNewInactiveAthletesButMovesExistingOnesAndAcceptsImports() {
+        long training = insertTraining("Training");
+        long first = insertDefinition(training, "First", 1);
+        long second = insertDefinition(training, "Second", 2);
+        insertSegment(first, 1);
+        insertSegment(second, 1);
+        long participation = insertParticipation(training, first, 1);
+        jdbcTemplate.update("UPDATE athletes SET active = FALSE WHERE id IN (1, 2)");
+
+        trainingCompletionService.completeTraining(training, new CompleteTrainingRequest(
+                List.of(new AddTrainingParticipationRequest(second, 1L, List.of())),
+                List.of(), List.of(participation)));
+        CompleteTrainingRequest addition = new CompleteTrainingRequest(
+                List.of(new AddTrainingParticipationRequest(first, 2L, List.of())), List.of(), List.of());
+        assertThrows(InvalidTrainingRequestException.class,
+                () -> trainingCompletionService.completeTraining(training, addition));
+        trainingCompletionService.completeImportedTraining(training, addition);
+
+        assertEquals(2, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM training_athlete_participations WHERE training_session_id = ?",
+                Integer.class, training));
+    }
+
+    private EditFreeTextTrainingRequest individualEdit(List<Long> athleteIds) {
+        return new EditFreeTextTrainingRequest(
+                "Edited", LocalDate.parse("2026-03-05"), TrainingAssignmentType.ATHLETES, null, athleteIds,
+                List.of(new EditTrainingSectionRequest(null, "Section", "Content", 1)));
     }
 
     @Test

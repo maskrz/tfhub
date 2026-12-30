@@ -60,6 +60,8 @@ Each item uses the response structure defined in UC-203:
 - resultDate
 - value
 - type
+- testName
+- unit
 
 Return a JSON array. If no results match the criteria, return an empty array.
 

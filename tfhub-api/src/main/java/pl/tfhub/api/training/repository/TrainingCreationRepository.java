@@ -18,7 +18,7 @@ public class TrainingCreationRepository {
             return List.of();
         }
         return jdbcClient.sql("""
-                        SELECT id, training_group_id
+                        SELECT id, training_group_id, active
                         FROM athletes
                         WHERE id IN (:athleteIds)
                         ORDER BY id
@@ -27,10 +27,11 @@ public class TrainingCreationRepository {
                 .param("athleteIds", athleteIds)
                 .query((resultSet, rowNumber) -> new AthleteTrainingGroup(
                         resultSet.getLong("id"),
-                        resultSet.getObject("training_group_id", Long.class)))
+                        resultSet.getObject("training_group_id", Long.class),
+                        resultSet.getBoolean("active")))
                 .list();
     }
 
-    public record AthleteTrainingGroup(long athleteId, Long trainingGroupId) {
+    public record AthleteTrainingGroup(long athleteId, Long trainingGroupId, boolean active) {
     }
 }

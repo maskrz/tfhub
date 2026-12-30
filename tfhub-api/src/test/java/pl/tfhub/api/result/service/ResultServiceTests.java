@@ -83,13 +83,16 @@ class ResultServiceTests {
 				7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING);
 		ReflectionTestUtils.setField(result, "id", 32L);
 		when(resultRepository.findById(32L)).thenReturn(java.util.Optional.of(result));
+		when(testService.getTestsOfResults(List.of(2L)))
+				.thenReturn(java.util.Map.of(2L, new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, false)));
 
 		ResultResponse response = resultService.getResult(32L);
 
 		assertEquals(new ResultResponse(
-				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING),
+				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s"),
 				response);
 		verify(resultRepository).findById(32L);
+		verify(testService).getTestsOfResults(List.of(2L));
 		verifyNoMoreInteractions(resultRepository, athleteService, testService);
 	}
 
@@ -154,7 +157,7 @@ class ResultServiceTests {
 		ResultResponse response = resultService.updateResult(32L, request);
 
 		assertEquals(new ResultResponse(
-				32L, 8L, 3L, LocalDate.parse("2026-11-06"), new BigDecimal("6.125"), ResultType.COMPETITION),
+				32L, 8L, 3L, LocalDate.parse("2026-11-06"), new BigDecimal("6.125"), ResultType.COMPETITION, "Jump", "m"),
 				response);
 		assertEquals(32L, result.getId());
 		verify(resultRepository).saveAndFlush(result);
@@ -180,6 +183,24 @@ class ResultServiceTests {
 		assertEquals(LocalDate.parse("2026-11-05"), response.resultDate());
 		assertEquals(new BigDecimal("5.900"), response.value());
 		assertEquals(ResultType.TRAINING, response.type());
+	}
+
+	@Test
+	void allowsCorrectingAResultOfItsInactiveTestRegardlessOfTheTestId() {
+		TestResult result = new TestResult(
+				7L, 200L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING);
+		ReflectionTestUtils.setField(result, "id", 32L);
+		when(resultRepository.findById(32L)).thenReturn(java.util.Optional.of(result));
+		when(testService.getTestForResultUpdate(200L))
+				.thenReturn(new TestResponse(200L, "Old jump", "m", TestCategory.DISTANCE, true, false));
+		when(resultRepository.saveAndFlush(result)).thenReturn(result);
+
+		ResultResponse response = resultService.updateResult(32L, new UpdateResultRequest(
+				7L, Long.valueOf(200), LocalDate.parse("2026-11-05"), new BigDecimal("5.500"), ResultType.TRAINING));
+
+		assertEquals(new BigDecimal("5.500"), response.value());
+		assertEquals("Old jump", response.testName());
+		assertEquals("m", response.unit());
 	}
 
 	@Test
@@ -259,6 +280,8 @@ class ResultServiceTests {
 				org.mockito.ArgumentMatchers.<Specification<TestResult>>any(),
 				org.mockito.ArgumentMatchers.any(Sort.class)))
 				.thenReturn(List.of(newest, sameDateHigherId, sameDateLowerId));
+		when(testService.getTestsOfResults(List.of(2L, 2L, 2L)))
+				.thenReturn(java.util.Map.of(2L, new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, false)));
 
 		List<ResultResponse> results = resultService.searchResults(
 				7L, 2L, LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), ResultType.TRAINING);
@@ -269,6 +292,7 @@ class ResultServiceTests {
 				org.mockito.ArgumentMatchers.eq(Sort.by(
 						Sort.Order.desc("resultDate"),
 						Sort.Order.desc("id"))));
+		verify(testService).getTestsOfResults(List.of(2L, 2L, 2L));
 		verifyNoMoreInteractions(resultRepository, athleteService, testService);
 	}
 
@@ -307,7 +331,7 @@ class ResultServiceTests {
 		ResultResponse response = resultService.createResult(request);
 
 		assertEquals(new ResultResponse(
-				31L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING),
+				31L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s"),
 				response);
 		verify(athleteService).getAthlete(1L);
 		verify(testService).getTest(2L);

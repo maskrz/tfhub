@@ -26,9 +26,9 @@ const tests: TestResponse[] = [
 ];
 
 const results: ResultResponse[] = [
-  { id: 3, athleteId: 1, testId: 10, resultDate: '2025-02-01', value: 6.125, type: 'TRAINING' },
-  { id: 2, athleteId: 2, testId: 20, resultDate: '2025-02-01', value: 4.5, type: 'COMPETITION' },
-  { id: 1, athleteId: 1, testId: 20, resultDate: '2025-01-01', value: 5.2, type: 'COMPETITION' },
+  { id: 3, athleteId: 1, testId: 10, resultDate: '2025-02-01', value: 6.125, type: 'TRAINING', testName: 'Bieg na 40 m', unit: 's' },
+  { id: 2, athleteId: 2, testId: 20, resultDate: '2025-02-01', value: 4.5, type: 'COMPETITION', testName: 'Skok w dal', unit: 'm' },
+  { id: 1, athleteId: 1, testId: 20, resultDate: '2025-01-01', value: 5.2, type: 'COMPETITION', testName: 'Skok w dal', unit: 'm' },
 ];
 
 describe('ResultsPage', () => {
@@ -81,6 +81,17 @@ describe('ResultsPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   }
+
+  it('keeps the name, unit and filter of a test that the coach no longer receives', async () => {
+    await createPage(undefined, undefined, () => of(tests.slice(0, 1)));
+
+    expect(rowTexts().join(' ')).toContain('Skok w dal');
+    expect(rowTexts().join(' ')).toMatch(/4,5 m/);
+    expect(fixture.nativeElement.querySelector('[aria-label="Filtruj według testu"]').textContent)
+      .toContain('Skok w dal (nieaktywny)');
+    openEditForm(1);
+    expect(fixture.nativeElement.querySelector('#result-value-unit').textContent.trim()).toBe('m');
+  });
 
   function setInput(selector: string, value: string): void {
     const input = fixture.nativeElement.querySelector(selector) as HTMLInputElement;
@@ -458,6 +469,8 @@ describe('ResultsPage', () => {
       resultDate: '2025-03-01',
       value: 6.01,
       type: 'TRAINING',
+      testName: 'Bieg na 40 m',
+      unit: 's',
     };
     const createResult = vi.fn(() => of(createdResult));
     await createPage(undefined, undefined, undefined, createResult);
@@ -713,8 +726,8 @@ describe('ResultsPage', () => {
     const batchResponse: CreateMultipleResultsResponse = {
       createdCount: 2,
       results: [
-        { id: 4, athleteId: 1, testId: 10, resultDate: '2025-03-01', value: 6.01, type: 'TRAINING' },
-        { id: 5, athleteId: 3, testId: 10, resultDate: '2025-03-01', value: 7.2, type: 'TRAINING' },
+        { id: 4, athleteId: 1, testId: 10, resultDate: '2025-03-01', value: 6.01, type: 'TRAINING', testName: 'Bieg na 40 m', unit: 's' },
+        { id: 5, athleteId: 3, testId: 10, resultDate: '2025-03-01', value: 7.2, type: 'TRAINING', testName: 'Bieg na 40 m', unit: 's' },
       ],
     };
     const batchLoader = vi.fn(() => of(batchResponse));
@@ -841,7 +854,7 @@ describe('ResultsPage', () => {
 
   it('updates the selected result locally, retaining filters and sort without reloading', async () => {
     const updateResult = vi.fn((id: number, request: object) =>
-      of({ ...results[1], ...request, id } as ResultResponse),
+      of({ ...results[1], ...request, id, testName: 'Bieg na 40 m', unit: 's' } as ResultResponse),
     );
     await createPage(undefined, undefined, undefined, undefined, undefined, updateResult);
     setSelect('[aria-label="Filtruj według zawodnika"]', '2');

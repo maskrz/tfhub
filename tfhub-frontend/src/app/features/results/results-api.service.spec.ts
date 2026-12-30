@@ -33,6 +33,8 @@ describe('ResultsApiService', () => {
         resultDate: '2025-02-01',
         value: 7.25,
         type: 'TRAINING',
+        testName: 'Bieg',
+        unit: 's',
       },
     ];
     let actual: ResultResponse[] | undefined;
@@ -58,6 +60,8 @@ describe('ResultsApiService', () => {
     const response: ResultResponse = {
       id: 8,
       ...requestBody,
+      testName: 'Bieg',
+      unit: 's',
     };
     let actual: ResultResponse | undefined;
 
@@ -79,7 +83,7 @@ describe('ResultsApiService', () => {
       value: 7.25,
       type: 'TRAINING',
     };
-    const response: ResultResponse = { id: 8, ...requestBody };
+    const response: ResultResponse = { id: 8, ...requestBody, testName: 'Bieg', unit: 's' };
     let actual: ResultResponse | undefined;
 
     service.updateResult(8, requestBody).subscribe((result) => (actual = result));
@@ -118,8 +122,8 @@ describe('ResultsApiService', () => {
     const response: CreateMultipleResultsResponse = {
       createdCount: 2,
       results: [
-        { id: 8, athleteId: 2, testId: 3, resultDate: '2025-02-01', value: 7.25, type: 'TRAINING' },
-        { id: 9, athleteId: 4, testId: 3, resultDate: '2025-02-01', value: 6.5, type: 'TRAINING' },
+        { id: 8, athleteId: 2, testId: 3, resultDate: '2025-02-01', value: 7.25, type: 'TRAINING', testName: 'Bieg', unit: 's' },
+        { id: 9, athleteId: 4, testId: 3, resultDate: '2025-02-01', value: 6.5, type: 'TRAINING', testName: 'Bieg', unit: 's' },
       ],
     };
     let actual: CreateMultipleResultsResponse | undefined;

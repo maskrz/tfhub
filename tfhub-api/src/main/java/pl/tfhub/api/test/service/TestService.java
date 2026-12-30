@@ -1,5 +1,9 @@
 package pl.tfhub.api.test.service;
 
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,6 +80,13 @@ public class TestService {
 			throw new TestNotFoundException(id);
 		}
 		return TestResponse.from(test);
+	}
+
+	/** Definitions of results the caller has already authorized, including inactive tests. */
+	@Transactional(readOnly = true)
+	public Map<Long, TestResponse> getTestsOfResults(Collection<Long> ids) {
+		return testRepository.findAllById(Set.copyOf(ids)).stream()
+				.collect(Collectors.toMap(AthleticTest::getId, TestResponse::from));
 	}
 
 	@Transactional(readOnly = true)

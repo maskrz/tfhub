@@ -68,7 +68,8 @@ The FREE_TEXT editor also accepts optional multiline `equipment`. An omitted pro
 - A FREE_TEXT training has no definitions, athlete participations or execution data; this operation cannot add any.
 - The lifecycle status cannot be changed through the edit request.
 - FREE_TEXT assignment may be changed between GROUP and ATHLETES or updated within the current mode. Exactly one group or one or more active athlete IDs must be supplied, never both.
-- In ATHLETES mode, only active athletes may be selected. A coach must have current group access to every selected athlete.
+- A FREE_TEXT training in ATHLETES mode can be viewed, edited, completed, exported, printed and deleted by any coach who currently trains at least one of its athletes.
+- In ATHLETES mode, only active athletes from the coach's current groups may be added. Athletes already assigned may stay or be removed, even if they are inactive or have left the coach's groups.
 - Assignment replacement is atomic with the section update; changing assignment does not create TEMPO participation or execution records.
 - An authorized user can mark a dated planned FREE_TEXT training completed through `PATCH /api/trainings/{trainingId}/complete`; this does not add athlete participation or change the training's type.
 
@@ -89,8 +90,9 @@ FREE_TEXT uses `PUT /api/trainings/{trainingId}/free-text`; the request contains
 
 - Reject unauthenticated users and users without COACH role.
 - Reject a missing training; do not reveal an inaccessible training to an unassigned coach.
+- Reject TEMPO plan edits of a FREE_TEXT training with 400.
 - Reject edits to missing or inaccessible trainings and TEMPO edits that attempt to change the training group.
-- Reject FREE_TEXT requests with both assignment targets, no valid target for the selected mode, duplicate IDs, inactive/nonexistent athletes, or coach-inaccessible targets.
+- Reject FREE_TEXT requests with both assignment targets, no valid target for the selected mode, duplicate IDs, or newly added athletes who are inactive, nonexistent or inaccessible to the coach.
 - Reject blank names, invalid dates, an empty definitions collection, blank definition names, empty segment collections, invalid distances/rests, duplicate order numbers, or IDs outside the training.
 - Reject removal of a definition with any `RECORDED` execution.
 - Reject removal of a segment with any `RECORDED` execution or a change to its distance while such an execution exists.

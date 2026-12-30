@@ -104,6 +104,21 @@ describe('TrainingCompletePage', () => {
     expect(fixture.nativeElement.querySelector('footer a').getAttribute('href')).toBe('/trainings');
   });
 
+  it('does not offer inactive athletes unless they already take part', async () => {
+    const group = { ...training, trainingGroup: { id: 2, name: 'Sprint' } };
+    const saved = athletes.splice(0, athletes.length,
+      { ...athletes[0], active: false }, { ...athletes[1], trainingGroupId: 2, active: false });
+    try {
+      await createPage(undefined, group);
+      const page = fixture.componentInstance;
+      expect(page.optionsFor(0).map((option) => option.id)).toEqual([20]);
+      page.onAthletesChange(0, [20, 21]);
+      expect(page.selectedIds(0)).toEqual([20]);
+    } finally {
+      athletes.splice(0, athletes.length, ...saved);
+    }
+  });
+
   it('prevents assigning one athlete to multiple definitions', async () => {
     await createPage();
     const page = fixture.componentInstance;

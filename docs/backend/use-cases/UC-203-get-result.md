@@ -39,6 +39,8 @@ Fields:
 | resultDate | LocalDate | Date of the result |
 | value | BigDecimal | Result value |
 | type | TestResultType | TRAINING or COMPETITION |
+| testName | String | Test name, also for an inactive test |
+| unit | String | Unit of the test |
 
 The response must not expose JPA entities directly.
 

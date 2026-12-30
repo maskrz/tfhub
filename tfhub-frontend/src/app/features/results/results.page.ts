@@ -186,6 +186,15 @@ export class ResultsPage implements OnInit {
     this.selectedResult.set(null);
   }
 
+  /** Coaches do not receive inactive tests, so tests of old results are added from the results. */
+  testFilterOptions(): { id: number; name: string; active: boolean }[] {
+    const options = new Map(this.tests().map(({ id, name, active }) => [id, { id, name, active }]));
+    for (const { testId, testName } of this.allResults()) {
+      if (!options.has(testId)) options.set(testId, { id: testId, name: testName, active: false });
+    }
+    return [...options.values()];
+  }
+
   openEditForm(result: ResultRow): void {
     this.successMessage.set(null);
     this.selectedResult.set(result);
@@ -208,7 +217,7 @@ export class ResultsPage implements OnInit {
   }
 
   onResultSaved(result: ResultResponse): void {
-    const [row] = this.joinResults([result], this.athletes(), this.tests());
+    const [row] = this.joinResults([result], this.athletes());
     const editing = this.selectedResult() !== null;
     this.allResults.update((current) =>
       editing
@@ -230,7 +239,7 @@ export class ResultsPage implements OnInit {
   }
 
   onResultsCreated(response: CreateMultipleResultsResponse): void {
-    const rows = this.joinResults(response.results, this.athletes(), this.tests());
+    const rows = this.joinResults(response.results, this.athletes());
     this.allResults.update((current) => [...current, ...rows]);
     this.isMultipleCreateFormOpen.set(false);
     this.successMessage.set(this.multipleResultsSuccessMessage(response.createdCount));
@@ -273,26 +282,21 @@ export class ResultsPage implements OnInit {
         this.groups.set(groups);
         this.athletes.set(athletes);
         this.tests.set(tests);
-        this.allResults.set(this.joinResults(results, athletes, tests));
+        this.allResults.set(this.joinResults(results, athletes));
       });
   }
 
   private joinResults(
     results: ResultResponse[],
     athletes: AthleteResponse[],
-    tests: TestResponse[],
   ): ResultRow[] {
     const athleteById = new Map(athletes.map((athlete) => [athlete.id, athlete]));
-    const testById = new Map(tests.map((test) => [test.id, test]));
 
     return results.map((result) => {
       const athlete = athleteById.get(result.athleteId);
-      const test = testById.get(result.testId);
       return {
         ...result,
         athleteName: athlete ? `${athlete.firstName} ${athlete.lastName}` : `Zawodnik #${result.athleteId}`,
-        testName: test?.name ?? `Test #${result.testId}`,
-        unit: test?.unit ?? '',
         canEdit: athlete?.canTrain ?? false,
       };
     });

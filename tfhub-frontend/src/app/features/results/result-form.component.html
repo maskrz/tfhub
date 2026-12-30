@@ -73,7 +73,7 @@
         aria-describedby="result-value-error result-value-unit"
       />
       <span class="value-unit" id="result-value-unit">
-        {{ currentTest()?.unit ?? 'Jednostka' }}
+        {{ currentUnit() ?? 'Jednostka' }}
       </span>
     </div>
     @if (fieldError('value'); as message) {

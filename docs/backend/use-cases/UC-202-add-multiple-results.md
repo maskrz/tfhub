@@ -83,6 +83,8 @@ Each result uses the response structure defined in UC-201:
 - resultDate
 - value
 - type
+- testName
+- unit
 
 ## 6. HTTP responses
 

@@ -214,7 +214,8 @@ class TestControllerTests {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.title").value("Invalid test ID"));
 		mockMvc.perform(get("/api/tests/not-a-number"))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Invalid ID"));
 	}
 
 	@Test

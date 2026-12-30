@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -61,10 +61,17 @@ export class FreeTextTrainingEditPage implements OnInit {
   readonly assignmentType = signal<TrainingAssignmentType>('GROUP');
   readonly groups = signal<TrainingGroup[]>([]);
   readonly athletes = signal<AthleteResponse[]>([]);
-  readonly athleteOptions = () => this.athletes().map((athlete): MultiSelectOption => ({
-    id: athlete.id,
-    name: `${athlete.firstName} ${athlete.lastName}`,
-  }));
+  /** Own active athletes, and the ones already assigned, who may stay after leaving or being deactivated. */
+  readonly athleteOptions = computed((): MultiSelectOption[] => {
+    const own = this.athletes();
+    const ownIds = new Set(own.map((athlete) => athlete.id));
+    const others = (this.training()?.assignedAthletes ?? []).filter((athlete) => !ownIds.has(athlete.id));
+    const suffix = this.athletesLoading() ? '' : ' (nieaktywny lub spoza Twoich grup)';
+    return [
+      ...own.map((athlete) => ({ id: athlete.id, name: `${athlete.firstName} ${athlete.lastName}` })),
+      ...others.map((athlete) => ({ id: athlete.id, name: `${athlete.firstName} ${athlete.lastName}${suffix}` })),
+    ];
+  });
   readonly groupsLoading = signal(true);
   readonly athletesLoading = signal(true);
   readonly form = new FormGroup({

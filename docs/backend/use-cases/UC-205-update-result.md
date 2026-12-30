@@ -52,8 +52,8 @@ All request body fields are required.
 1. The result being updated must exist.
 2. The referenced athlete must exist.
 3. Both active and inactive athletes are allowed.
-4. The referenced test must exist and be active.
-5. Results cannot be reassigned to an inactive test.
+4. The referenced test must exist. It must be active unless it is the result's current test, so results of a deactivated test can still be corrected.
+5. Results cannot be reassigned to another inactive test.
 6. The result ID must remain unchanged.
 7. Updating a result must not create a new result.
 8. Multiple results for the same athlete, test, and date are allowed.
@@ -71,13 +71,15 @@ Return the updated result using the same response structure as UC-203:
 - resultDate
 - value
 - type
+- testName
+- unit
 
 ## 7. HTTP responses
 
 - `200 OK` – result successfully updated.
 - `400 Bad Request` – invalid ID or request data.
 - `404 Not Found` – result, athlete, or test does not exist.
-- `409 Conflict` – referenced test exists but is inactive.
+- `409 Conflict` – the result would be moved to another test that is inactive.
 
 ## 8. Transaction handling
 

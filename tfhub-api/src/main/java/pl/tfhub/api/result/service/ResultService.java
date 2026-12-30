@@ -1,5 +1,6 @@
 package pl.tfhub.api.result.service;
 
+import java.util.Map;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Subquery;
 import java.time.LocalDate;
@@ -84,8 +85,7 @@ public class ResultService {
 		accessScopeService.requireCoach();
 		accessScopeService.requireAthleteWriteAccess(request.athleteId());
 		requireActiveAthlete(request.athleteId());
-		requireActiveTest(request.testId());
-		return saveNewResult(request);
+		return saveNewResult(request, requireActiveTest(request.testId()));
 	}
 
 	/** Saves a result of a testing session, whose test may have been deactivated after the session started. */
@@ -94,17 +94,17 @@ public class ResultService {
 		accessScopeService.requireCoach();
 		accessScopeService.requireAthleteWriteAccess(request.athleteId());
 		requireActiveAthlete(request.athleteId());
-		return saveNewResult(request);
+		return saveNewResult(request, testService.getTestForResultUpdate(request.testId()));
 	}
 
-	private ResultResponse saveNewResult(CreateResultRequest request) {
+	private ResultResponse saveNewResult(CreateResultRequest request, TestResponse test) {
 		TestResult result = new TestResult(
 				request.athleteId(),
 				request.testId(),
 				request.resultDate(),
 				request.value(),
 				request.type());
-		return ResultResponse.from(resultRepository.saveAndFlush(result));
+		return ResultResponse.from(resultRepository.saveAndFlush(result), test);
 	}
 
 	@Transactional(readOnly = true)
@@ -112,7 +112,8 @@ public class ResultService {
 		TestResult result = resultRepository.findById(id)
 				.orElseThrow(() -> new ResultNotFoundException(id));
 		accessScopeService.requireResultReadAccess(id, result.getAthleteId());
-		return ResultResponse.from(result);
+		return ResultResponse.from(
+				result, testService.getTestsOfResults(List.of(result.getTestId())).get(result.getTestId()));
 	}
 
 	@Transactional(readOnly = true)
@@ -138,11 +139,9 @@ public class ResultService {
 		accessScopeService.requireAthleteWriteAccess(result.getAthleteId());
 		accessScopeService.requireAthleteWriteAccess(request.athleteId());
 		athleteService.getAthlete(request.athleteId());
-		if (request.testId() == result.getTestId()) {
-			testService.getTestForResultUpdate(request.testId());
-		} else {
-			requireActiveTest(request.testId());
-		}
+		TestResponse test = request.testId().equals(result.getTestId())
+				? testService.getTestForResultUpdate(request.testId())
+				: requireActiveTest(request.testId());
 
 		result.update(
 				request.athleteId(),
@@ -150,7 +149,7 @@ public class ResultService {
 				request.resultDate(),
 				request.value(),
 				request.type());
-		return ResultResponse.from(resultRepository.saveAndFlush(result));
+		return ResultResponse.from(resultRepository.saveAndFlush(result), test);
 	}
 
 	@Transactional
@@ -220,18 +219,20 @@ public class ResultService {
 			return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
 		};
 
-		return resultRepository.findAll(specification, Sort.by(
-						Sort.Order.desc("resultDate"),
-						Sort.Order.desc("id")))
-				.stream()
-				.map(ResultResponse::from)
+		List<TestResult> results = resultRepository.findAll(specification, Sort.by(
+				Sort.Order.desc("resultDate"),
+				Sort.Order.desc("id")));
+		Map<Long, TestResponse> tests = testService.getTestsOfResults(
+				results.stream().map(TestResult::getTestId).toList());
+		return results.stream()
+				.map(result -> ResultResponse.from(result, tests.get(result.getTestId())))
 				.toList();
 	}
 
 	@Transactional
 	public CreateMultipleResultsResponse createMultipleResults(CreateMultipleResultsRequest request) {
 		accessScopeService.requireCoach();
-		requireActiveTest(request.testId());
+		TestResponse test = requireActiveTest(request.testId());
 
 		Set<Long> athleteIds = new HashSet<>();
 		for (CreateResultEntryRequest entry : request.results()) {
@@ -256,15 +257,17 @@ public class ResultService {
 
 		resultRepository.saveAllAndFlush(results);
 		List<ResultResponse> responseResults = results.stream()
-				.map(ResultResponse::from)
+				.map(result -> ResultResponse.from(result, test))
 				.toList();
 		return new CreateMultipleResultsResponse(responseResults.size(), responseResults);
 	}
 
-	private void requireActiveTest(long testId) {
-		if (!testService.getTest(testId).active()) {
+	private TestResponse requireActiveTest(long testId) {
+		TestResponse test = testService.getTest(testId);
+		if (!test.active()) {
 			throw new InactiveTestException(testId);
 		}
+		return test;
 	}
 
 	private void requireActiveAthlete(long athleteId) {

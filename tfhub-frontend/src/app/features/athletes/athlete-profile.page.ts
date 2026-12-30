@@ -513,6 +513,7 @@ export class AthleteProfilePage implements OnInit {
 
   openResultEdit(result: AthleteProfileResult): void {
     if (!this.canEditResults()) return;
+    const test = this.tests().find((item) => item.id === result.testId);
     this.selectedResult.set({
       id: result.id,
       athleteId: this.athleteId,
@@ -520,6 +521,8 @@ export class AthleteProfilePage implements OnInit {
       resultDate: result.resultDate,
       value: result.value,
       type: result.type,
+      testName: test?.name ?? `Test #${result.testId}`,
+      unit: test?.unit ?? '',
     });
     this.ensureEditLookups();
   }

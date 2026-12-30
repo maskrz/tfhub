@@ -79,19 +79,10 @@ public class TrainingListRepository {
                         AND EXISTS (
                             SELECT 1
                             FROM training_session_athletes tsa
-                            WHERE tsa.training_session_id = t.id
-                        )
-                        AND NOT EXISTS (
-                            SELECT 1
-                            FROM training_session_athletes tsa
                             JOIN athletes a ON a.id = tsa.athlete_id
+                            JOIN user_training_group ug ON ug.training_group_id = a.training_group_id
                             WHERE tsa.training_session_id = t.id
-                              AND (a.training_group_id IS NULL OR NOT EXISTS (
-                                  SELECT 1
-                                  FROM user_training_group ug
-                                  WHERE ug.user_id = :coachId
-                                    AND ug.training_group_id = a.training_group_id
-                              ))
+                              AND ug.user_id = :coachId
                         ))
                 )
                 """, month, includeUndated);

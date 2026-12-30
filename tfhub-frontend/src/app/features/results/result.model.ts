@@ -7,6 +7,8 @@ export interface ResultResponse {
   resultDate: string;
   value: number;
   type: ResultType;
+  testName: string;
+  unit: string;
 }
 
 export interface CreateResultRequest {
@@ -40,7 +42,5 @@ export interface CreateMultipleResultsResponse {
 
 export interface ResultRow extends ResultResponse {
   athleteName: string;
-  testName: string;
-  unit: string;
   canEdit: boolean;
 }

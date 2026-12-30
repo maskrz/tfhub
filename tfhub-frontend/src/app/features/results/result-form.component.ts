@@ -59,6 +59,10 @@ export class ResultFormComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly selectedTestId = signal('');
   readonly currentTest = computed(() => this.tests.find((test) => test.id === Number(this.selectedTestId())) ?? null);
+  readonly currentUnit = computed(() => {
+    const testId = Number(this.selectedTestId());
+    return this.currentTest()?.unit ?? (testId === this.result?.testId ? this.result.unit : null);
+  });
   readonly resultTypes = resultTypes;
   readonly form = new FormGroup({
     athleteId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -113,7 +117,7 @@ export class ResultFormComponent implements OnInit {
     if (this.mode === 'EDIT' && this.result && !this.tests.some((test) => test.id === this.result?.testId)) {
       options.push({
         value: String(this.result.testId),
-        label: `Test #${this.result.testId} (nieaktywny — bieżący)`,
+        label: `${this.result.testName} (nieaktywny)`,
       });
     }
     return options;

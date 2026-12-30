@@ -131,9 +131,12 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
       .filter((_, index) => index !== definitionIndex)
       .flatMap((definition) => definition.controls.participations.controls
         .map((participant) => participant.controls.athleteId.value)));
+    // Inactive athletes cannot be added, but those already in the training can be moved.
+    const originalIds = new Set(training.definitions.flatMap((definition) =>
+      definition.participations.map((participation) => participation.athleteId)));
     const options = new Map<number, MultiSelectOption>();
     for (const athlete of this.athletes()) {
-      if (athlete.trainingGroupId === training.trainingGroup.id) {
+      if (athlete.trainingGroupId === training.trainingGroup.id && (athlete.active || originalIds.has(athlete.id))) {
         options.set(athlete.id, { id: athlete.id, name: `${athlete.firstName} ${athlete.lastName}` });
       }
     }

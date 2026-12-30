@@ -28,7 +28,7 @@ This operation applies only to `TEMPO` trainings; `FREE_TEXT` trainings do not h
 
 - Athletes can be assigned to a definition, removed, or reassigned to another definition.
 - An athlete may participate in only one definition within the training.
-- A new assignment is allowed only if the athlete currently belongs to the training's group at assignment time. An athlete without a current group cannot be newly assigned.
+- A new assignment is allowed only if the athlete is active and currently belongs to the training's group at assignment time. An inactive athlete who already takes part can be moved to another definition. Accepting a photo import may still add inactive group members (UC-508). An athlete without a current group cannot be newly assigned.
 - Existing participation remains valid after an athlete changes their current group and must not be revalidated against current group membership during updates.
 - A request explicitly identifies participation additions, updates, and removals. Omitted participants and executions are unchanged.
 - A participation may be removed or reassigned only if none of its executions has status `RECORDED`. Reassignment is represented by removing the old participation and adding a new one; its ID is not transferred between definitions.
@@ -71,7 +71,7 @@ The backend validates the complete combined result of all requested operations b
 - Reject unauthenticated users and users without COACH role.
 - Reject a missing training; do not reveal an inaccessible training to an unassigned coach.
 - Reject a FREE_TEXT training because it has no tempo participation or execution data.
-- Reject nonexistent athletes, new athletes not currently assigned to the training's group, duplicate athletes, invalid definition or segment references, duplicate IDs, and IDs belonging to another training.
+- Reject nonexistent athletes, new inactive athletes, new athletes not currently assigned to the training's group, duplicate athletes, invalid definition or segment references, duplicate IDs, and IDs belonging to another training.
 - Reject removal or reassignment of a participant with any `RECORDED` execution.
 - Reject invalid execution statuses, negative or out-of-range results, missing results for `RECORDED`, and results supplied for another status.
 - Reject duplicate/conflicting operations, including updating and removing the same participation.

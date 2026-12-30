@@ -150,7 +150,7 @@ public class TrainingImportFinalizationService {
 		if (draft.trainingDate() == null) {
 			trainingCompletionService.addUndatedImportParticipations(created.id(), completion);
 		} else {
-			trainingCompletionService.completeTraining(created.id(), completion);
+			trainingCompletionService.completeImportedTraining(created.id(), completion);
 		}
 		trainingImport.accept(created.id());
 		importRepository.saveAndFlush(trainingImport);

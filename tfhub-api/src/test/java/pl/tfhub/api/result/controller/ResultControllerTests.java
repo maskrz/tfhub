@@ -51,13 +51,13 @@ class ResultControllerTests {
 	@Test
 	void retrievesResultAsResponseDto() throws Exception {
 		when(resultService.getResult(32L)).thenReturn(new ResultResponse(
-				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING));
+				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s"));
 
 		mockMvc.perform(get("/api/results/32"))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"id":32,"athleteId":7,"testId":2,"resultDate":"2026-11-05",
-						"value":5.420,"type":"TRAINING"}
+						"value":5.420,"type":"TRAINING","testName":"Sprint","unit":"s"}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
@@ -82,7 +82,8 @@ class ResultControllerTests {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.title").value("Invalid result ID"));
 		mockMvc.perform(get("/api/results/not-a-number"))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.title").value("Invalid result ID"));
 	}
 
 	@Test
@@ -118,7 +119,7 @@ class ResultControllerTests {
 	void updatesResultAndReturnsUpdatedResponseWithSameId() throws Exception {
 		UpdateResultRequest request = updateRequest();
 		when(resultService.updateResult(32L, request)).thenReturn(new ResultResponse(
-				32L, 8L, 3L, LocalDate.parse("2026-11-06"), new BigDecimal("6.125"), ResultType.COMPETITION));
+				32L, 8L, 3L, LocalDate.parse("2026-11-06"), new BigDecimal("6.125"), ResultType.COMPETITION, "Sprint", "s"));
 
 		mockMvc.perform(put("/api/results/32")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -126,7 +127,7 @@ class ResultControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"id":32,"athleteId":8,"testId":3,"resultDate":"2026-11-06",
-						"value":6.125,"type":"COMPETITION"}
+						"value":6.125,"type":"COMPETITION","testName":"Sprint","unit":"s"}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
@@ -245,7 +246,7 @@ class ResultControllerTests {
 	@Test
 	void listsResultsWithAllFiltersCombined() throws Exception {
 		ResultResponse result = new ResultResponse(
-				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING);
+				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s");
 		when(resultService.searchResults(
 				7L, 2L, LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), ResultType.TRAINING, null))
 				.thenReturn(List.of(result));
@@ -259,7 +260,7 @@ class ResultControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						[{"id":32,"athleteId":7,"testId":2,"resultDate":"2026-11-05",
-						"value":5.420,"type":"TRAINING"}]
+						"value":5.420,"type":"TRAINING","testName":"Sprint","unit":"s"}]
 						""", true))
 				.andExpect(jsonPath("$[0].class").doesNotExist());
 
@@ -325,7 +326,7 @@ class ResultControllerTests {
 		CreateResultRequest request = new CreateResultRequest(
 				1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING);
 		when(resultService.createResult(request)).thenReturn(new ResultResponse(
-				32L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING));
+				32L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s"));
 
 		mockMvc.perform(post("/api/results")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -337,7 +338,7 @@ class ResultControllerTests {
 				.andExpect(header().string("Location", "/api/results/32"))
 				.andExpect(content().json("""
 						{"id":32,"athleteId":1,"testId":2,"resultDate":"2026-11-05",
-						"value":5.420,"type":"TRAINING"}
+						"value":5.420,"type":"TRAINING","testName":"Sprint","unit":"s"}
 						""", true))
 				.andExpect(jsonPath("$.class").doesNotExist());
 
@@ -349,7 +350,7 @@ class ResultControllerTests {
 		CreateResultRequest request = new CreateResultRequest(
 				1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("8.75"), ResultType.COMPETITION);
 		when(resultService.createResult(request)).thenReturn(new ResultResponse(
-				33L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("8.75"), ResultType.COMPETITION));
+				33L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("8.75"), ResultType.COMPETITION, "Sprint", "s"));
 
 		mockMvc.perform(post("/api/results")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -372,9 +373,9 @@ class ResultControllerTests {
 						new CreateResultEntryRequest(3L, new BigDecimal("5.300"))));
 		when(resultService.createMultipleResults(request)).thenReturn(new CreateMultipleResultsResponse(2, List.of(
 				new ResultResponse(41L, 7L, 2L, LocalDate.parse("2026-11-05"),
-						new BigDecimal("5.420"), ResultType.TRAINING),
+						new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s"),
 				new ResultResponse(42L, 3L, 2L, LocalDate.parse("2026-11-05"),
-						new BigDecimal("5.300"), ResultType.TRAINING))));
+						new BigDecimal("5.300"), ResultType.TRAINING, "Sprint", "s"))));
 
 		mockMvc.perform(post("/api/results/batch")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -387,9 +388,9 @@ class ResultControllerTests {
 				.andExpect(content().json("""
 						{"createdCount":2,"results":[
 						{"id":41,"athleteId":7,"testId":2,"resultDate":"2026-11-05",
-						"value":5.420,"type":"TRAINING"},
+						"value":5.420,"type":"TRAINING","testName":"Sprint","unit":"s"},
 						{"id":42,"athleteId":3,"testId":2,"resultDate":"2026-11-05",
-						"value":5.300,"type":"TRAINING"}]}
+						"value":5.300,"type":"TRAINING","testName":"Sprint","unit":"s"}]}
 						""", true))
 				.andExpect(jsonPath("$.results[0].athleteId").value(7))
 				.andExpect(jsonPath("$.results[1].athleteId").value(3));

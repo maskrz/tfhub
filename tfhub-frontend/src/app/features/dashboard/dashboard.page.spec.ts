@@ -205,6 +205,8 @@ describe('DashboardPage', () => {
       resultDate: '2025-06-13',
       value: 12.2,
       type: 'TRAINING',
+      testName: 'Bieg',
+      unit: 's',
     });
     expect(statistics.getDashboardOverview).toHaveBeenCalledTimes(2);
     expect(statistics.getClubRecords).toHaveBeenCalledTimes(2);
