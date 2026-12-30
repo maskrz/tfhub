@@ -34,3 +34,4 @@ Thumbs.db
 # Rclone credentials and configuration
 rclone.conf
 *.rclone.conf
+docs/project-review.md
