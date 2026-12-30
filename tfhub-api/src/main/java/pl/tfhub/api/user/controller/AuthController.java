@@ -88,7 +88,7 @@ public class AuthController {
 			HttpServletRequest servletRequest,
 			HttpServletResponse servletResponse) throws Exception {
 		String address = servletRequest.getRemoteAddr();
-		if (loginAttemptService.isBlocked(address)) {
+		if (loginAttemptService.isBlocked(address, request.username())) {
 			return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
 					.body(new LoginError("Too many failed login attempts"));
 		}
@@ -98,13 +98,13 @@ public class AuthController {
 			authentication = authenticationManager.authenticate(
 					UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
 		} catch (AuthenticationException exception) {
-			loginAttemptService.recordFailure(address);
+			loginAttemptService.recordFailure(address, request.username());
 			LOGGER.warn("Failed login attempt");
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 					.body(new LoginError("Invalid username or password"));
 		}
 
-		loginAttemptService.recordSuccess(address);
+		loginAttemptService.recordSuccess(address, request.username());
 		LOGGER.info("User {} authenticated", ((AuthenticatedUser) authentication.getPrincipal()).id());
 		HttpSession session = servletRequest.getSession(true);
 		userSessionService.unregister(session);
@@ -156,16 +156,10 @@ public class AuthController {
 	public ResponseEntity<Void> changePassword(
 			@Valid @RequestBody ChangePasswordRequest request,
 			Authentication authentication,
-			HttpServletRequest servletRequest,
 			HttpServletResponse servletResponse) {
 		AuthenticatedUser user = (AuthenticatedUser) authentication.getPrincipal();
 		passwordChangeService.changePassword(user.id(), request);
-
-		HttpSession session = servletRequest.getSession(false);
-		if (session != null) {
-			userSessionService.unregister(session);
-			session.invalidate();
-		}
+		userSessionService.revokeAll(user.id());
 		SecurityContextHolder.clearContext();
 		sessionCookie.clear(servletResponse);
 		return ResponseEntity.noContent().build();

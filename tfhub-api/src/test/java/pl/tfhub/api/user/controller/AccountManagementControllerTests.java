@@ -233,7 +233,10 @@ class AccountManagementControllerTests {
 				"SELECT password_hash FROM users WHERE id = 2", String.class);
 		assertTrue(hash.startsWith("$argon2id$"));
 		assertTrue(passwordEncoder.matches(RESET_PASSWORD, hash));
-		assertEquals(200, mockMvc.perform(get("/api/auth/session").session(oldCoachSession))
+		assertTrue(oldCoachSession.isInvalid());
+		assertEquals(200, mockMvc.perform(get("/api/auth/session").session(admin))
+				.andReturn().getResponse().getStatus());
+		assertEquals(401, mockMvc.perform(get("/api/auth/session").session(oldCoachSession))
 				.andReturn().getResponse().getStatus());
 		assertEquals(200, authenticateResult("coach", RESET_PASSWORD).getResponse().getStatus());
 		assertEquals(401, authenticateResult("coach", COACH_PASSWORD).getResponse().getStatus());

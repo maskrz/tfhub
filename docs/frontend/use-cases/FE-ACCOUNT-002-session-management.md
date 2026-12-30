@@ -25,6 +25,7 @@ Requirements:
 - Allow the user to revoke any listed session, including the current one.
 - Prevent duplicate submissions while a revoke request is in progress.
 - After revoking another session, refresh the list.
+- When the session has expired, open the login page and return to this view after login.
 - After revoking the current session, clear local authentication state and navigate to login.
 - Display API errors using existing application feedback conventions.
 

@@ -73,15 +73,15 @@ The authentication API contract is:
 | `GET` | `/api/auth/session` | Authentication required | Return authenticated user identity and roles, or `401 Unauthorized`; never return password data. |
 | `GET` | `/api/auth/sessions` | Authentication required | List the authenticated user's active sessions with an opaque handle, creation time, last activity time, and current-session indicator. |
 | `DELETE` | `/api/auth/sessions/{sessionHandle}` | Authentication required, CSRF required | Revoke one of the authenticated user's sessions; return `204 No Content` or `404 Not Found` for an unknown or non-owned handle. |
-| `POST` | `/api/auth/change-password` | Authentication required, CSRF required | Change the authenticated user's password after verifying the current password; invalidate the current session. |
+| `POST` | `/api/auth/change-password` | Authentication required, CSRF required | Change the authenticated user's password after verifying the current password; end all sessions of the account. |
 | `POST` | `/api/auth/logout` | Authentication required, CSRF required | Invalidate the current session; return `204 No Content`. |
 | `GET` | `/api/accounts` | ADMIN, authentication required | List accounts with optional username, role, and active-status filters. |
 | `POST` | `/api/accounts` | ADMIN, authentication and CSRF required | Create an active account with role-specific assignments. |
 | `PUT` | `/api/accounts/{id}` | ADMIN, authentication and CSRF required | Update username, name, roles, and role-specific assignments. |
 | `PATCH` | `/api/accounts/{id}/status` | ADMIN, authentication and CSRF required | Activate or deactivate an account. |
-| `POST` | `/api/accounts/{id}/password` | ADMIN, authentication and CSRF required | Reset an account password using Argon2id. |
+| `POST` | `/api/accounts/{id}/password` | ADMIN, authentication and CSRF required | Reset an account password using Argon2id; end all sessions of the account. |
 
-Password changes use the existing Argon2id encoder and update `users.password_changed_at` transactionally. The current session is invalidated after a self-service password change or when an administrator resets their own password. Deactivation and role changes are detected by the active-session filter on the next request. The session registry supports users revoking their own sessions; it does not add an administrator operation for revoking another account's sessions.
+Password changes use the existing Argon2id encoder and update `users.password_changed_at` transactionally. Both a self-service change and an administrator reset end every session of the account, including the current one. The active-session filter also rejects a session opened with a password that is no longer current. Deactivation and role changes are detected by the active-session filter on the next request. The session registry supports users revoking their own sessions; it does not add an administrator operation for revoking another account's sessions.
 
 Login request body:
 
@@ -137,7 +137,9 @@ The backend must enforce these rules regardless of Angular route or component vi
 
 ## 9. Login Abuse Protection
 
-Apply simple server-side, in-memory rate limiting to login: allow no more than 5 failed attempts per source IP within 15 minutes, followed by a 15-minute cooldown. Do not permanently lock the account.
+Apply simple server-side, in-memory rate limiting to login: within 15 minutes, allow no more than 5 failed attempts for one account from one source IP, and no more than 20 from one source IP for all accounts together. Reaching a limit starts a 15-minute cooldown. A successful login clears only the counter of that account at that address. Do not permanently lock the account.
+
+The limits need the real client address. If a proxy hides it, all users share the address limit; see the Cloudflare Tunnel steps in [`docs/deployment/architecture.md`](deployment/architecture.md).
 
 Use generic login error messages and do not rely on Angular controls or client-side throttling. Log relevant authentication failures without logging submitted credentials or secrets.
 
@@ -166,6 +168,8 @@ Do not enable permissive CORS as a substitute for authentication, CSRF protectio
 - Trust forwarded headers only from the known Nginx proxy on the private Docker network. Configure Nginx to overwrite incoming forwarding headers rather than passing untrusted client values through.
 - Ensure there is no unintended public route directly to the origin, Spring Boot, PostgreSQL, or other internal services. Expose only the intended ingress path.
 - The origin and tunnel configuration must preserve secure scheme and host information needed by the application without trusting arbitrary proxy sources.
+
+Nginx sends a content security policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` with the frontend. Scripts may come only from the application's own files, so do not add inline scripts; critical-CSS inlining is turned off in `angular.json` for this reason. Spring Security sets its own headers for `/api`. Add HSTS when the public HTTPS hostname is configured.
 
 Keep the proxy configuration simple and verify it during deployment.
 

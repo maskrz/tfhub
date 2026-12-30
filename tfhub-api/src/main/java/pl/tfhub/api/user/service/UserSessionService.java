@@ -57,13 +57,17 @@ public class UserSessionService implements HttpSessionListener {
 		}
 
 		boolean current = entry.session() == currentSession;
-		try {
-			entry.session().invalidate();
-		} catch (IllegalStateException ignored) {
-			// A concurrent timeout or logout has already invalidated this session.
-		}
-		remove(entry.servletId());
+		invalidate(entry);
 		return Optional.of(current);
+	}
+
+	/** Ends every session of the account, including the current one. */
+	public void revokeAll(long userId) {
+		for (SessionEntry entry : sessionsByHandle.values()) {
+			if (entry.userId() == userId) {
+				invalidate(entry);
+			}
+		}
 	}
 
 	public void unregister(HttpSession session) {
@@ -75,6 +79,15 @@ public class UserSessionService implements HttpSessionListener {
 	@Override
 	public void sessionDestroyed(HttpSessionEvent event) {
 		removeByServletId(event.getSession().getId());
+	}
+
+	private void invalidate(SessionEntry entry) {
+		try {
+			entry.session().invalidate();
+		} catch (IllegalStateException ignored) {
+			// A concurrent timeout or logout has already invalidated this session.
+		}
+		remove(entry.servletId());
 	}
 
 	private UserSessionResponse toResponse(SessionEntry entry, HttpSession currentSession) {

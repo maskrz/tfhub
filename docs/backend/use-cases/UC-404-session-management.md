@@ -51,6 +51,7 @@ Returns `204 No Content` when the session is revoked. Returns `404 Not Found` wh
 - Session listing and revocation are scoped to the authenticated user's account, regardless of role.
 - The backend enforces ownership; frontend route guards are supplementary only.
 - Do not include raw servlet session identifiers, IP addresses, or user-agent values in the response.
+- A password change or reset ends all sessions of the account.
 - A revoked session cannot continue to access authenticated endpoints.
 
 ## 8. Acceptance criteria

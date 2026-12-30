@@ -9,12 +9,13 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   return next(request).pipe(
     catchError((error: unknown) => {
-      const isAuthRequest = request.url.includes('/api/auth/login')
-        || request.url.includes('/api/auth/session')
-        || request.url.includes('/api/csrf');
+      const isAuthRequest = ['/api/auth/login', '/api/auth/session', '/api/csrf'].includes(request.url);
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthRequest) {
         auth.clearSession();
-        void router.navigate(['/login']);
+        // Requests that fail together must not replace the page to return to with the login page.
+        if (router.url.split(/[?#]/, 1)[0] !== '/login') {
+          void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+        }
       }
       return throwError(() => error);
     }),

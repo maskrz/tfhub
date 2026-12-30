@@ -49,7 +49,7 @@ public class SecurityConfiguration {
 
 	@Bean
 	CsrfTokenRepository csrfTokenRepository(
-			@Value("${SESSION_COOKIE_SECURE:false}") boolean secureCookies) {
+			@Value("${server.servlet.session.cookie.secure:false}") boolean secureCookies) {
 		CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
 		repository.setCookiePath("/");
 		repository.setCookieCustomizer(cookie -> cookie

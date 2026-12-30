@@ -35,6 +35,8 @@ final class ActiveSessionFilter extends OncePerRequestFilter {
 			boolean valid = userSessionService.isRegistered(session, user.id())
 					&& userRepository.findById(user.id())
 					.map(account -> account.isActive()
+							// Also ends sessions opened with the old password while it was being changed.
+							&& account.getPasswordHash().equals(user.passwordHash())
 							&& account.getRoles().equals(user.roles()))
 					.orElse(false);
 			if (!valid) {

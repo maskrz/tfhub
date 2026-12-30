@@ -124,7 +124,9 @@ It must:
 - route `/api` requests to the Spring Boot service;
 - avoid exposing internal service ports;
 - support Angular client-side routing by returning the application entry point for frontend routes;
-- set or overwrite proxy headers deliberately rather than blindly forwarding client-supplied values.
+- set or overwrite proxy headers deliberately rather than blindly forwarding client-supplied values;
+- send the security headers described in `docs/security.md`;
+- let browsers keep files with a content hash in their name for a year, and check `index.html` for a new version every time.
 
 The frontend and API should share the same public origin. For example, the browser loads the application from the configured TFHub hostname and sends API requests to the `/api` path on that hostname.
 
@@ -467,6 +469,8 @@ Verify the archive and database dump belong to the same backup date. Extracting 
 - If PostgreSQL credentials were changed after initialization, update the role in the database as well; editing `.env.production` alone does not rotate it.
 - Check free space with `df -h /` and Docker usage with `docker system df`. The SD card holds both database and import-image data; copy backups off-device.
 - The Compose project does not configure Cloudflare Tunnel. In a future controlled change, attach `cloudflared` only to `edge-network` and route it to `web:80`; do not publish the backend or database. Review Nginx's trusted forwarded-header values for the actual tunnel path before enabling remote access.
+- Until then, Nginx passes on the address that connects to it. Through the tunnel this would be `cloudflared` for everyone, so 20 failed logins could block all users. When adding the tunnel, give `cloudflared` a fixed address on `edge-network` and trust only that address in the Nginx `server` block: `set_real_ip_from <cloudflared address>;` and `real_ip_header CF-Connecting-IP;`. Do not trust a whole network range: other clients could then forge their address. Check it by failing a login from two different networks.
+- Once the public hostname uses HTTPS, also add `add_header Strict-Transport-Security "max-age=31536000" always;` to `location /` in `nginx.conf`.
 
 ## 15. Deployment verification boundaries
 

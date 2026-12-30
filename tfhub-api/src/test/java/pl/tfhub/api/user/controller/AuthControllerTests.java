@@ -4,6 +4,13 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +26,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pl.tfhub.api.user.dto.request.ChangePasswordRequest;
+import pl.tfhub.api.user.service.PasswordChangeService;
 import pl.tfhub.api.user.service.UserSessionService;
 import pl.tfhub.api.support.TestData;
 
@@ -26,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -68,6 +78,12 @@ class AuthControllerTests {
 
 	@Autowired
 	private UserSessionService userSessionService;
+
+	@Autowired
+	private PasswordChangeService passwordChangeService;
+
+	@Autowired
+	private DataSource dataSource;
 
 	@BeforeEach
 	void resetDatabase() {
@@ -167,7 +183,7 @@ class AuthControllerTests {
 	}
 
 	@Test
-	void changesPasswordAndInvalidatesOnlyTheCurrentSession() throws Exception {
+	void changesPasswordAndEndsAllSessionsOfTheAccount() throws Exception {
 		MockHttpSession currentSession = authenticate(OLD_PASSWORD);
 		MockHttpSession otherSession = authenticate(OLD_PASSWORD);
 		String oldHash = storedPasswordHash();
@@ -190,15 +206,55 @@ class AuthControllerTests {
 		assertTrue(passwordEncoder.matches(NEW_PASSWORD, newHash));
 		assertFalse(passwordEncoder.matches(OLD_PASSWORD, newHash));
 		assertTrue(currentSession.isInvalid());
+		assertTrue(otherSession.isInvalid());
 		assertTrue(jdbcTemplate.queryForObject(
 				"SELECT password_changed_at > TIMESTAMPTZ '2000-01-01 00:00:00+00' FROM users",
 				Boolean.class));
 
 		mockMvc.perform(get("/api/auth/session").session(otherSession))
-				.andExpect(status().isOk());
+				.andExpect(status().isUnauthorized());
 
 		authenticate(NEW_PASSWORD);
 		assertEquals(401, authenticateResult(OLD_PASSWORD).getResponse().getStatus());
+	}
+
+	@Test
+	void rejectsASessionOpenedWithAPasswordThatIsNoLongerCurrent() throws Exception {
+		MockHttpSession session = authenticate(OLD_PASSWORD);
+
+		jdbcTemplate.update("UPDATE users SET password_hash = ?", passwordEncoder.encode(NEW_PASSWORD));
+
+		mockMvc.perform(get("/api/auth/session").session(session))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void passwordChangeWaitsForAConcurrentDeactivationAndDoesNotUndoIt() throws Exception {
+		try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement();
+				ExecutorService executor = Executors.newSingleThreadExecutor()) {
+			connection.setAutoCommit(false);
+			statement.execute("SELECT pg_advisory_xact_lock(402001001)");
+			var change = executor.submit(() -> passwordChangeService.changePassword(
+					1, new ChangePasswordRequest(OLD_PASSWORD, NEW_PASSWORD)));
+			assertThrows(TimeoutException.class, () -> change.get(2, TimeUnit.SECONDS));
+
+			statement.executeUpdate("UPDATE users SET active = false WHERE id = 1");
+			connection.commit();
+			change.get(20, TimeUnit.SECONDS);
+		}
+
+		assertFalse(jdbcTemplate.queryForObject("SELECT active FROM users WHERE id = 1", Boolean.class));
+		assertTrue(passwordEncoder.matches(NEW_PASSWORD, storedPasswordHash()));
+	}
+
+	@Test
+	void failedLoginsForOneAccountDoNotBlockAnotherOneAtTheSameAddress() throws Exception {
+		for (int attempt = 0; attempt < 5; attempt++) {
+			assertEquals(401, authenticateResult("made-up-account", "wrong").getResponse().getStatus());
+		}
+
+		assertEquals(429, authenticateResult("made-up-account", "wrong").getResponse().getStatus());
+		authenticate(OLD_PASSWORD);
 	}
 
 	@Test

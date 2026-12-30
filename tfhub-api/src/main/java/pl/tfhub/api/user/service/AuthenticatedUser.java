@@ -22,6 +22,12 @@ public record AuthenticatedUser(
 		this(id, username, passwordHash, Set.of(role), active);
 	}
 
+	/** Leaves out the password hash, so that it cannot end up in a log. */
+	@Override
+	public String toString() {
+		return "AuthenticatedUser[id=" + id + ", roles=" + roles + ", active=" + active + "]";
+	}
+
 	public boolean hasRole(UserRole role) {
 		return roles.contains(role);
 	}

@@ -517,7 +517,7 @@ class TestingSessionIntegrationTests {
 		return jdbc.queryForObject("INSERT INTO athletes(first_name,last_name,birth_year,gender,training_group_id) VALUES (?, 'Athlete', 2000, 'MALE', ?) RETURNING id", Long.class, name, groupId);
 	}
 	private void login(long id, UserRole role) {
-		AuthenticatedUser user = new AuthenticatedUser(id, role.name(), "", role, true);
+		AuthenticatedUser user = new AuthenticatedUser(id, role.name(), "hash", role, true);
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
 	}
 	private String raw(String id, String protocol, String status, String fields) {

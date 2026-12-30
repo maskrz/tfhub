@@ -70,7 +70,9 @@ class PersistentSessionCookieIntegrationTests {
 
 	@Test
 	void persistentCookieSurvivesClientRestartAndRenewsOnActivity() throws Exception {
-		String csrf = cookieValue(get("/api/csrf", "").headers().allValues("Set-Cookie"), "XSRF-TOKEN");
+		HttpResponse<String> csrfResponse = get("/api/csrf", "");
+		assertTrue(cookieHeader(csrfResponse, "XSRF-TOKEN").contains("Secure"));
+		String csrf = cookieValue(csrfResponse.headers().allValues("Set-Cookie"), "XSRF-TOKEN");
 		HttpResponse<String> login = send("POST", "/api/auth/login", "XSRF-TOKEN=" + csrf, csrf,
 				"{\"username\":\"persistent-cookie-test\",\"password\":\"" + PASSWORD + "\"}");
 		assertEquals(200, login.statusCode());

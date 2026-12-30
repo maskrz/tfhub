@@ -1,9 +1,7 @@
 package pl.tfhub.api.user.controller;
 
 import jakarta.validation.Valid;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -26,6 +24,7 @@ import pl.tfhub.api.user.dto.request.UpdateAccountRequest;
 import pl.tfhub.api.user.dto.response.AccountResponse;
 import pl.tfhub.api.user.enums.UserRole;
 import pl.tfhub.api.user.service.AuthenticatedUser;
+import pl.tfhub.api.user.service.UserSessionService;
 import pl.tfhub.api.user.service.AccountManagementService;
 
 @RestController
@@ -34,10 +33,13 @@ public class AccountManagementController {
 
 	private final AccountManagementService accountManagementService;
 	private final SessionCookie sessionCookie;
+	private final UserSessionService userSessionService;
 
-	public AccountManagementController(AccountManagementService accountManagementService, SessionCookie sessionCookie) {
+	public AccountManagementController(AccountManagementService accountManagementService, SessionCookie sessionCookie,
+			UserSessionService userSessionService) {
 		this.accountManagementService = accountManagementService;
 		this.sessionCookie = sessionCookie;
+		this.userSessionService = userSessionService;
 	}
 
 	@GetMapping
@@ -74,14 +76,10 @@ public class AccountManagementController {
 			@PathVariable long id,
 			@Valid @RequestBody ResetAccountPasswordRequest request,
 			Authentication authentication,
-			HttpServletRequest servletRequest,
 			HttpServletResponse servletResponse) {
 		accountManagementService.resetPassword(id, request);
+		userSessionService.revokeAll(id);
 		if (authentication.getPrincipal() instanceof AuthenticatedUser user && user.id() == id) {
-			HttpSession session = servletRequest.getSession(false);
-			if (session != null) {
-				session.invalidate();
-			}
 			SecurityContextHolder.clearContext();
 			sessionCookie.clear(servletResponse);
 		}

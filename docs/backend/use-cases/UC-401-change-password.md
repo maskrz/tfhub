@@ -89,15 +89,15 @@ Follow existing backend conventions for:
 - Passwords must never be stored in plain text.
 - The new password must be hashed using the existing Argon2id configuration.
 - The existing `password_changed_at` column is updated as part of the password change.
-- Password changes must be transactional.
+- Password changes must be transactional and serialized with other account changes, so that they cannot undo a concurrent deactivation.
 - Passwords and password hashes must never be written to application logs.
 - Existing authentication, authorization and CSRF mechanisms must remain unchanged.
 
 ## 8. Session handling
 
-After a successful password change, the current session is invalidated and the user must authenticate again.
+After a successful password change, all sessions of the account end, including the current one, and the user must authenticate again on every device.
 
-The application stores sessions and their in-memory user-to-session registry in the servlet container for the single-instance deployment. A successful password change invalidates the current session. Other sessions remain authenticated until they expire or the user revokes them through [UC-404 Session Management](UC-404-session-management.md).
+The application stores sessions and their in-memory user-to-session registry in the servlet container for the single-instance deployment. A session opened with a password that is no longer current is also rejected on its next request.
 
 CSRF protection remains required for this state-changing endpoint.
 

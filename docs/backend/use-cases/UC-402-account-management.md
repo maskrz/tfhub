@@ -169,7 +169,7 @@ The implementation must consider concurrent administrative requests to prevent t
 - Preserve the existing Spring Security session-based authentication and CSRF configuration.
 - Deactivated accounts must not be able to authenticate.
 - Existing sessions belonging to a deactivated account must be invalidated where supported by the current session architecture.
-- Role changes and password resets should invalidate existing sessions belonging to the affected account where supported.
+- A password reset ends all sessions of the affected account. Role changes invalidate its existing sessions on their next request.
 - Do not introduce new session infrastructure solely for this use case.
 - Document any limitations of the existing session architecture.
 - Do not expose password hashes or internal security details.

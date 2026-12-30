@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { LoginPage } from './login.page';
 
@@ -36,5 +37,27 @@ describe('LoginPage shared controls', () => {
     expect(auth.refreshCsrfToken).toHaveBeenCalledOnce();
     expect(auth.login).not.toHaveBeenCalled();
     csrf.complete();
+  });
+
+  it.each([
+    [401, 'Nieprawidłowa nazwa użytkownika lub hasło.'],
+    [429, 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.'],
+    [500, 'Nie udało się zalogować. Spróbuj ponownie.'],
+  ])('explains a failed login with status %i', async (status, message) => {
+    const auth = {
+      ensureSession: vi.fn(() => of(null)),
+      refreshCsrfToken: vi.fn(() => of(undefined)),
+      login: vi.fn(() => throwError(() => new HttpErrorResponse({ status }))),
+    };
+    await TestBed.configureTestingModule({
+      imports: [LoginPage],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LoginPage);
+    fixture.componentInstance.form.setValue({ username: 'coach', password: 'password' });
+
+    fixture.componentInstance.submit();
+
+    expect(fixture.componentInstance.errorMessage()).toBe(message);
   });
 });

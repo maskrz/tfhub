@@ -76,11 +76,7 @@ export class LoginPage implements OnInit {
       switchMap((user) => this.auth.refreshCsrfToken().pipe(map(() => user))),
       take(1),
       catchError((error: unknown) => {
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 401
-            ? 'Nieprawidłowa nazwa użytkownika lub hasło.'
-            : 'Nie udało się zalogować. Spróbuj ponownie.',
-        );
+        this.errorMessage.set(loginErrorMessage(error));
         return EMPTY;
       }),
       finalize(() => this.submitting.set(false)),
@@ -91,4 +87,11 @@ export class LoginPage implements OnInit {
       );
     });
   }
+}
+
+function loginErrorMessage(error: unknown): string {
+  const status = error instanceof HttpErrorResponse ? error.status : null;
+  if (status === 401) return 'Nieprawidłowa nazwa użytkownika lub hasło.';
+  if (status === 429) return 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.';
+  return 'Nie udało się zalogować. Spróbuj ponownie.';
 }
