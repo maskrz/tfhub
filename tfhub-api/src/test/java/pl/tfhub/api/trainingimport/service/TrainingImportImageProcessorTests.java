@@ -94,6 +94,64 @@ class TrainingImportImageProcessorTests {
 		assertThrows(InvalidTrainingImportUploadException.class, () -> imageProcessor.optimize(excessivePixels));
 	}
 
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.CsvSource({
+			"1,0,0,40,20", "2,1,0,40,20", "3,1,1,40,20", "4,0,1,40,20",
+			"5,0,0,20,40", "6,1,0,20,40", "7,1,1,20,40", "8,0,1,20,40"})
+	void turnsPhotosUprightAccordingToTheirExifOrientation(
+			int orientation, int right, int bottom, int width, int height) throws IOException {
+		// The stored picture is black only in its top-left corner.
+		BufferedImage image = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
+		Graphics2D graphics = image.createGraphics();
+		graphics.setColor(Color.WHITE);
+		graphics.fillRect(0, 0, 40, 20);
+		graphics.setColor(Color.BLACK);
+		graphics.fillRect(0, 0, 10, 10);
+		graphics.dispose();
+		ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+		ImageIO.write(image, "jpeg", encoded);
+		for (boolean littleEndian : new boolean[] {true, false}) {
+			MockMultipartFile upload = new MockMultipartFile("image", "phone.jpg", "image/jpeg",
+					withOrientation(encoded.toByteArray(), orientation, littleEndian));
+
+			OptimizedTrainingImage optimized = imageProcessor.optimize(upload);
+
+			BufferedImage result = ImageIO.read(new java.io.ByteArrayInputStream(optimized.contents()));
+			assertEquals(width, optimized.width());
+			assertEquals(height, optimized.height());
+			for (int x = 0; x <= 1; x++) {
+				for (int y = 0; y <= 1; y++) {
+					int red = new Color(result.getRGB(x == 0 ? 3 : width - 4, y == 0 ? 3 : height - 4)).getRed();
+					assertEquals(x == right && y == bottom, red < 128, "corner " + x + "," + y);
+				}
+			}
+		}
+	}
+
+	@Test
+	void ignoresDamagedExifData() throws IOException {
+		byte[] jpeg = createUpload("sheet.jpg", "image/jpeg", "jpeg", 40, 20).getBytes();
+		byte[] damaged = withOrientation(jpeg, 6, false);
+		damaged[2 + 4 + 6 + 4] = 0x7f;
+		assertEquals(1, ExifOrientation.read(damaged));
+		assertEquals(1, ExifOrientation.read(new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff}));
+		assertEquals(6, ExifOrientation.read(withOrientation(jpeg, 6, false)));
+	}
+
+	private byte[] withOrientation(byte[] jpeg, int orientation, boolean littleEndian) {
+		java.nio.ByteBuffer tiff = java.nio.ByteBuffer.allocate(26)
+				.order(littleEndian ? java.nio.ByteOrder.LITTLE_ENDIAN : java.nio.ByteOrder.BIG_ENDIAN);
+		tiff.putShort((short) (littleEndian ? 0x4949 : 0x4d4d)).putShort((short) 42).putInt(8)
+				.putShort((short) 1)
+				.putShort((short) 0x0112).putShort((short) 3).putInt(1).putShort((short) orientation).putShort((short) 0)
+				.putInt(0);
+		java.nio.ByteBuffer result = java.nio.ByteBuffer.allocate(jpeg.length + 36);
+		result.put(jpeg, 0, 2).putShort((short) 0xffe1).putShort((short) 34)
+				.put(new byte[] {'E', 'x', 'i', 'f', 0, 0}).put(tiff.array())
+				.put(jpeg, 2, jpeg.length - 2);
+		return result.array();
+	}
+
 	private MockMultipartFile createUpload(
 			String filename,
 			String mediaType,

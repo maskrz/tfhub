@@ -268,8 +268,22 @@ public class TrainingImportProcessingStateService {
 
 	@Transactional
 	public void failStaleAttempts() {
-		OffsetDateTime cutoff = now().minusNanos(
-				java.time.Duration.ofMillis(properties.getProcessingStaleTimeoutMs()).toNanos());
+		failAttemptsStartedBefore(
+				now().minus(Duration.ofMillis(properties.getProcessingStaleTimeoutMs())),
+				"PROCESSING_TIMEOUT",
+				"Training import processing did not finish in time");
+	}
+
+	/** Attempts from before this start of the application lost their worker and can never finish. */
+	@Transactional
+	public void failInterruptedAttempts(OffsetDateTime applicationStart) {
+		failAttemptsStartedBefore(
+				applicationStart,
+				"PROCESSING_INTERRUPTED",
+				"Training import processing was interrupted by an application restart");
+	}
+
+	private void failAttemptsStartedBefore(OffsetDateTime cutoff, String failureCode, String safeMessage) {
 		List<TrainingImportAttempt> staleAttempts = attemptRepository.findByStatusAndStartedAtBefore(
 				TrainingImportAttemptStatus.PROCESSING, cutoff);
 		for (TrainingImportAttempt staleAttempt : staleAttempts) {
@@ -285,8 +299,8 @@ public class TrainingImportProcessingStateService {
 						trainingImport,
 						attempt,
 						attempt.getRawModelResponse(),
-						"PROCESSING_TIMEOUT",
-						"Training import processing did not finish in time",
+						failureCode,
+						safeMessage,
 						true);
 			}
 		}

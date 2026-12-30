@@ -50,6 +50,9 @@ public interface TrainingImportRepository extends JpaRepository<TrainingImport, 
 	Optional<TrainingImport> findByAcceptedTrainingSessionIdForUpdate(
 			@Param("trainingId") long trainingId);
 
+	@Query("SELECT trainingImport.id FROM TrainingImport trainingImport WHERE trainingImport.rejectedAt < :cutoff")
+	java.util.List<Long> findIdsRejectedBefore(@Param("cutoff") OffsetDateTime cutoff);
+
 	@Query("""
 			SELECT trainingImport.id
 			FROM TrainingImport trainingImport

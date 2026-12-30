@@ -257,6 +257,11 @@
                       (click)="retryImport(item)">
                       {{ retryingImportIds().includes(item.id) ? 'Ponawianie...' : 'Ponów przetwarzanie' }}
                     </button>
+                    <button type="button" class="button button--secondary"
+                      [disabled]="retryingImportIds().includes(item.id)"
+                      (click)="importToReject.set(item.id)">
+                      Odrzuć import
+                    </button>
                     @if (importRetryErrors()[item.id]; as message) {
                       <span class="import-error" role="alert">{{ message }}</span>
                     }
@@ -358,6 +363,14 @@
     [training]="training"
     (deleted)="onTrainingDeleted()"
     (cancelled)="closeDeletionConfirmation()"
+  />
+}
+
+@if (importToReject(); as importId) {
+  <app-training-import-reject-confirmation
+    [importId]="importId"
+    (rejected)="onImportRejected(importId)"
+    (cancelled)="importToReject.set(null)"
   />
 }
 

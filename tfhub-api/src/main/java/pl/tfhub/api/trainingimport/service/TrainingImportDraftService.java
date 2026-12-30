@@ -166,7 +166,8 @@ public class TrainingImportDraftService {
 						athlete,
 						recognizedName,
 						rowRequest.matchStatus(),
-						TrainingImportRecognitionMetadata.withReviewState(metadata, true));
+						TrainingImportRecognitionMetadata.withReviewState(
+								metadata, rowRequest.matchStatus() != TrainingImportAthleteMatchStatus.UNRESOLVED));
 				athleteRows.add(row);
 			}
 		}
@@ -210,15 +211,8 @@ public class TrainingImportDraftService {
 		executionRepository.saveAllAndFlush(executions);
 
 		DraftData updated = loadDraftData(draft);
-		TrainingImportDraftResponse response = toResponse(draft, updated, trainingImport);
-		if (response.validation().issues().stream().anyMatch(issue ->
-				!issue.code().equals("SEGMENT_DISTANCE_UNRESOLVED")
-						&& !issue.code().equals("SEGMENT_DISTANCE_REVIEW_REQUIRED")
-						&& !issue.code().equals("TRAINING_DATE_REQUIRED"))) {
-			throw new InvalidTrainingImportDraftException(
-					"Training import draft contains unresolved validation issues");
-		}
-		return response;
+		// Outstanding review issues are reported in the response and block only the acceptance.
+		return toResponse(draft, updated, trainingImport);
 	}
 
 	@Transactional(readOnly = true)
@@ -542,10 +536,6 @@ public class TrainingImportDraftService {
 			throw invalid("FREE_TEXT drafts cannot contain tempo definitions");
 		}
 		DraftData existing = loadDraftData(draft);
-		if (TrainingImportRecognitionMetadata.isUncertain(existingRootMetadata(existing))
-				&& !request.recognitionReviewed()) {
-			throw invalid("Uncertain training information must be confirmed or corrected");
-		}
 		Map<Long, TrainingImportDraftSection> sectionsById = existing.sectionsById();
 		Set<Long> usedIds = new HashSet<>();
 		Set<Integer> sequences = new HashSet<>();
@@ -553,9 +543,9 @@ public class TrainingImportDraftService {
 		for (TrainingImportDraftUpdateRequest.Section section : request.sections()) {
 			if (section == null || section.sequenceNumber() <= 0
 					|| section.title() == null || section.title().isBlank() || section.title().length() > 255
-					|| section.content() == null || section.content().isBlank()
+					|| section.content() == null
 					|| !sequences.add(section.sequenceNumber())) {
-				throw invalid("FREE_TEXT section values must be nonblank and sequence numbers unique");
+				throw invalid("FREE_TEXT section titles must be nonblank and sequence numbers unique");
 			}
 			Map<String, Object> metadata = Map.of();
 			if (section.id() != null) {
@@ -620,10 +610,6 @@ public class TrainingImportDraftService {
 		if (request.definitions() == null || request.definitions().isEmpty()) {
 			throw invalid("At least one training definition is required");
 		}
-		if (TrainingImportRecognitionMetadata.isUncertain(existingRootMetadata(existing))
-				&& !request.recognitionReviewed()) {
-			throw invalid("Uncertain training information must be confirmed or corrected");
-		}
 
 		Map<Long, TrainingImportDraftDefinition> definitionsById = existing.definitionsById();
 		Map<Long, TrainingImportDraftSegment> segmentsById = existing.segmentsById();
@@ -667,11 +653,6 @@ public class TrainingImportDraftService {
 							|| !old.getDefinition().getId().equals(definition.id())) {
 						throw invalid("A segment ID does not belong to its definition or is duplicated");
 					}
-					if (segment.distanceM() != null
-							&& TrainingImportRecognitionMetadata.isUncertain(old.getRecognitionMetadata())
-							&& !segment.recognitionReviewed()) {
-						throw invalid("Uncertain segment information must be confirmed or corrected");
-					}
 				}
 			}
 		}
@@ -693,9 +674,8 @@ public class TrainingImportDraftService {
 				} else if (row.recognizedName() == null || row.recognizedName().isBlank()) {
 					throw invalid("A recognized name is required for a new athlete row");
 				}
-				if (row.matchStatus() == null
-						|| row.matchStatus() == TrainingImportAthleteMatchStatus.UNRESOLVED) {
-					throw invalid("Every athlete row must be matched or explicitly skipped");
+				if (row.matchStatus() == null) {
+					throw invalid("Every athlete row must have a match status");
 				}
 				if (row.matchStatus() == TrainingImportAthleteMatchStatus.MATCHED) {
 					if (row.athleteId() == null || row.athleteId() <= 0) {
@@ -710,7 +690,7 @@ public class TrainingImportDraftService {
 							.orElseThrow(() -> invalid("Matched athlete must belong to the selected training group"));
 					matchedAthletes.put(athlete.getId(), athlete);
 				} else if (row.athleteId() != null) {
-					throw invalid("Skipped athlete rows cannot reference an athlete");
+					throw invalid("Only matched athlete rows can reference an athlete");
 				}
 
 				validateExecutions(row, definition, existing, usedExecutionIds);
@@ -755,9 +735,6 @@ public class TrainingImportDraftService {
 							|| execution.measuredResult().precision() - execution.measuredResult().scale() > 9)) {
 				throw invalid("Measured result must be non-negative and fit NUMERIC(12,3)");
 			}
-			if (execution.usesSpikes() == null) {
-				throw invalid("Spike usage must be confirmed for every execution");
-			}
 			if (execution.id() != null) {
 				TrainingImportDraftExecution old = existing.executionsById().get(execution.id());
 				if (old == null || !usedExecutionIds.add(execution.id())
@@ -766,10 +743,6 @@ public class TrainingImportDraftService {
 						|| targetSegment.id() == null
 						|| !old.getSegment().getId().equals(targetSegment.id())) {
 					throw invalid("An execution ID must refer to the same athlete row and segment");
-				}
-				if (TrainingImportRecognitionMetadata.isUncertain(old.getRecognitionMetadata())
-						&& !execution.recognitionReviewed()) {
-					throw invalid("Uncertain execution information must be confirmed or corrected");
 				}
 			}
 		}
@@ -780,10 +753,6 @@ public class TrainingImportDraftService {
 			DraftData existing) {
 		return segment.id() == null ? Map.of()
 				: existing.segmentsById().get(segment.id()).getRecognitionMetadata();
-	}
-
-	private Map<String, Object> existingRootMetadata(DraftData existing) {
-		return existing.draft().getRecognitionMetadata();
 	}
 
 	private InvalidTrainingImportDraftException invalid(String message) {

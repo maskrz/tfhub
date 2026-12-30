@@ -26,6 +26,8 @@ import pl.tfhub.api.trainingimport.enums.TrainingImportAthleteMatchStatus;
 @Component
 public class TrainingImportRecognitionMapper {
 
+	private static final int MAX_NAME_LENGTH = 255;
+
 	private static final DateTimeFormatter DEFAULT_NAME_DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.uuuu");
 
 	private final ObjectMapper objectMapper;
@@ -139,19 +141,31 @@ public class TrainingImportRecognitionMapper {
 				List<TrainingImportRecognizedDraft.Execution> executions = new ArrayList<>();
 				for (TrainingImportRecognitionData.Execution execution : row.executions()) {
 					validateExecution(execution, segmentSequences, executionSequences);
-					TrainingExecutionStatus status = parseStatus(execution.status());
-					BigDecimal result = normalizeResult(execution.measuredResult(), status);
+					TrainingExecutionStatus status;
+					BigDecimal result;
+					boolean unreadable = false;
+					try {
+						status = parseStatus(execution.status());
+						result = normalizeResult(execution.measuredResult(), status);
+					} catch (TrainingImportProcessingException exception) {
+						// One odd cell must not fail the whole sheet; the coach corrects it during review.
+						status = TrainingExecutionStatus.PENDING;
+						result = null;
+						unreadable = true;
+					}
 					Map<String, Object> executionMetadata = new LinkedHashMap<>();
-					executionMetadata.put("uncertain", Boolean.TRUE.equals(execution.uncertain()));
+					executionMetadata.put("uncertain", unreadable || Boolean.TRUE.equals(execution.uncertain()));
 					executionMetadata.put("manuallyReviewed", false);
-					putIfPresent(executionMetadata, "uncertaintyReason", execution.uncertaintyReason());
+					putIfPresent(executionMetadata, "uncertaintyReason", unreadable
+							? "The recognized result is not a valid value" : execution.uncertaintyReason());
 					putIfPresent(executionMetadata, "recognizedSpikeUsage", execution.usesSpikes());
 					executions.add(new TrainingImportRecognizedDraft.Execution(
 							execution.segmentSequenceNumber(),
 							status,
 							result,
 							execution.usesSpikes(),
-							execution.recognizedText(),
+							unreadable && (execution.recognizedText() == null || execution.recognizedText().isBlank())
+									? execution.measuredResult() : execution.recognizedText(),
 							Map.copyOf(executionMetadata)));
 				}
 				if (!executionSequences.equals(segmentSequences)) {
@@ -282,12 +296,31 @@ public class TrainingImportRecognitionMapper {
 			JsonNode root = objectMapper.readTree(candidateText);
 			if (root instanceof ObjectNode rootObject) {
 				normalizeSegmentField(rootObject, "trainingDate");
+				shortenField(rootObject.get("name"));
+				rootObject.path("definitions").forEach(definition -> shortenField(definition.get("name")));
+				rootObject.path("sections").forEach(section -> shortenField(section.get("title")));
 			}
 			normalizeSegmentFields(root);
 			return objectMapper.treeToValue(root, TrainingImportRecognitionData.class);
 		} catch (JacksonException | IllegalArgumentException exception) {
 			throw invalid("The model response did not match the expected training data structure");
 		}
+	}
+
+	/** Cuts a name that would not fit the database and leaves it for review with the full text. */
+	private void shortenField(JsonNode field) {
+		if (!(field instanceof ObjectNode fieldObject) || !field.path("value").isTextual()) {
+			return;
+		}
+		String value = field.path("value").textValue().strip();
+		if (value.length() <= MAX_NAME_LENGTH) {
+			return;
+		}
+		int end = Character.isHighSurrogate(value.charAt(MAX_NAME_LENGTH - 1)) ? MAX_NAME_LENGTH - 1 : MAX_NAME_LENGTH;
+		fieldObject.put("value", value.substring(0, end));
+		fieldObject.put("originalText", value);
+		fieldObject.put("uncertain", true);
+		fieldObject.put("uncertaintyReason", "The recognized text was too long and has been shortened");
 	}
 
 	private TrainingImportRecognitionData normalizeDate(TrainingImportRecognitionData recognized) {
@@ -390,9 +423,6 @@ public class TrainingImportRecognitionMapper {
 	private void validateName(TrainingImportRecognitionData.RecognizedField field, String fieldName) {
 		if (field != null && field.value() != null && !field.value().isBlank()) {
 			requireField(field, fieldName);
-			if (field.value().length() > 255) {
-				throw invalid("The recognized " + fieldName + " is invalid");
-			}
 		}
 	}
 
@@ -422,7 +452,7 @@ public class TrainingImportRecognitionMapper {
 		if (execution == null || execution.segmentSequenceNumber() == null
 				|| !segmentSequences.contains(execution.segmentSequenceNumber())
 				|| !executionSequences.add(execution.segmentSequenceNumber())
-				|| execution.status() == null || execution.uncertain() == null) {
+				|| execution.uncertain() == null) {
 			throw invalid("Recognized execution data contains an invalid segment reference");
 		}
 	}

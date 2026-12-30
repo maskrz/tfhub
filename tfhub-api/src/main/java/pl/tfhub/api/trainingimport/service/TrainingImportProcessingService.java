@@ -82,6 +82,11 @@ public class TrainingImportProcessingService {
 							? geminiClient.recognize(input.image())
 							: geminiClient.recognize(input.image(), input.trainingType());
 			rawModelResponse = response.rawResponse();
+			if (response.truncated()) {
+				throw new TrainingImportProcessingException(
+						"MODEL_RESPONSE_TRUNCATED",
+						"The sheet has too much data for one photo. Upload it as two separate photos");
+			}
 			if (response.candidateText() == null) {
 				throw new TrainingImportProcessingException(
 						"INVALID_MODEL_RESPONSE", "Gemini returned an invalid response");

@@ -288,9 +288,9 @@
                 Tytuł sekcji
                 <input class="field-control" type="text" formControlName="title" maxlength="255" required />
               </label>
-              <label [class.needs-review]="section.controls.content.invalid || needsSectionReview(section)">
+              <label [class.needs-review]="!section.controls.content.value.trim() || needsSectionReview(section)">
                 Opis
-                <textarea class="field-control" formControlName="content" rows="5" required></textarea>
+                <textarea class="field-control" formControlName="content" rows="5"></textarea>
               </label>
               @if (isUncertain(section.controls.metadata.value)) {
                 <label class="checkbox" [class.needs-review]="needsSectionReview(section)">
@@ -323,7 +323,7 @@
       <div class="modal-content">
         @switch (dialogAction()) {
         @case ('accept') { <h2 id="import-confirm-title">Zaakceptować import?</h2><p>Powstanie trening z zapisanych danych importu.</p> }
-        @case ('reject') { <h2 id="import-confirm-title">Odrzucić import?</h2><p>Import zostanie zamknięty bez tworzenia treningu. Niezapisane zmiany nie zostaną zachowane.</p> }
+        @case ('reject') { <h2 id="import-confirm-title">Odrzucić import?</h2><p>Import zostanie zamknięty bez tworzenia treningu. Niezapisane zmiany nie zostaną zachowane. Po 30 dniach import zostanie trwale usunięty razem ze zdjęciem.</p> }
         @case ('remove-definition') { <h2 id="import-confirm-title">Usunąć podgrupę?</h2><p>Podgrupa i powiązane dane zawodników oraz wyników zostaną usunięte z wersji roboczej po zapisaniu.</p> }
         @case ('remove-segment') { <h2 id="import-confirm-title">Usunąć odcinek?</h2><p>Powiązane wyniki tego odcinka zostaną usunięte z wersji roboczej po zapisaniu.</p> }
         }

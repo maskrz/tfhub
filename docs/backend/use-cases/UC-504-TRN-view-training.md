@@ -34,7 +34,7 @@ The operation must enforce role-based access and training group visibility rules
 - Visibility does not depend on which coach created the training session.
 - COACH can retrieve both planned and completed training sessions belonging to their assigned groups.
 - A coach who is no longer assigned to the training's group cannot retrieve its details.
-- For ATHLETES-mode FREE_TEXT, a coach can retrieve details only while currently assigned to every selected athlete's current group.
+- For ATHLETES-mode FREE_TEXT, a coach can retrieve details only while currently assigned to at least one selected athlete's current group.
 
 ### 4.2.1 Athlete Visibility
 
@@ -90,9 +90,9 @@ The response must represent the persisted state of the training session.
 - Only authenticated ADMIN, COACH and ATHLETE users may retrieve training details.
 - ADMIN can retrieve any existing training session.
 - COACH can retrieve a training session only if currently assigned to its group.
-- COACH can retrieve ATHLETES-mode FREE_TEXT only while currently assigned to every selected athlete's current group.
+- COACH can retrieve ATHLETES-mode FREE_TEXT only while currently assigned to at least one selected athlete's current group.
 - ATHLETE can retrieve only visible FREE_TEXT; TEMPO and unassigned FREE_TEXT are inaccessible.
-- COACH can retrieve ATHLETES-mode FREE_TEXT only while currently assigned to every selected athlete's current group.
+- COACH can retrieve ATHLETES-mode FREE_TEXT only while currently assigned to at least one selected athlete's current group.
 - ATHLETE can retrieve only visible FREE_TEXT; TEMPO and unassigned FREE_TEXT are inaccessible.
 - Authorization must be evaluated using the authenticated security context and current coach-to-group assignments.
 - The backend must not rely on client-supplied user identifiers, roles or group assignments.
@@ -176,4 +176,4 @@ The exact response structure and field types will be defined during API design.
 
 ## Management flag
 
-The response contains `canManage`: true only when the current user is a COACH of the training's group (or of every selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.
+The response contains `canManage`: true only when the current user is a COACH of the training's group (or of at least one selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.

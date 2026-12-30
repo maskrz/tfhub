@@ -9,7 +9,7 @@ Deletion is irreversible. It removes the training session, its definitions and s
 ## 2. Actors
 
 - **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
-- **COACH** – can delete a group-assigned training while currently assigned to its group, or an ATHLETES-mode FREE_TEXT training while assigned to every selected athlete's current group.
+- **COACH** – can delete a group-assigned training while currently assigned to its group, or an ATHLETES-mode FREE_TEXT training while assigned to at least one selected athlete's current group.
 
 ## 3. Preconditions
 
@@ -45,7 +45,7 @@ Deletion is irreversible. It removes the training session, its definitions and s
 
 - Only authenticated COACH users may delete training sessions.
 - COACH can delete a group-assigned session only if its group is currently assigned to that coach.
-- COACH can delete ATHLETES-mode FREE_TEXT only while currently assigned to every selected athlete's current group.
+- COACH can delete ATHLETES-mode FREE_TEXT only while currently assigned to at least one selected athlete's current group.
 - Coaches with the same current access to all relevant groups have identical deletion permissions.
 - Authorization does not depend on which coach created the training session.
 - The backend derives the requesting user's identity and permissions from the authenticated security context.
@@ -86,7 +86,7 @@ Deletion is irreversible. It removes the training session, its definitions and s
 ## 10. Acceptance Criteria
 
 1. ADMIN without the COACH role cannot delete a training session.
-2. COACH can delete a group-assigned session only while assigned to its group, and ATHLETES-mode FREE_TEXT only while assigned to every selected athlete's current group.
+2. COACH can delete a group-assigned session only while assigned to its group, and ATHLETES-mode FREE_TEXT only while assigned to at least one selected athlete's current group.
 3. Coaches assigned to the same group have identical deletion permissions.
 4. Planned and completed sessions can be deleted.
 5. Deletion permanently removes the session and every definition, segment, participation, and execution owned by it.

@@ -88,7 +88,8 @@ public class TrainingImportImageProcessor {
 					throw invalidImage();
 				}
 				try {
-					BufferedImage optimized = resizeAndFlatten(decoded);
+					BufferedImage optimized = resizeAndFlatten(
+							decoded, ExifOrientation.read(inputBytes));
 					try {
 						byte[] jpeg = encodeJpeg(optimized);
 						return new OptimizedTrainingImage(
@@ -111,15 +112,18 @@ public class TrainingImportImageProcessor {
 		}
 	}
 
-	private BufferedImage resizeAndFlatten(BufferedImage source) {
+	private BufferedImage resizeAndFlatten(BufferedImage source, int orientation) {
 		double scale = Math.min(1.0, (double) MAX_OPTIMIZED_EDGE / Math.max(source.getWidth(), source.getHeight()));
 		int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
 		int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
-		BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+		boolean swapped = ExifOrientation.swapsDimensions(orientation);
+		BufferedImage result = new BufferedImage(
+				swapped ? height : width, swapped ? width : height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D graphics = result.createGraphics();
 		try {
 			graphics.setColor(Color.WHITE);
-			graphics.fillRect(0, 0, width, height);
+			graphics.fillRect(0, 0, result.getWidth(), result.getHeight());
+			graphics.transform(ExifOrientation.transform(orientation, width, height));
 			graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 			graphics.drawImage(source, 0, 0, width, height, null);
 		} finally {

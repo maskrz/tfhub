@@ -35,7 +35,7 @@ The operation must enforce role-based access and training group visibility rules
 - Visibility does not depend on whether the training session has any participants.
 - All coaches assigned to a group have identical visibility of its group-assigned sessions.
 - Visibility is based on current coach-to-group assignments, not on which coach created the training session.
-- A coach can view an ATHLETES-mode FREE_TEXT session only while currently assigned to every selected athlete's current group.
+- A coach can view an ATHLETES-mode FREE_TEXT session only while currently assigned to at least one selected athlete's current group.
 
 ### 4.3 Training and Group Relationships
 
@@ -174,4 +174,4 @@ If the user has no sessions matching the requested status, the operation returns
 
 ## Management flag
 
-The response contains `canManage`: true only when the current user is a COACH of the training's group (or of every selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.
+The response contains `canManage`: true only when the current user is a COACH of the training's group (or of at least one selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.

@@ -379,8 +379,13 @@ export class TrainingImportReviewPage implements OnInit {
     if (this.form.invalid || (this.draft()?.trainingType === 'FREE_TEXT' && this.sections.length === 0)) {
       this.form.markAllAsTouched();
       this.error.set(this.draft()?.trainingType === 'FREE_TEXT'
-        ? 'Sprawdź nazwę, datę oraz tytuły i opisy sekcji.'
+        ? 'Sprawdź nazwę, datę oraz tytuły sekcji.'
         : 'Sprawdź dane formularza: nazwy, datę, dystanse i przerwy.');
+      return;
+    }
+    if (this.definitions.controls.some((definition) => definition.controls.athleteRows.controls.some((row) =>
+      row.controls.id.value === null && row.controls.athleteId.value === null))) {
+      this.error.set('Wybierz zawodnika w dodanym wierszu albo usuń ten wiersz.');
       return;
     }
     this.saving.set(true);
@@ -388,7 +393,7 @@ export class TrainingImportReviewPage implements OnInit {
       take(1),
       catchError((error: unknown) => {
         this.error.set(this.requestError(error,
-          'Nie udało się zapisać. Sprawdź dane, przypisania i potwierdzenia niepewnych wartości.'));
+          'Nie udało się zapisać. Sprawdź dane i przypisania zawodników.'));
         return EMPTY;
       }),
       finalize(() => this.saving.set(false)),
@@ -615,7 +620,7 @@ export class TrainingImportReviewPage implements OnInit {
       originalSequence: new FormControl(section?.sequenceNumber ?? 0, { nonNullable: true }),
       metadata: new FormControl(section?.recognitionMetadata ?? {}, { nonNullable: true }),
       title: new FormControl(section?.title ?? '', { nonNullable: true, validators: [nonBlank, Validators.maxLength(255)] }),
-      content: new FormControl(section?.content ?? '', { nonNullable: true, validators: [nonBlank] }),
+      content: new FormControl(section?.content ?? '', { nonNullable: true }),
       recognitionReviewed: new FormControl(section?.recognitionReviewed ?? false, { nonNullable: true }),
     });
   }

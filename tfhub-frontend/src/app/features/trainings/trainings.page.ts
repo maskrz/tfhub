@@ -10,6 +10,7 @@ import { TrainingListItem, TrainingStatus, TrainingType } from './training.model
 import { TrainingsApiService } from './trainings-api.service';
 import { TrainingCalendarComponent } from './training-calendar.component';
 import { TrainingDeleteConfirmationComponent } from './training-delete-confirmation.component';
+import { TrainingImportRejectConfirmationComponent } from '../training-imports/training-import-reject-confirmation.component';
 import { TrainingImportUploadModalComponent } from '../training-imports/training-import-upload-modal.component';
 import { TrainingJsonImportDialogComponent } from './training-json-import-dialog.component';
 import { TrainingImportListItem, TrainingImportStatus, TrainingImportUploadResponse } from '../training-imports/training-import.model';
@@ -34,6 +35,7 @@ function currentMonthKey(): string {
     TrainingCalendarComponent,
     RouterLink,
     TrainingDeleteConfirmationComponent,
+    TrainingImportRejectConfirmationComponent,
     TrainingImportUploadModalComponent,
     TrainingJsonImportDialogComponent,
   ],
@@ -57,6 +59,7 @@ export class TrainingsPage implements OnInit {
   readonly importsLoading = signal(false);
   readonly importsError = signal<string | null>(null);
   readonly retryingImportIds = signal<number[]>([]);
+  readonly importToReject = signal<number | null>(null);
   readonly view = signal<'list' | 'calendar'>('list');
   readonly importRetryErrors = signal<Record<number, string>>({});
   readonly query = signal('');
@@ -482,6 +485,12 @@ export class TrainingsPage implements OnInit {
         : current));
       this.refreshImports();
     });
+  }
+
+  onImportRejected(importId: number): void {
+    this.importToReject.set(null);
+    this.imports.update((items) => items.filter((item) => item.id !== importId));
+    this.refreshImports();
   }
 
   importStatusLabel(status: TrainingImportStatus): string {

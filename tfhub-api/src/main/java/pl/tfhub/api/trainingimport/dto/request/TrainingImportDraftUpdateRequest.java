@@ -42,7 +42,7 @@ public record TrainingImportDraftUpdateRequest(
 			Long id,
 			@Positive int sequenceNumber,
 			@NotBlank @Size(max = 255) String title,
-			@NotBlank String content,
+			@NotNull String content,
 			boolean recognitionReviewed) {
 	}
 

@@ -13,7 +13,7 @@ The FREE_TEXT editor also accepts optional multiline `equipment`. An omitted pro
 ## 2. Actors and Preconditions
 
 - **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
-- **COACH** – can edit a group-assigned training only while currently assigned to its group; for ATHLETES-mode FREE_TEXT, only while currently assigned to every selected athlete's group.
+- **COACH** – can edit a group-assigned training only while currently assigned to its group; for ATHLETES-mode FREE_TEXT, only while currently assigned to at least one selected athlete's group.
 - The requester is authenticated and has the COACH role.
 - The training exists.
 
@@ -30,7 +30,7 @@ The FREE_TEXT editor also accepts optional multiline `equipment`. An omitted pro
 ### 3.2 Authorization
 
 - COACH can edit group-assigned trainings belonging to groups currently assigned to that coach.
-- COACH can edit ATHLETES-mode FREE_TEXT only while currently assigned to every selected athlete's current group.
+- COACH can edit ATHLETES-mode FREE_TEXT only while currently assigned to at least one selected athlete's current group.
 - All coaches assigned to a group have identical permissions.
 - Permissions do not depend on who created the training.
 - Authorization is evaluated from the authenticated user and current group assignments.
@@ -119,4 +119,4 @@ The full plan update, including any required creation/removal of derived `PENDIN
 7. Adding a segment initializes a `PENDING` execution for each existing participant in that definition.
 8. Existing execution values are unchanged by plan edits.
 9. All changes are atomic, and inaccessible trainings cannot be edited.
-10. A coach can edit ATHLETES-mode FREE_TEXT only while assigned to every selected athlete's current group.
+10. A coach can edit ATHLETES-mode FREE_TEXT only while assigned to at least one selected athlete's current group.

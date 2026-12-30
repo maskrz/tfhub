@@ -4,12 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, Subscription, catchError, exhaustMap, finalize, map, of, take, takeWhile, tap, timer } from 'rxjs';
 import { TrainingImportStatus, TrainingImportStatusResponse } from './training-import.model';
+import { TrainingImportRejectConfirmationComponent } from './training-import-reject-confirmation.component';
 import { TrainingImportsApiService } from './training-imports-api.service';
 
 const POLL_INTERVAL_MS = 3000;
 
 @Component({
   selector: 'app-training-import-status-page',
+  imports: [TrainingImportRejectConfirmationComponent],
   styleUrl: './training-import-status.page.scss',
   templateUrl: './training-import-status.page.html',
 })
@@ -18,6 +20,7 @@ export class TrainingImportStatusPage implements OnInit {
   readonly loading = signal(true);
   readonly polling = signal(false);
   readonly retrying = signal(false);
+  readonly rejecting = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly retryErrorMessage = signal<string | null>(null);
 
@@ -59,6 +62,10 @@ export class TrainingImportStatusPage implements OnInit {
       if (this.isActive(response.status)) this.startPolling(importId);
       else this.handleStatus(response);
     });
+  }
+
+  onRejected(): void {
+    void this.router.navigate(['/trainings']);
   }
 
   statusText(status: TrainingImportStatus): string {

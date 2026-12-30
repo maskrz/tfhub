@@ -181,6 +181,9 @@ class TrainingImportDomainIntegrationTests {
 	private TrainingDeletionService trainingDeletionService;
 
 	@Autowired
+	private pl.tfhub.api.trainingimport.service.RejectedTrainingImportCleanupScheduler rejectedCleanup;
+
+	@Autowired
 	private TrainingImportUploadService uploadService;
 
 	@Autowired
@@ -306,7 +309,7 @@ class TrainingImportDomainIntegrationTests {
 		jdbcTemplate.update("UPDATE training_imports SET status = 'PROCESSING' WHERE id = ?", processing.getId());
 		jdbcTemplate.update("UPDATE training_imports SET status = 'FAILED', next_retry_at = CURRENT_TIMESTAMP WHERE id = ?",
 				failed.getId());
-		jdbcTemplate.update("UPDATE training_imports SET status = 'REJECTED' WHERE id = ?", rejected.getId());
+		jdbcTemplate.update("UPDATE training_imports SET status = 'REJECTED', rejected_at = CURRENT_TIMESTAMP WHERE id = ?", rejected.getId());
 		jdbcTemplate.update("""
 				INSERT INTO training_sessions (id, name, training_date, training_group_id)
 				VALUES (1, 'Accepted training', CURRENT_DATE, 1)
@@ -868,6 +871,101 @@ class TrainingImportDomainIntegrationTests {
 		assertEquals(1L, count("training_import_source_images"));
 		assertEquals(0L, count("training_sessions"));
 		assertThrows(TrainingImportNotReviewableException.class,
+				() -> finalizationService.accept(trainingImport.getId()));
+	}
+
+	@Test
+	void failedImportCanBeRejectedWhichCancelsItsAutomaticRetry() {
+		TrainingImport failed = saveImportWithImage("failed.jpg", TEST_HASH);
+		assertThrows(TrainingImportNotReviewableException.class, () -> finalizationService.reject(failed.getId()));
+		jdbcTemplate.update("UPDATE training_imports SET status = 'FAILED', next_retry_at = CURRENT_TIMESTAMP - INTERVAL '1 minute' "
+				+ "WHERE id = ?", failed.getId());
+
+		assertEquals(TrainingImportStatus.REJECTED, finalizationService.reject(failed.getId()).status());
+
+		assertNull(processingStateService.findNextDueAutomaticRetryImportId());
+		assertNull(processingStateService.claimScheduledRetry(failed.getId()));
+		assertTrue(importListService.listActive().isEmpty());
+	}
+
+	@Test
+	void rejectedImportsAndTheirPhotosAreDeletedAfterThirtyDays() {
+		TrainingImport expired = saveReviewDraftWithStoredImage(1, "expired.jpg", new byte[] {1, 2, 3});
+		TrainingImport recent = saveImportWithStoredImage(1, "recent.jpg", TEST_HASH, new byte[] {4, 5, 6});
+		TrainingImport active = saveReviewDraft(1, "active.jpg");
+		String expiredKey = sourceImageRepository.findById(expired.getId()).orElseThrow().getStorageKey();
+		String recentKey = sourceImageRepository.findById(recent.getId()).orElseThrow().getStorageKey();
+		finalizationService.reject(expired.getId());
+		jdbcTemplate.update("UPDATE training_imports SET status = 'REJECTED', "
+				+ "rejected_at = CURRENT_TIMESTAMP - INTERVAL '29 days' WHERE id = ?", recent.getId());
+		jdbcTemplate.update("UPDATE training_imports SET rejected_at = CURRENT_TIMESTAMP - INTERVAL '31 days' WHERE id = ?",
+				expired.getId());
+
+		rejectedCleanup.deleteExpired();
+
+		assertEquals(List.of(recent.getId(), active.getId()), jdbcTemplate.queryForList(
+				"SELECT id FROM training_imports ORDER BY id", Long.class));
+		assertFalse(Files.exists(IMAGE_DIRECTORY.resolve(expiredKey)));
+		assertTrue(Files.exists(IMAGE_DIRECTORY.resolve(recentKey)));
+	}
+
+	@Test
+	void attemptsInterruptedByARestartAreScheduledForRetry() {
+		TrainingImport trainingImport = saveImportWithStoredImage(
+				1, "restart.jpg", TEST_HASH, new byte[] {(byte) 0xff, (byte) 0xd8});
+		OffsetDateTime before = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1);
+		Long attemptId = processingStateService.claimPending(trainingImport.getId());
+
+		processingStateService.failInterruptedAttempts(before);
+		assertEquals(TrainingImportStatus.PROCESSING,
+				trainingImportRepository.findById(trainingImport.getId()).orElseThrow().getStatus());
+		processingStateService.failInterruptedAttempts(OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(1));
+
+		var status = processingService.getStatus(trainingImport.getId());
+		assertEquals(TrainingImportStatus.FAILED, status.status());
+		assertNotNull(status.nextRetryAt());
+		assertEquals("PROCESSING_INTERRUPTED", attemptRepository.findById(attemptId).orElseThrow().getFailureCode());
+	}
+
+	@Test
+	void truncatedModelResponseFailsWithItsOwnReason() {
+		TrainingImport trainingImport = saveImportWithStoredImage(
+				1, "large.jpg", TEST_HASH, new byte[] {(byte) 0xff, (byte) 0xd8});
+		when(geminiClient.recognize(any())).thenReturn(
+				new GeminiTrainingRecognitionClient.GeminiRecognitionResponse("raw", "{\"name\":", true));
+
+		processingService.processClaimedAttempt(processingStateService.claimPending(trainingImport.getId()));
+
+		assertEquals("MODEL_RESPONSE_TRUNCATED",
+				processingService.getStatus(trainingImport.getId()).latestAttempt().failureCode());
+	}
+
+	@Test
+	void partlyReviewedDraftCanBeSavedButNotAccepted() {
+		TrainingImport trainingImport = saveReviewDraft(1, "partial.jpg");
+		var initial = draftService.getDraft(trainingImport.getId());
+		var definition = initial.definitions().getFirst();
+		var row = definition.athleteRows().getFirst();
+		var request = new TrainingImportDraftUpdateRequest("Partly reviewed", initial.trainingDate(), false,
+				List.of(new TrainingImportDraftUpdateRequest.Definition(
+						definition.id(), definition.name(), definition.sequenceNumber(),
+						definition.segments().stream().map(segment -> new TrainingImportDraftUpdateRequest.Segment(
+								segment.id(), segment.sequenceNumber(), segment.distanceM(),
+								segment.restAfterSeconds(), false)).toList(),
+						List.of(new TrainingImportDraftUpdateRequest.AthleteRow(
+								row.id(), row.recognizedName(), null, TrainingImportAthleteMatchStatus.UNRESOLVED,
+								row.executions().stream().map(execution -> new TrainingImportDraftUpdateRequest.Execution(
+										execution.id(), execution.segmentSequenceNumber(), execution.status(),
+										execution.measuredResult(), null, false)).toList())))));
+
+		var saved = draftService.updateDraft(trainingImport.getId(), request);
+
+		assertEquals("Partly reviewed", saved.name());
+		assertFalse(saved.validation().readyForAcceptance());
+		assertEquals(java.util.Set.of("RECOGNITION_REVIEW_REQUIRED", "SPIKE_USAGE_UNRESOLVED", "ATHLETE_UNRESOLVED"),
+				saved.validation().issues().stream().map(issue -> issue.code())
+						.collect(java.util.stream.Collectors.toSet()));
+		assertThrows(InvalidTrainingImportDraftException.class,
 				() -> finalizationService.accept(trainingImport.getId()));
 	}
 

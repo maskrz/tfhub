@@ -20,6 +20,7 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 5. While the request is pending, disable both finalization actions.
 6. On acceptance success, navigate to the created training details using the returned training ID.
 7. On rejection success, navigate directly back to the training list.
+8. A failed import can be rejected, after confirmation, from the training list and from its status page.
 
 ## 4. Confirmation and Data Integrity
 
@@ -27,7 +28,7 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 - Acceptance uses the latest saved draft. The backend revalidates it and atomically creates a `COMPLETED` training if dated, or a `PLANNED` training if undated. TEMPO imports create definitions, segments, matched participations and executions; FREE_TEXT imports create ordered sections and optional private equipment notes, without participations or executions, and retain the selected group or individual athlete assignment.
 - Skipped athlete rows do not create persisted participation or execution records.
 - Rejection does not create a training.
-- The optimized JPEG, current draft and processing attempts remain retained after either outcome. The UI must not imply that individual draft-edit history is stored.
+- The optimized JPEG, current draft and processing attempts remain retained after acceptance, and for 30 days after rejection; the rejection dialog states this limit. The UI must not imply that individual draft-edit history is stored.
 - The group or individual athlete remains the immutable target selected at upload.
 
 ## 5. Loading, Success, and Error Handling
@@ -54,6 +55,6 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 4. Acceptance calls UC-509 once, disables repeat submission, and on success opens the created training.
 5. Rejection calls UC-509 once, disables repeat submission, and creates no training.
 6. Backend errors do not change the UI to a success/finalized state.
-7. The import's optimized JPEG and current draft remain retained after finalization.
+7. The import's optimized JPEG and current draft remain retained after acceptance and for 30 days after rejection.
 8. The UI follows existing TFHUB dialog, notification, Polish-language and responsive conventions.
 9. Accepted FREE_TEXT imports open a section-based training, completed if dated or planned if undated, with no participations or tempo execution data.

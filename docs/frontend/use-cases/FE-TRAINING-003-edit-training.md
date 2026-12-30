@@ -11,7 +11,7 @@ The FREE_TEXT editor loads and allows correction or clearing of the private mult
 ## 2. Actors and Preconditions
 
 - **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
-- **COACH** – can edit group-assigned trainings in groups assigned to that coach; ATHLETES-mode FREE_TEXT only when all selected athletes currently belong to groups assigned to that coach.
+- **COACH** – can edit group-assigned trainings in groups assigned to that coach; ATHLETES-mode FREE_TEXT only when at least one selected athlete currently belongs to a group assigned to that coach.
 - The user is authenticated, the training exists, and backend UC-503 is available.
 
 ## 3. Main Flow

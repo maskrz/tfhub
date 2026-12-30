@@ -127,6 +127,8 @@ Additional recognition rules:
 - A missing or unparseable date does not fail processing. Store null without inventing a date; preserve unreadable date text and uncertainty for review.
 - A missing, empty, unparseable or non-positive segment distance is stored as null, flagged uncertain, and retained with its segment and other recognized data for review.
 - A missing or empty rest after the final segment defaults to zero without requiring confirmation. A missing or empty rest on other segments, or an unparseable or negative rest on any segment, is stored as null and flagged uncertain for review.
+- A cell whose result or status is not a valid value (for example `DNF`) does not fail processing. It is stored as PENDING without a result, keeps its recognized text and is flagged uncertain for review.
+- A recognized training, definition or section name longer than 255 characters is shortened, flagged uncertain and keeps the full original text for review.
 - The draft must retain original recognized text where applicable.
 - The draft must be editable through UC-508.
 - Processing must not create persisted training session, definition, segment, participation or execution records.
@@ -139,6 +141,8 @@ Additional recognition rules:
 - Temporary service failures, including timeouts, rate limits and server errors, are retried
   automatically after 30 seconds, 2 minutes and 5 minutes, for at most three automatic retries
   after the initial attempt.
+- An attempt interrupted by an application restart is marked as failed when the application starts again and is retried automatically.
+- A model response cut off at the output limit (`TFHUB_GEMINI_MAX_OUTPUT_TOKENS`, 32768 by default) fails with a message asking for the sheet to be uploaded as two photos.
 - The import remains FAILED while waiting for an automatic retry. Its status response includes
   `nextRetryAt` when another automatic retry is scheduled.
 - Permanent failures, including invalid model output and non-retryable client errors, are not

@@ -35,13 +35,13 @@ public class TrainingImportProperties {
 	private boolean geminiDiagnosticLoggingEnabled = false;
 
 	@Positive
-	private int geminiMaxOutputTokens = 8_192;
+	private int geminiMaxOutputTokens = 32_768;
 
 	@Positive
 	private long geminiConnectTimeoutMs = 5_000;
 
 	@Positive
-	private long processingRequestTimeoutMs = 90_000;
+	private long processingRequestTimeoutMs = 180_000;
 
 	@Positive
 	private long processingStaleTimeoutMs = 1_200_000;

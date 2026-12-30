@@ -46,7 +46,7 @@ Uploading a photo must not create or modify a persisted training session.
 - The system must validate the actual file content rather than relying exclusively on the filename or declared MIME type.
 - The system must enforce configured file size and image dimension limits.
 - The system must reject empty, corrupted or unreadable image files.
-- The uploaded image must be optimized to JPEG at approximately 85% quality, with its longest edge limited to 2560 pixels without upscaling.
+- The uploaded image must be optimized to JPEG at approximately 85% quality, with its longest edge limited to 2560 pixels without upscaling. A JPEG photo is turned upright according to its EXIF orientation tag.
 - Only the optimized JPEG is retained as the import source; the uploaded bytes are not stored separately.
 - The optimized JPEG must not be modified or overwritten during subsequent processing.
 - The system must generate a unique identifier for each accepted import.
@@ -137,7 +137,7 @@ The response must not expose internal file storage paths, API credentials or oth
 
 ## 9. Out of Scope
 
-- Image alignment and rotation correction beyond the required JPEG optimization and resizing.
+- Image alignment, deskewing and rotation correction beyond the EXIF orientation tag and the required JPEG optimization and resizing.
 - OCR and handwriting recognition.
 - Training name and date recognition.
 - Training definition and segment recognition.

@@ -18,7 +18,7 @@ Rejection must preserve the import, its current draft, processing attempts and o
 - The request is made by an authenticated user.
 - The user has the COACH role.
 - The training import exists.
-- The import is in the REVIEW_REQUIRED state.
+- The import is in the REVIEW_REQUIRED state; a FAILED import can also be rejected.
 - The import has a generated draft.
 - The requesting user is authorized to access and accept or reject the import.
 
@@ -65,9 +65,9 @@ Rejection must preserve the import, its current draft, processing attempts and o
 
 ### 4.3 Rejection
 
-- The authorized user may explicitly reject an import in REVIEW_REQUIRED state.
+- The authorized user may explicitly reject an import in REVIEW_REQUIRED or FAILED state. Rejecting a FAILED import cancels its scheduled automatic retry.
 - Rejection changes the import status to REJECTED.
-- Rejection must preserve:
+- For 30 days after rejection (`training_imports.rejected_at`), the system must preserve:
     - The optimized JPEG retained by UC-506.
     - The generated draft.
     - Recognized and corrected values.
@@ -75,14 +75,15 @@ Rejection must preserve the import, its current draft, processing attempts and o
     - Processing-attempt history and the current corrected draft. The system does not keep a revision history or an audit trail of individual draft edits.
 - Rejection must not create a persisted training session.
 - A rejected import cannot be accepted or edited again.
-- A rejected import remains available for historical inspection, subject to authorization rules.
+- A rejected import remains available for historical inspection for those 30 days, subject to authorization rules.
+- After 30 days a rejected import is permanently deleted with its draft, attempts and source image.
 
 ### 4.4 Import Lifecycle
 
 - An import in REVIEW_REQUIRED state may be accepted or rejected.
 - An ACCEPTED import cannot be accepted or rejected again.
 - A REJECTED import cannot be accepted or rejected again.
-- An import in PENDING, PROCESSING or FAILED state cannot be accepted or rejected.
+- An import in PENDING or PROCESSING state cannot be accepted or rejected. A FAILED import can be rejected but not accepted.
 - The final status transition must be persisted consistently with the corresponding operation.
 - The system must prevent concurrent acceptance or rejection of the same import.
 - Repeated requests must not create duplicate training sessions or duplicate execution records.
@@ -90,7 +91,7 @@ Rejection must preserve the import, its current draft, processing attempts and o
 ### 4.5 Source Image Retention
 
 - The optimized JPEG must be retained after acceptance.
-- The optimized JPEG must be retained after rejection.
+- The optimized JPEG must be retained for 30 days after rejection and then deleted with the import.
 - Acceptance or rejection must not modify or delete the source image.
 - The source image must remain associated with the import for future inspection.
 - If the accepted training is later permanently deleted under UC-505, the linked import and its source image are also deleted.
@@ -111,7 +112,7 @@ Rejection must preserve the import, its current draft, processing attempts and o
 - **User without COACH role:** access is rejected.
 - **Import does not exist:** the operation returns an appropriate not-found response.
 - **COACH is not currently assigned to the target group or the individual athlete's current group:** the operation returns the same not-found response as for a nonexistent import.
-- **Import is not in REVIEW_REQUIRED state:** acceptance or rejection is rejected.
+- **Import is not in REVIEW_REQUIRED state:** acceptance is rejected; rejection is rejected unless the import is FAILED.
 - **Draft is missing or invalid:** acceptance is rejected.
 - **Selected group or athlete does not exist, or the selected athlete is inactive:** acceptance is rejected.
 - **COACH is no longer assigned to the selected group or the selected athlete's current group:** acceptance or rejection is rejected.
@@ -191,7 +192,7 @@ Use `POST /api/training-imports/{importId}/reject`.
 1. ADMIN without the COACH role cannot accept or reject imports.
 2. COACH can accept or reject imports only while assigned to the selected group or selected athlete's current group.
 3. Acceptance requires an import in REVIEW_REQUIRED state.
-4. Rejection requires an import in REVIEW_REQUIRED state.
+4. Rejection requires an import in REVIEW_REQUIRED or FAILED state.
 5. Acceptance confirms the complete reviewed draft in one operation.
 6. The complete draft is validated again before acceptance.
 7. All athlete rows must be matched or explicitly skipped before acceptance.
@@ -204,7 +205,7 @@ Use `POST /api/training-imports/{importId}/reject`.
 14. Acceptance is atomic: failure leaves no partially created training data and the import remains REVIEW_REQUIRED.
 15. Rejection changes the import status to REJECTED.
 16. Rejection does not create a training session or execution records.
-17. Rejected imports retain their current draft, optimized JPEG and processing-attempt history; individual draft-edit history is not retained.
+17. For 30 days, rejected imports retain their current draft, optimized JPEG and processing-attempt history; individual draft-edit history is not retained.
 18. Accepted imports retain their optimized JPEG unless the linked training is later permanently deleted under UC-505.
 19. ACCEPTED and REJECTED imports cannot be finalized again.
 20. Concurrent requests cannot create duplicate training sessions.

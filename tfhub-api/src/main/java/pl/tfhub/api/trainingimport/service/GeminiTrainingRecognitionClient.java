@@ -91,7 +91,8 @@ public class GeminiTrainingRecognitionClient {
 			if (response.statusCode() < 200 || response.statusCode() >= 300) {
 				throw providerFailure(response.statusCode());
 			}
-			return new GeminiRecognitionResponse(response.body(), extractCandidateText(response.body()));
+			return new GeminiRecognitionResponse(
+					response.body(), extractCandidateText(response.body()), isTruncated(response.body()));
 		} catch (TrainingImportProcessingException exception) {
 			throw exception;
 		} catch (java.net.http.HttpTimeoutException exception) {
@@ -142,6 +143,15 @@ public class GeminiTrainingRecognitionClient {
 		}
 	}
 
+	private boolean isTruncated(String rawResponse) {
+		try {
+			return "MAX_TOKENS".equals(objectMapper.readTree(rawResponse)
+					.path("candidates").path(0).path("finishReason").asString(""));
+		} catch (JacksonException exception) {
+			return false;
+		}
+	}
+
 	private String extractCandidateText(String rawResponse) {
 		try {
 			JsonNode root = objectMapper.readTree(rawResponse);
@@ -182,6 +192,10 @@ public class GeminiTrainingRecognitionClient {
 				"GEMINI_REQUEST_REJECTED", "Gemini rejected the processing request");
 	}
 
-	public record GeminiRecognitionResponse(String rawResponse, String candidateText) {
+	public record GeminiRecognitionResponse(String rawResponse, String candidateText, boolean truncated) {
+
+		public GeminiRecognitionResponse(String rawResponse, String candidateText) {
+			this(rawResponse, candidateText, false);
+		}
 	}
 }

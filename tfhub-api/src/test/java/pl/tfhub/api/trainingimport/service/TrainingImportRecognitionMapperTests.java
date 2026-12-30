@@ -250,10 +250,11 @@ class TrainingImportRecognitionMapperTests {
 		var malformedDate = mapper.validateAndMap(input.replaceAll(
 				"\"trainingDate\":\\{[^}]*\\}", "\"trainingDate\":\"unclear\""), 7L);
 		assertNull(malformedDate.trainingDate());
-		assertThrows(TrainingImportProcessingException.class,
-				() -> mapper.validateAndMap(input.replace("Recognized session", "a".repeat(256)), 7L));
-		assertThrows(TrainingImportProcessingException.class,
-				() -> mapper.validateAndMap(input.replace("Main set", "a".repeat(256)), 7L));
+		var longName = mapper.validateAndMap(input.replace("Recognized session", "a".repeat(256)), 7L);
+		assertEquals("a".repeat(255), longName.name());
+		assertEquals(Boolean.TRUE, longName.recognitionMetadata().get("uncertain"));
+		assertEquals("a".repeat(255), mapper.validateAndMap(input.replace("Main set", "a".repeat(256)), 7L)
+				.definitions().getFirst().name());
 	}
 
 	@Test
@@ -335,19 +336,26 @@ class TrainingImportRecognitionMapperTests {
 	}
 
 	@Test
-	void rejectsMissingOrNegativeRecordedResultsAndResultsOnOtherStatuses() {
+	void keepsCellsWithInvalidResultsOrStatusesForReview() {
 		TrainingImportRecognitionMapper mapper =
 				mapper(mock(AthleteRepository.class));
 		for (String execution : List.of(
 				execution("RECORDED", "null"),
 				execution("RECORDED", "\"-0.1\""),
+				execution("RECORDED", "\"DNF\""),
+				execution("DNF", "null"),
 				execution("PENDING", "\"12.3\""))) {
+			String otherCells = executions().substring(executions().indexOf("{\"segmentSequenceNumber\":2"));
 			String input = recognition("""
 					[{"recognizedName":"Ada Lovelace","firstName":"Ada","lastName":"Lovelace",
-					  "uncertain":false,"uncertaintyReason":null,"executions":[%s]}]
-					""".formatted(execution));
-			assertThrows(TrainingImportProcessingException.class,
-					() -> mapper.validateAndMap(input, 7L));
+					  "uncertain":false,"uncertaintyReason":null,"executions":[%s,%s}]
+					""".formatted(execution, otherCells));
+			var cell = mapper.validateAndMap(input, 7L)
+					.definitions().getFirst().athleteRows().getFirst().executions().getFirst();
+			assertEquals(TrainingExecutionStatus.PENDING, cell.status());
+			assertNull(cell.measuredResult());
+			assertEquals("12.3", cell.recognizedText());
+			assertEquals(Boolean.TRUE, cell.recognitionMetadata().get("uncertain"));
 		}
 	}
 

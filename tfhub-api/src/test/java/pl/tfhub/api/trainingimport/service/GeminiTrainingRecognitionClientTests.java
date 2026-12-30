@@ -69,6 +69,11 @@ class GeminiTrainingRecognitionClientTests {
 				any(HttpResponse.BodyHandler.class));
 		assertEquals(rawResponse, result.rawResponse());
 		assertEquals("{\"name\":\"session\"}", result.candidateText());
+		org.junit.jupiter.api.Assertions.assertFalse(result.truncated());
+
+		when(providerResponse.body()).thenReturn(
+				"{\"candidates\":[{\"finishReason\":\"MAX_TOKENS\",\"content\":{\"parts\":[{\"text\":\"{\"}]}}]}");
+		org.junit.jupiter.api.Assertions.assertTrue(client.recognize(new byte[] {1}).truncated());
 		assertEquals("server-side-test-key", captured.get().headers().firstValue("x-goog-api-key").orElseThrow());
 		assertFalse(captured.get().uri().toString().contains("server-side-test-key"));
 		assertTrue(logs.list.isEmpty());
@@ -104,7 +109,7 @@ class GeminiTrainingRecognitionClientTests {
 				.path("inline_data").path("data").textValue());
 		assertEquals("image/jpeg", json.path("contents").path(0).path("parts").path(1)
 				.path("inline_data").path("mime_type").textValue());
-		assertEquals(8192, json.path("generationConfig").path("maxOutputTokens").asInt());
+		assertEquals(32768, json.path("generationConfig").path("maxOutputTokens").asInt());
 		assertTrue(responseLog.contains("response status=200 body=" + rawResponse));
 		assertEquals(requestLog.substring(21, 57), responseLog.substring(21, 57));
 		assertFalse(requestLog.contains("server-side-test-key"));

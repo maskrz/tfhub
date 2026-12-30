@@ -492,6 +492,22 @@ describe('TrainingImportReviewPage', () => {
     expect(api.updateDraft.mock.calls[0][1].definitions[0].segments[0].recognitionReviewed).toBe(true);
   });
 
+  it('saves a partly reviewed draft but not an added row without an athlete', async () => {
+    await createPage();
+    const page = fixture.componentInstance;
+    page.rows(0).at(0).controls.athleteId.setValue(null);
+    page.rows(0).at(0).controls.matchStatus.setValue('UNRESOLVED');
+    page.addAthlete(0);
+    page.save();
+    expect(api.updateDraft).not.toHaveBeenCalled();
+    expect(page.error()).toContain('Wybierz zawodnika');
+
+    page.removeNewAthlete(0, page.rows(0).length - 1);
+    page.save();
+    expect(api.updateDraft).toHaveBeenCalledOnce();
+    expect(api.updateDraft.mock.calls[0][1].definitions[0].athleteRows[0].matchStatus).toBe('UNRESOLVED');
+  });
+
   it('shows an error when saving fails', async () => {
     await createPage();
     api.updateDraft.mockReturnValue(throwError(() => new Error('network')));

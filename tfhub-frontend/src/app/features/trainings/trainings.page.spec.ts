@@ -92,6 +92,7 @@ describe('TrainingsPage', () => {
   let importsApi: {
     getActive: ReturnType<typeof vi.fn>;
     retry: ReturnType<typeof vi.fn>;
+    reject: ReturnType<typeof vi.fn>;
   };
 
   async function createPage(
@@ -111,6 +112,7 @@ describe('TrainingsPage', () => {
     importsApi = {
       getActive: vi.fn(getImports),
       retry: vi.fn(() => of({})),
+      reject: vi.fn(() => of({ importId: 21, status: 'REJECTED' })),
     };
     await TestBed.configureTestingModule({
       imports: [TrainingsPage],
@@ -874,6 +876,31 @@ describe('TrainingsPage', () => {
     });
     retry.complete();
     expect(importsApi.getActive).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a failed import only after confirmation and removes it from the list', async () => {
+    const failed = { ...pendingImport, status: 'FAILED' as const };
+    let calls = 0;
+    await createPage(() => of(trainings), true, () => of(calls++ === 0 ? [failed] : []));
+    const click = (text: string, root = fixture.nativeElement as HTMLElement) => {
+      (Array.from(root.querySelectorAll('button')).find((item) => item.textContent?.trim() === text) as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+    const dialog = () => fixture.nativeElement.querySelector('app-training-import-reject-confirmation') as HTMLElement;
+
+    click('Odrzuć import');
+    expect(importsApi.reject).not.toHaveBeenCalled();
+    click('Anuluj', dialog());
+    expect(dialog()).toBeNull();
+    click('Odrzuć import');
+    importsApi.reject.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    click('Odrzuć import', dialog());
+    expect(dialog().textContent).toContain('Nie udało się odrzucić importu.');
+    click('Odrzuć import', dialog());
+
+    expect(importsApi.reject).toHaveBeenLastCalledWith(21);
+    expect(dialog()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.import-row')).toBeNull();
   });
 
   it('keeps a failed import and displays an error if its retry fails', async () => {

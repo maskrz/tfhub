@@ -45,6 +45,7 @@ Provide a separate optional multiline `Sprzęt` field. Show uncertain source tex
 - Validate the form for usability, while treating backend validation as authoritative.
 - Use the backend's draft validation result to show whether the draft is ready for acceptance and which issues remain.
 - Preserve user edits when saving fails and display field-level or general errors using existing TFHUB patterns.
+- Allow saving a partly reviewed draft. A newly added row must have an athlete selected before saving.
 - Save the current draft atomically. Do not present or create per-edit history or draft versions.
 - Permit an empty date and show preserved uncertain date text. Explain that matched non-PENDING TEMPO executions require a date before acceptance.
 - The optimized JPEG remains available for comparison and is not changed by review.

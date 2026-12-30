@@ -1,0 +1,22 @@
+<dialog #dialog class="confirmation-modal" aria-labelledby="reject-import-title" (cancel)="$event.preventDefault(); cancel()">
+  <header class="modal-header">
+    <h2 id="reject-import-title">Odrzucić import?</h2>
+  </header>
+
+  <div class="modal-content">
+    <p class="confirmation-message">
+      Import nr {{ importId() }} zostanie zamknięty bez tworzenia treningu. Po 30 dniach zostanie trwale usunięty razem ze zdjęciem.
+    </p>
+
+    @if (errorMessage(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <footer class="modal-footer">
+    <button type="button" class="button button--secondary" [disabled]="rejecting()" (click)="cancel()">Anuluj</button>
+    <button type="button" class="button button--danger" [disabled]="rejecting()" (click)="confirm()">
+      {{ rejecting() ? 'Odrzucanie...' : 'Odrzuć import' }}
+    </button>
+  </footer>
+</dialog>

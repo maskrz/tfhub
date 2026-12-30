@@ -1,5 +1,7 @@
 package pl.tfhub.api.trainingimport.service;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,6 +20,8 @@ public class TrainingImportProcessingScheduler {
 
 	private final TrainingImportProcessingStateService stateService;
 	private final TrainingImportProcessingService processingService;
+	private final OffsetDateTime applicationStart = OffsetDateTime.now(ZoneOffset.UTC);
+	private boolean interruptedAttemptsHandled;
 
 	public TrainingImportProcessingScheduler(
 			TrainingImportProcessingStateService stateService,
@@ -29,6 +33,10 @@ public class TrainingImportProcessingScheduler {
 	@Scheduled(fixedDelayString = "${tfhub.training-import.processing-poll-interval-ms:5000}")
 	public void pollQueue() {
 		try {
+			if (!interruptedAttemptsHandled) {
+				stateService.failInterruptedAttempts(applicationStart);
+				interruptedAttemptsHandled = true;
+			}
 			stateService.failStaleAttempts();
 			processingService.scheduleNextPendingImport();
 		} catch (RuntimeException exception) {

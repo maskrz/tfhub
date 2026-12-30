@@ -1,5 +1,7 @@
 package pl.tfhub.api.trainingimport.service;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -160,8 +162,11 @@ public class TrainingImportFinalizationService {
 
 	@Transactional
 	public TrainingImportRejectionResponse reject(long importId) {
-		TrainingImport trainingImport = getReviewableImportForUpdate(importId);
-		trainingImport.reject();
+		TrainingImport trainingImport = accessService.getAccessibleImportForUpdate(importId);
+		if (!trainingImport.canBeRejected()) {
+			throw new TrainingImportNotReviewableException();
+		}
+		trainingImport.reject(OffsetDateTime.now(ZoneOffset.UTC));
 		importRepository.saveAndFlush(trainingImport);
 		return new TrainingImportRejectionResponse(importId, TrainingImportStatus.REJECTED);
 	}

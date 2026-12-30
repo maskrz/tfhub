@@ -59,6 +59,9 @@ public class TrainingImport {
 	@Column(name = "next_retry_at")
 	private OffsetDateTime nextRetryAt;
 
+	@Column(name = "rejected_at")
+	private OffsetDateTime rejectedAt;
+
 	@Column(name = "accepted_training_session_id")
 	private Long acceptedTrainingSessionId;
 
@@ -158,11 +161,17 @@ public class TrainingImport {
 		this.acceptedTrainingSessionId = trainingId;
 	}
 
-	public void reject() {
-		if (status != TrainingImportStatus.REVIEW_REQUIRED) {
-			throw new IllegalStateException("Only a reviewed import can be rejected");
+	public void reject(OffsetDateTime rejectedAt) {
+		if (!canBeRejected()) {
+			throw new IllegalStateException("Only a reviewed or failed import can be rejected");
 		}
 		this.status = TrainingImportStatus.REJECTED;
+		this.rejectedAt = rejectedAt;
+		this.nextRetryAt = null;
+	}
+
+	public boolean canBeRejected() {
+		return status == TrainingImportStatus.REVIEW_REQUIRED || status == TrainingImportStatus.FAILED;
 	}
 
 	public void scheduleAutomaticRetry(OffsetDateTime nextRetryAt) {

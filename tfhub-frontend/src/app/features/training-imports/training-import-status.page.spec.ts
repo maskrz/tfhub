@@ -72,6 +72,15 @@ describe('TrainingImportStatusPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Grupa nr 7');
   });
 
+  it('returns to the training list after rejecting a failed import', async () => {
+    await createPage();
+    fixture.componentInstance.rejecting.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-training-import-reject-confirmation')).not.toBeNull();
+    fixture.componentInstance.onRejected();
+    expect(router.navigate).toHaveBeenCalledWith(['/trainings']);
+  });
+
   it('shows individual assignment when no group is selected', async () => {
     await createPage(() => of({ ...failedStatus, trainingGroupId: null }));
     expect(fixture.nativeElement.textContent).toContain('Indywidualne');
