@@ -57,6 +57,8 @@ The UTF-8 JSON document has this shape:
 
 The export contains the training name, type-specific definition and ordering, distances/rest periods or complete FREE_TEXT sections, and FREE_TEXT equipment. It omits `trainingDate`, status, all database identifiers, group and individual assignments, athlete identities, participations, executions, measured results, completion history and import/OCR metadata.
 
+The export is refused with HTTP 400 for more than 100 trainings or a file over 1 MiB, because UC-514 could not import it.
+
 An inaccessible or missing selected training fails the whole operation; the response must not contain partial or broadened data. Export is read-only and creates no database records.
 
 ## 5. Authorization and Errors

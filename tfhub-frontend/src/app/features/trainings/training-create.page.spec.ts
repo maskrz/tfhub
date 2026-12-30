@@ -294,4 +294,30 @@ describe('TrainingCreatePage', () => {
       'Nie udało się utworzyć treningu',
     );
   });
+
+  it('requires an athlete in an individual training', async () => {
+    await createPage();
+    selectTrainingType('FREE_TEXT');
+    selectAssignmentType('ATHLETES');
+    const page = fixture.componentInstance;
+    page.form.controls.name.setValue('Trening indywidualny');
+    page.sections.at(0).setValue({ title: 'Część główna', content: 'Skip' });
+    page.submit();
+    fixture.detectChanges();
+
+    expect(trainingsApi.createFreeText).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Wybierz co najmniej jednego zawodnika.');
+  });
+
+  it('knows about unsaved data until the training is created', async () => {
+    await createPage();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = fixture.componentInstance;
+    expect(page.hasUnsavedChanges()).toBe(false);
+    fillRequiredFields();
+    enterDefinition(0, 'Główna', '400');
+    expect(page.hasUnsavedChanges()).toBe(true);
+    page.submit();
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
 });

@@ -24,12 +24,15 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.athlete.dto.request.ChangeAthleteStatusRequest;
+import pl.tfhub.api.athlete.dto.request.SearchAthletesRequest;
 import pl.tfhub.api.athlete.exception.AthleteNotFoundException;
+import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.competition.service.CompetitionEventService;
 import pl.tfhub.api.result.dto.request.CreateResultRequest;
 import pl.tfhub.api.result.enums.ResultType;
+import pl.tfhub.api.result.exception.InactiveTestException;
 import pl.tfhub.api.result.service.ResultService;
 import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.training.dto.request.CreateFreeTextTrainingRequest;
@@ -46,7 +49,10 @@ import pl.tfhub.api.training.service.TrainingJsonTransferService;
 import pl.tfhub.api.training.service.TrainingPrintService;
 import pl.tfhub.api.training.service.TrainingQueryService;
 import pl.tfhub.api.traininggroup.service.TrainingGroupService;
+import pl.tfhub.api.user.dto.request.UpdateAccountRequest;
 import pl.tfhub.api.user.enums.UserRole;
+import pl.tfhub.api.user.exception.InvalidAccountAssignmentException;
+import pl.tfhub.api.user.service.AccountManagementService;
 import pl.tfhub.api.user.service.AuthenticatedUser;
 
 /** Group "own" is trained by {@code coach}; group "foreign" by {@code otherCoach}. */
@@ -67,6 +73,8 @@ class RoleSeparationIntegrationTests {
 	@Autowired private JdbcTemplate jdbc;
 	@Autowired private AccessScopeService access;
 	@Autowired private AthleteService athletes;
+	@Autowired private AthleteRepository candidates;
+	@Autowired private AccountManagementService accounts;
 	@Autowired private ResultService results;
 	@Autowired private CompetitionEventService events;
 	@Autowired private TrainingGroupService groups;
@@ -188,6 +196,48 @@ class RoleSeparationIntegrationTests {
 		assertThrows(AccessDeniedException.class, () -> results.createResult(result(foreignAthlete)));
 		assertThrows(TrainingNotFoundException.class, () -> freeText.markCompleted(foreignTraining));
 		results.createResult(result(ownAthlete));
+	}
+
+	@Test
+	void coachLearnsThatATestIsInactiveInsteadOfMissing() {
+		jdbc.update("UPDATE tests SET active = FALSE WHERE id = ?", test);
+		login(coach, UserRole.COACH);
+
+		assertThrows(InactiveTestException.class, () -> results.createResult(result(ownAthlete)));
+	}
+
+	@Test
+	void searchTreatsWildcardsAsOrdinaryCharacters() {
+		login(99, UserRole.ADMIN);
+
+		assertEquals(1, searchAthletes("own").size());
+		assertTrue(searchAthletes("%").isEmpty());
+		assertTrue(searchAthletes("_wn").isEmpty());
+		assertEquals(2, accounts.listAccounts("coach", null, null).size());
+		assertTrue(accounts.listAccounts("%", null, null).isEmpty());
+		assertTrue(candidates.findCandidatesInTrainingGroup(ownGroup, "\\%").isEmpty());
+		assertEquals(1, candidates.findCandidatesInTrainingGroup(ownGroup, "own").size());
+	}
+
+	@Test
+	void inactiveAccountCannotBeAddedToAGroupButKeepsItsGroups() {
+		long former = TestData.insertUser(jdbc, "former", "hash", "COACH");
+		jdbc.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (?, ?)", former, ownGroup);
+		jdbc.update("UPDATE users SET active = FALSE WHERE id = ?", former);
+		TestData.insertUser(jdbc, "admin", "hash", "ADMIN");
+		login(99, UserRole.ADMIN);
+
+		accounts.updateAccount(former, account(List.of(ownGroup)));
+		assertThrows(InvalidAccountAssignmentException.class,
+				() -> accounts.updateAccount(former, account(List.of(ownGroup, ownGroup + 1))));
+	}
+
+	private UpdateAccountRequest account(List<Long> groupIds) {
+		return new UpdateAccountRequest("former", "Former", "Trainer", Set.of(UserRole.COACH), groupIds, null);
+	}
+
+	private List<?> searchAthletes(String firstName) {
+		return athletes.searchAthletes(new SearchAthletesRequest(firstName, null, null, null, null));
 	}
 
 	private long athlete(String firstName, Long groupId) {

@@ -85,11 +85,11 @@ public class TrainingImportProcessingService {
 			if (response.truncated()) {
 				throw new TrainingImportProcessingException(
 						"MODEL_RESPONSE_TRUNCATED",
-						"The sheet has too much data for one photo. Upload it as two separate photos");
+						"Na zdjęciu jest zbyt dużo danych. Prześlij je jako dwa osobne zdjęcia.");
 			}
 			if (response.candidateText() == null) {
 				throw new TrainingImportProcessingException(
-						"INVALID_MODEL_RESPONSE", "Gemini returned an invalid response");
+						"INVALID_MODEL_RESPONSE", "Usługa rozpoznawania zwróciła nieprawidłową odpowiedź.");
 			}
 			TrainingImportRecognizedDraft draft =
 					input.trainingType() == pl.tfhub.api.training.enums.TrainingType.TEMPO
@@ -109,7 +109,7 @@ public class TrainingImportProcessingService {
 					attemptId,
 					rawModelResponse,
 					"PROCESSING_FAILED",
-					"Training import processing failed",
+					"Nie udało się przetworzyć zdjęcia.",
 					false);
 			LOGGER.error("Training import attempt {} failed with {}", attemptId,
 					exception.getClass().getSimpleName());
@@ -124,7 +124,7 @@ public class TrainingImportProcessingService {
 					attemptId,
 					null,
 					"WORKER_QUEUE_FULL",
-					"Training import processing could not be scheduled",
+					"Nie udało się rozpocząć przetwarzania zdjęcia.",
 					true);
 			if (explicitRetry) {
 				throw new TrainingImportWorkerUnavailableException();

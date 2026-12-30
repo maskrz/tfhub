@@ -90,7 +90,7 @@
               @if (athletesLoading()) {
                 <span class="field-hint" role="status">Ładowanie aktywnych zawodników...</span>
               }
-              @if (attemptedSubmit() && form.controls.athleteIds.hasError('minlength')) {
+              @if (attemptedSubmit() && form.controls.athleteIds.hasError('required')) {
                 <span class="field-error">Wybierz co najmniej jednego zawodnika.</span>
               }
             </div>

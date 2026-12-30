@@ -1058,4 +1058,17 @@ describe('ResultsPage', () => {
     expect(host.textContent).not.toContain('Dodaj wynik');
     expect(host.querySelector('[aria-controls="results-group-options"]')).not.toBeNull();
   });
+
+  it('does not add a new result of an athlete from outside the selected groups', async () => {
+    const grouped = athletes.map((athlete) => ({ ...athlete, trainingGroupId: athlete.id === 1 ? 5 : 6 }));
+    await createPage(() => of([]), () => of(grouped));
+    const page = fixture.componentInstance;
+    page.onGroupIdsChange([5]);
+
+    page.onResultSaved(results[1]);
+    expect(page.allResults()).toEqual([]);
+    page.onResultSaved(results[0]);
+    page.onResultsCreated({ createdCount: 2, results: [results[1], results[2]] });
+    expect(page.allResults().map((result) => result.id)).toEqual([3, 1]);
+  });
 });

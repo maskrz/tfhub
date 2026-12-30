@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
+import pl.tfhub.api.common.validation.StrictLongDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 public record CreateResultEntryRequest(

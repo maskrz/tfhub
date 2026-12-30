@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Component, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { AuthenticatedUser } from '../auth/auth.model';
@@ -363,5 +363,15 @@ describe('HeaderComponent', () => {
     fixture.componentInstance.dismissSuccessMessage();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('reports a failed logout instead of showing the login page', async () => {
+    auth.logout.mockReturnValue(throwError(() => new Error('offline')));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    fixture.componentInstance.logout();
+    fixture.detectChanges();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Nadal jesteś zalogowany');
   });
 });

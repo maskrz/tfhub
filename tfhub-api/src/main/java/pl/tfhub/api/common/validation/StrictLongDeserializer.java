@@ -10,7 +10,7 @@ public class StrictLongDeserializer extends ValueDeserializer<Long> {
 	@Override
 	public Long deserialize(JsonParser parser, DeserializationContext context) {
 		if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) {
-			return context.reportInputMismatch(Long.class, "Training group ID must be an integer");
+			return context.reportInputMismatch(Long.class, "Value must be an integer");
 		}
 		return parser.getLongValue();
 	}

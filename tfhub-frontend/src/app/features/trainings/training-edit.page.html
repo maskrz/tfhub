@@ -18,19 +18,6 @@
       <p class="form-error page-error" role="alert">{{ message }}</p>
     }
 
-    @if (serverFieldErrors() | keyvalue; as errors) {
-      @if (errors.length > 0) {
-        <div class="form-error page-error" role="alert">
-          <strong>Nie udało się zapisać następujących pól:</strong>
-          <ul>
-            @for (error of errors; track error.key) {
-              <li>{{ error.key }}: {{ error.value }}</li>
-            }
-          </ul>
-        </div>
-      }
-    }
-
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <section class="form-section" aria-labelledby="training-details-heading">
         <h2 id="training-details-heading">Dane treningu</h2>

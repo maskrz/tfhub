@@ -135,13 +135,13 @@ http://localhost:4200
 
 ## Development Status
 
-**Backend:** Initial athlete, test, and result use cases are implemented. Their scope and status are tracked in the [backend use-case catalog](docs/backend/use-cases/README.md).
+**Backend:** The planned use cases are implemented. Their scope and status are tracked in the [backend use-case catalog](docs/backend/use-cases/README.md).
 
-**Frontend:** Angular 22 project scaffold is present. The functional frontend areas are planned in the [frontend use-case catalog](docs/frontend/use-cases/README.md); the requirements and shared design direction are documented under `docs/frontend/`.
+**Frontend:** The Angular 22 application is implemented. Its use cases are listed in the [frontend use-case catalog](docs/frontend/use-cases/README.md); the requirements and shared design direction are documented under `docs/frontend/`.
 
 **Security and production deployment:** Session-based authentication and authorization are implemented. The Raspberry Pi Compose deployment and operating instructions are documented in [docs/deployment/architecture.md](docs/deployment/architecture.md); public tunnel access remains a future setup.
 
-Statistics, rankings, and charts remain future scope.
+Trainings, photo import, contact-mat testing sessions, official PZLA results, the dashboard and athlete-profile charts are implemented as well.
 
 ## License
 

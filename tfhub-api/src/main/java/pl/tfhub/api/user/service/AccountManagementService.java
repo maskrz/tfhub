@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.athlete.service.AthleteService;
+import pl.tfhub.api.common.search.LikePatterns;
 import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
 import pl.tfhub.api.traininggroup.service.TrainingGroupService;
 import pl.tfhub.api.user.dto.request.CreateAccountRequest;
@@ -78,7 +79,7 @@ public class AccountManagementService {
 		query.append(" ORDER BY id");
 		var accountQuery = jdbcClient.sql(query.toString());
 		if (filter != null) {
-			accountQuery.param("username", filter);
+			accountQuery.param("username", LikePatterns.escape(filter));
 		}
 		if (role != null) {
 			accountQuery.param("role", role.name());
@@ -196,6 +197,9 @@ public class AccountManagementService {
 		Assignments assignments = validateAssignments(
 				request.roles(), request.trainingGroupIds(), request.athleteId(), id);
 
+		if (!user.isActive() && !currentGroupIds(id).containsAll(assignments.groupIds())) {
+			throw new InvalidAccountAssignmentException("New trainers must have active accounts");
+		}
 		trainingGroupService.requireReplacedAsMainTrainer(id, assignments.groupIds());
 		user.updateAccount(username, request.firstName().trim(), request.lastName().trim(), request.roles());
 		userRepository.flush();
@@ -294,6 +298,13 @@ public class AccountManagementService {
 			}
 		}
 		return new Assignments(groupIds, athleteId);
+	}
+
+	private List<Long> currentGroupIds(long userId) {
+		return jdbcClient.sql("SELECT training_group_id FROM user_training_group WHERE user_id = :userId")
+				.param("userId", userId)
+				.query(Long.class)
+				.list();
 	}
 
 	private void replaceAssignments(long userId, Assignments assignments) {

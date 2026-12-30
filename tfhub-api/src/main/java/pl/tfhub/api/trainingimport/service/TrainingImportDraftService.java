@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.athlete.entity.Athlete;
 import pl.tfhub.api.athlete.repository.AthleteRepository;
+import pl.tfhub.api.common.search.LikePatterns;
 import pl.tfhub.api.training.enums.TrainingExecutionStatus;
 import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.traininggroup.dto.response.TrainingGroupResponse;
@@ -231,7 +232,7 @@ public class TrainingImportDraftService {
 		long groupId = trainingImport.getTrainingGroup().getId();
 		List<Athlete> candidates = normalizedQuery == null
 				? athleteRepository.findAllCandidatesInTrainingGroup(groupId)
-				: athleteRepository.findCandidatesInTrainingGroup(groupId, normalizedQuery);
+				: athleteRepository.findCandidatesInTrainingGroup(groupId, LikePatterns.escape(normalizedQuery));
 		return candidates
 				.stream()
 				.map(TrainingImportAthleteCandidateResponse::from)

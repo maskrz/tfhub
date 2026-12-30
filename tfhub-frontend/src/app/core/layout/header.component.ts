@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { EMPTY, catchError, finalize, take } from 'rxjs';
+import { EMPTY, catchError, take } from 'rxjs';
 import { displayName, hasRole, homeUrl, isStaff } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordModalComponent } from '../auth/change-password-modal.component';
@@ -84,6 +84,12 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
         (cancelled)="passwordChangeOpen.set(false)"
         (changed)="onPasswordChanged()"
       />
+    }
+    @if (logoutError(); as message) {
+      <div class="success-toast error-toast" role="alert">
+        <span>{{ message }}</span>
+        <button type="button" aria-label="Zamknij powiadomienie" (click)="logoutError.set(null)">×</button>
+      </div>
     }
     @if (successMessage(); as message) {
       <div class="success-toast" role="status" aria-live="polite">
@@ -248,6 +254,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       top: 1rem;
       z-index: 50;
     }
+    .error-toast { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
     .success-toast button {
       background: transparent;
       border: 0;
@@ -306,6 +313,7 @@ export class HeaderComponent implements OnDestroy {
   readonly managementOpen = signal(false);
   readonly passwordChangeOpen = signal(false);
   readonly successMessage = signal<string | null>(null);
+  readonly logoutError = signal<string | null>(null);
   private successTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -399,11 +407,16 @@ export class HeaderComponent implements OnDestroy {
 
   logout(): void {
     this.menuOpen.set(false);
+    this.logoutError.set(null);
     this.auth.logout().pipe(
       take(1),
-      finalize(() => void this.router.navigate(['/login'])),
-      catchError(() => EMPTY),
-    ).subscribe(() => {
-    });
+      catchError((error: unknown) => {
+        // An expired session is handled by the interceptor.
+        if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
+          this.logoutError.set('Nie udało się wylogować. Nadal jesteś zalogowany. Spróbuj ponownie.');
+        }
+        return EMPTY;
+      }),
+    ).subscribe(() => void this.router.navigate(['/login']));
   }
 }

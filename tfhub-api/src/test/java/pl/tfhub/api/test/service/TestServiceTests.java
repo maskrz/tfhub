@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 import pl.tfhub.api.test.dto.request.ChangeTestStatusRequest;
 import pl.tfhub.api.test.dto.request.CreateTestRequest;
 import pl.tfhub.api.test.dto.request.TestSearchRequest;
@@ -340,7 +341,7 @@ class TestServiceTests {
 		when(root.get("active")).thenReturn(active);
 		Expression<String> lowerName = org.mockito.Mockito.mock(Expression.class);
 		when(criteriaBuilder.lower(name)).thenReturn(lowerName);
-		when(criteriaBuilder.like(lowerName, "%sprint%")).thenReturn(namePredicate);
+		when(criteriaBuilder.like(lowerName, "%sprint%", '\\')).thenReturn(namePredicate);
 		when(criteriaBuilder.equal(unit, "s")).thenReturn(unitPredicate);
 		when(criteriaBuilder.equal(category, TestCategory.TIME)).thenReturn(categoryPredicate);
 		when(criteriaBuilder.equal(higherIsBetter, true)).thenReturn(higherPredicate);
@@ -385,6 +386,21 @@ class TestServiceTests {
 				new CreateTestRequest(name, unit, category, higherIsBetter));
 
 		assertEquals(new TestResponse(1L, name, unit, category, higherIsBetter, true), response);
+	}
+
+	@Test
+	void requiresTheUnitOfTheCategoryButKeepsOlderMismatchedTestsEditable() {
+		assertThrows(ResponseStatusException.class, () -> testService.createTest(
+				new CreateTestRequest("Sprint", "m", TestCategory.TIME, false)));
+
+		AthleticTest older = new AthleticTest("Older", "m", TestCategory.TIME, false);
+		ReflectionTestUtils.setField(older, "id", 12L);
+		when(testRepository.findById(12L)).thenReturn(java.util.Optional.of(older));
+		when(testRepository.saveAndFlush(older)).thenReturn(older);
+		assertEquals("Renamed", testService.updateTest(12L,
+				new UpdateTestRequest("Renamed", "m", TestCategory.TIME, false)).name());
+		assertThrows(ResponseStatusException.class, () -> testService.updateTest(12L,
+				new UpdateTestRequest("Renamed", "m/s", TestCategory.TIME, false)));
 	}
 
 	private void assertDuplicate(String name) {

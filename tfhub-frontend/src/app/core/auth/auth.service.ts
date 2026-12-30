@@ -32,12 +32,9 @@ export class AuthService {
 
   logout(): Observable<void> {
     return this.http.post<void>('/api/auth/logout', {}).pipe(
-      switchMap(() => this.refreshCsrfToken()),
       tap(() => this.currentUser.set(null)),
-      catchError((error: unknown) => {
-        this.currentUser.set(null);
-        return throwError(() => error);
-      }),
+      // The session has already ended; the login page works without this token too.
+      switchMap(() => this.refreshCsrfToken().pipe(catchError(() => of(undefined)))),
     );
   }
 

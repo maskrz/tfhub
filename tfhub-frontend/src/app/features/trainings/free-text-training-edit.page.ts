@@ -9,6 +9,7 @@ import { AthletesApiService } from '../athletes/athletes-api.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { TrainingAssignmentType, TrainingDetails } from './training.model';
+import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { TrainingsApiService } from './trainings-api.service';
 
 type TrainingSectionForm = FormGroup<{
@@ -50,7 +51,7 @@ function createSectionForm(
   styleUrl: './training-create.page.scss',
   templateUrl: './free-text-training-edit.page.html',
 })
-export class FreeTextTrainingEditPage implements OnInit {
+export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
   readonly training = signal<TrainingDetails | null>(null);
   readonly loading = signal(true);
   readonly submitting = signal(false);
@@ -81,11 +82,12 @@ export class FreeTextTrainingEditPage implements OnInit {
     trainingGroupId: new FormControl<number | null>(null, Validators.required),
     athleteIds: new FormControl<number[]>({ value: [], disabled: true }, {
       nonNullable: true,
-      validators: [Validators.minLength(1)],
+      validators: [Validators.required],
     }),
     sections: new FormArray<TrainingSectionForm>([], { validators: [Validators.minLength(1)] }),
   });
 
+  private readonly unsaved = trackUnsavedChanges(() => this.form.getRawValue());
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly trainingsApi = inject(TrainingsApiService);
@@ -160,6 +162,10 @@ export class FreeTextTrainingEditPage implements OnInit {
     this.form.controls.athleteIds.markAsTouched();
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.unsaved.changed();
+  }
+
   submit(): void {
     if (this.submitting() || !this.training()) return;
     this.attemptedSubmit.set(true);
@@ -191,7 +197,10 @@ export class FreeTextTrainingEditPage implements OnInit {
       }),
       finalize(() => this.submitting.set(false)),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => void this.router.navigate(['/trainings', this.trainingId]));
+    ).subscribe(() => {
+      this.unsaved.markSaved();
+      void this.router.navigate(['/trainings', this.trainingId]);
+    });
   }
 
   private loadTraining(): void {
@@ -230,6 +239,7 @@ export class FreeTextTrainingEditPage implements OnInit {
         this.sections.push(createSectionForm(section.id, section.title, section.content));
       }
       this.sections.updateValueAndValidity();
+      this.unsaved.markSaved();
     });
   }
 
@@ -269,7 +279,7 @@ export class FreeTextTrainingEditPage implements OnInit {
     } else {
       groupControl.clearValidators();
       groupControl.disable({ emitEvent: false });
-      athleteControl.setValidators([Validators.minLength(1)]);
+      athleteControl.setValidators([Validators.required]);
       athleteControl.enable({ emitEvent: false });
     }
     groupControl.updateValueAndValidity({ emitEvent: false });

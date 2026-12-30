@@ -8,7 +8,7 @@
 
 This document defines the technical foundation for the TFHub frontend.
 
-The frontend is an Angular application that communicates with the existing TFHub Spring Boot REST API. Authentication is part of the initial public-facing application scope, but it is planned and not yet implemented. Its architecture should remain straightforward, maintainable, and appropriate for the current size of the project while allowing the application to grow.
+The frontend is an Angular application that communicates with the existing TFHub Spring Boot REST API. Users sign in with a server-side session (see section 7.1). Its architecture should remain straightforward, maintainable, and appropriate for the current size of the project while allowing the application to grow.
 
 This document describes technical boundaries and conventions. It does not define what users can do or how individual screens should look. Those decisions will be documented separately when specific views and workflows are designed.
 
@@ -35,14 +35,14 @@ A suggested starting point is:
 src/
 └── app/
     ├── core/
+    │   ├── auth/
+    │   │   └── ...          # login, session, route guards and role helpers
     │   ├── layout/
     │   │   └── ...          # AppShellComponent, HeaderComponent, FooterComponent
     │   └── ...              # application-wide infrastructure
     ├── shared/
     │   └── ...              # genuinely reusable UI components and utilities
     ├── features/
-    │   ├── auth/
-    │   │   └── ...          # planned login view and authentication flow
     │   ├── athletes/
     │   │   └── ...          # athlete-related frontend code
     │   ├── tests/
@@ -158,16 +158,17 @@ Use Angular Router for application routing.
 Conventions:
 
 - Keep route configuration clear and maintainable.
-- Use lazy loading where it provides a meaningful benefit, particularly for feature areas.
+- Load every page lazily (`loadComponent`). When a page file is missing after a deployment, `core/chunk-reload.ts` reloads the application.
+- Pages with a longer form use `unsavedChangesGuard` from `shared/unsaved-changes.ts`, so unsaved data is not lost without a question.
 - Keep route definitions separate from unrelated component implementation details.
-- Use Angular route guards to keep unauthenticated users out of protected views once authentication is implemented. Guards improve navigation and user experience; backend access control remains the security boundary.
+- Use Angular route guards to keep unauthenticated users out of protected views. Guards improve navigation and user experience; backend access control remains the security boundary.
 - Do not define specific application routes or navigation items in this document.
 
 The actual route structure will be defined alongside the relevant UI and feature specifications.
 
 ### 7.1 Authentication flow
 
-The planned initial frontend includes a login view, authentication state handling, protected application routes, and logout functionality. Authentication uses the server-side session established by Spring Security and its browser-managed session cookie. Do not use JWT or store credentials or session identifiers in browser storage.
+The frontend includes a login view, authentication state handling, protected application routes, and logout functionality. Authentication uses the server-side session established by Spring Security and its browser-managed session cookie. Do not use JWT or store credentials or session identifiers in browser storage.
 
 The frontend should check the current session through the backend, treat HTTP `401` as unauthenticated, and handle HTTP `403` as a forbidden request rather than as an automatic logout. The login and CSRF API contract is defined in `docs/security.md`. Authentication remains planned until implemented and verified.
 

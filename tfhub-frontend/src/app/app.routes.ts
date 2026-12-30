@@ -1,19 +1,37 @@
 import { Routes } from '@angular/router';
-import { AthletesPage } from './features/athletes/athletes.page';
-import { AthleteProfilePage } from './features/athletes/athlete-profile.page';
-import { DashboardPage } from './features/dashboard/dashboard.page';
-import { ResultsPage } from './features/results/results.page';
-import { TestManagementPage } from './features/tests/test-management.page';
 import { adminGuard, athleteProfileGuard, authenticatedGuard, coachGuard, homeGuard, staffGuard } from './core/auth/auth.guards';
-import { LoginPage } from './core/auth/login.page';
-import { SessionManagementPage } from './core/auth/session-management.page';
+import { unsavedChangesGuard } from './shared/unsaved-changes';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', canActivate: [homeGuard], component: DashboardPage },
-  { path: 'login', component: LoginPage, title: 'Logowanie' },
-  { path: 'sessions', component: SessionManagementPage, canActivate: [authenticatedGuard], title: 'Aktywne sesje' },
-  { path: 'dashboard', component: DashboardPage, canActivate: [staffGuard], title: 'Panel główny' },
-  { path: 'tests', component: TestManagementPage, canActivate: [adminGuard], title: 'Testy' },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [homeGuard],
+    loadComponent: () => import('./features/dashboard/dashboard.page').then((module) => module.DashboardPage),
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./core/auth/login.page').then((module) => module.LoginPage),
+    title: 'Logowanie',
+  },
+  {
+    path: 'sessions',
+    loadComponent: () => import('./core/auth/session-management.page').then((module) => module.SessionManagementPage),
+    canActivate: [authenticatedGuard],
+    title: 'Aktywne sesje',
+  },
+  {
+    path: 'dashboard',
+    loadComponent: () => import('./features/dashboard/dashboard.page').then((module) => module.DashboardPage),
+    canActivate: [staffGuard],
+    title: 'Panel główny',
+  },
+  {
+    path: 'tests',
+    loadComponent: () => import('./features/tests/test-management.page').then((module) => module.TestManagementPage),
+    canActivate: [adminGuard],
+    title: 'Testy',
+  },
   {
     path: 'training-groups',
     loadComponent: () => import('./features/training-groups/training-groups.page').then((module) => module.TrainingGroupsPage),
@@ -38,9 +56,24 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     title: 'Zarządzanie kontami',
   },
-  { path: 'athletes/:id', component: AthleteProfilePage, canActivate: [athleteProfileGuard], title: 'Profil zawodnika' },
-  { path: 'athletes', component: AthletesPage, canActivate: [staffGuard], title: 'Zawodnicy' },
-  { path: 'results', component: ResultsPage, canActivate: [staffGuard], title: 'Wyniki' },
+  {
+    path: 'athletes/:id',
+    loadComponent: () => import('./features/athletes/athlete-profile.page').then((module) => module.AthleteProfilePage),
+    canActivate: [athleteProfileGuard],
+    title: 'Profil zawodnika',
+  },
+  {
+    path: 'athletes',
+    loadComponent: () => import('./features/athletes/athletes.page').then((module) => module.AthletesPage),
+    canActivate: [staffGuard],
+    title: 'Zawodnicy',
+  },
+  {
+    path: 'results',
+    loadComponent: () => import('./features/results/results.page').then((module) => module.ResultsPage),
+    canActivate: [staffGuard],
+    title: 'Wyniki',
+  },
   {
     path: 'testing-sessions/:id',
     loadComponent: () => import('./features/testing-sessions/testing-sessions.page').then((module) => module.TestingSessionsPage),
@@ -57,12 +90,14 @@ export const routes: Routes = [
     path: 'training-imports/:id/review',
     loadComponent: () => import('./features/training-imports/training-import-review.page').then((module) => module.TrainingImportReviewPage),
     canActivate: [staffGuard],
+    canDeactivate: [unsavedChangesGuard],
     title: 'Weryfikacja importu',
   },
   {
     path: 'trainings/new',
     loadComponent: () => import('./features/trainings/training-create.page').then((module) => module.TrainingCreatePage),
     canActivate: [coachGuard],
+    canDeactivate: [unsavedChangesGuard],
     title: 'Dodaj trening',
   },
   {
@@ -81,18 +116,21 @@ export const routes: Routes = [
     path: 'trainings/:id/free-text/edit',
     loadComponent: () => import('./features/trainings/free-text-training-edit.page').then((module) => module.FreeTextTrainingEditPage),
     canActivate: [coachGuard],
+    canDeactivate: [unsavedChangesGuard],
     title: 'Edytuj trening ogólny',
   },
   {
     path: 'trainings/:id/edit',
     loadComponent: () => import('./features/trainings/training-edit.page').then((module) => module.TrainingEditPage),
     canActivate: [coachGuard],
+    canDeactivate: [unsavedChangesGuard],
     title: 'Edytuj trening',
   },
   {
     path: 'trainings/:id/complete',
     loadComponent: () => import('./features/trainings/training-complete.page').then((module) => module.TrainingCompletePage),
     canActivate: [coachGuard],
+    canDeactivate: [unsavedChangesGuard],
     title: 'Uzupełnij trening',
   },
   {

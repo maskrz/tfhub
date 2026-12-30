@@ -59,14 +59,14 @@ public class TestingSessionService {
 		access.requireCoach();
 		TestResponse test = requireCompatibleTest(request.testId(), request.protocol());
 		if (!request.protocol().name().equals(test.contactMatCode())) {
-			throw conflict("Test contact mat code must match the session protocol");
+			throw conflict("Kod maty testu nie pasuje do protokołu sesji.");
 		}
 		if (request.resultType() != pl.tfhub.api.result.enums.ResultType.TRAINING) {
-			throw bad("Testing sessions must use TRAINING results");
+			throw bad("Wyniki sesji testowej muszą być wynikami treningowymi.");
 		}
-		if (!request.isParticipantPresent()) throw bad("At least one participant is required");
+		if (!request.isParticipantPresent()) throw bad("Dodaj co najmniej jednego uczestnika.");
 		if (new HashSet<>(request.athleteIds()).size() != request.athleteIds().size()) {
-			throw bad("Duplicate athletes are not allowed");
+			throw bad("Zawodnik nie może wystąpić na liście dwa razy.");
 		}
 		List<AthleteResponse> selected = request.athleteIds().stream().map(this::eligibleAthlete).toList();
 		List<String> guests = request.guestNames().stream().map(this::guestName).toList();
@@ -113,7 +113,7 @@ public class TestingSessionService {
 		if ("ACTIVE".equals(session.status())) return response(session);
 		requireStatus(session, "DRAFT");
 		requireCompatibleTest(session.testId(), session.protocol());
-		if (repository.participants(id).isEmpty()) throw conflict("Add at least one athlete");
+		if (repository.participants(id).isEmpty()) throw conflict("Dodaj co najmniej jednego zawodnika.");
 		repository.status(id, "ACTIVE");
 		return response(readable(id));
 	}
@@ -121,8 +121,8 @@ public class TestingSessionService {
 	@Transactional
 	public Session changeDate(long id, java.time.LocalDate date) {
 		SessionRow session = manageable(id);
-		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
-		if (date == null) throw bad("Date is required");
+		if ("COMPLETED".equals(session.status())) throw conflict("Sesja jest już zakończona.");
+		if (date == null) throw bad("Podaj datę.");
 		repository.date(id, date);
 		return response(readable(id));
 	}
@@ -130,11 +130,11 @@ public class TestingSessionService {
 	@Transactional
 	public Session addParticipant(long id, AddParticipantRequest request) {
 		SessionRow session = manageable(id);
-		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
-		if (!request.isParticipantValid()) throw bad("Specify either athleteId or guestName");
+		if ("COMPLETED".equals(session.status())) throw conflict("Sesja jest już zakończona.");
+		if (!request.isParticipantValid()) throw bad("Wybierz zawodnika albo podaj imię i nazwisko gościa.");
 		List<ParticipantRow> current = repository.participants(id);
 		if (request.athleteId() != null) {
-			if (current.stream().anyMatch(p -> request.athleteId().equals(p.athleteId()))) throw conflict("Athlete already participates");
+			if (current.stream().anyMatch(p -> request.athleteId().equals(p.athleteId()))) throw conflict("Zawodnik jest już w tej sesji.");
 			AthleteResponse athlete = eligibleAthlete(request.athleteId());
 			repository.addParticipant(id, athlete.id(), athlete.firstName() + " " + athlete.lastName(), current.size() + 1);
 		} else {
@@ -146,11 +146,11 @@ public class TestingSessionService {
 	@Transactional
 	public Session reorder(long id, List<Long> order) {
 		SessionRow session = manageable(id);
-		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
+		if ("COMPLETED".equals(session.status())) throw conflict("Sesja jest już zakończona.");
 		List<ParticipantRow> participants = repository.participants(id);
 		Set<Long> expected = new HashSet<>(participants.stream().map(ParticipantRow::id).toList());
 		if (order.size() != expected.size() || !expected.equals(new HashSet<>(order))) {
-			throw bad("Order must contain each participant exactly once");
+			throw bad("Kolejność musi zawierać każdego uczestnika dokładnie raz.");
 		}
 		for (int i = 0; i < order.size(); i++) repository.order(order.get(i), i + 1);
 		return response(session);
@@ -161,8 +161,8 @@ public class TestingSessionService {
 		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		ParticipantRow participant = participant(id, participantId);
-		if (!Set.of("PENDING", "SKIPPED", "FINISHED").contains(status)) throw bad("Invalid participant status");
-		if (hasOpenAttempt(participant.id())) throw conflict("Resolve the current attempt first");
+		if (!Set.of("PENDING", "SKIPPED", "FINISHED").contains(status)) throw bad("Nieprawidłowy status uczestnika.");
+		if (hasOpenAttempt(participant.id())) throw conflict("Najpierw dokończ lub anuluj bieżącą próbę.");
 		repository.participantStatus(participantId, status);
 		return response(session);
 	}
@@ -175,13 +175,13 @@ public class TestingSessionService {
 		AttemptRow existing = repository.attempt(request.attemptId()).orElse(null);
 		if (existing != null) {
 			if (existing.participantId() != participantId || !existing.deviceId().equals(request.deviceId())) {
-				throw conflict("Attempt identity already used");
+				throw conflict("Ta próba została już zapisana. Odśwież stronę.");
 			}
 			return response(session);
 		}
-		if (!"PENDING".equals(participant.status())) throw conflict("Select an active participant");
+		if (!"PENDING".equals(participant.status())) throw conflict("Wybierz uczestnika, który nie został zakończony ani pominięty.");
 		if (repository.participants(id).stream().anyMatch(p -> hasOpenAttempt(p.id()))) {
-			throw conflict("Resolve the current attempt first");
+			throw conflict("Najpierw dokończ lub anuluj bieżącą próbę.");
 		}
 		int sequence = repository.attempts(participantId).size() + 1;
 		repository.addAttempt(request.attemptId(), participantId, sequence, request.deviceId());
@@ -195,7 +195,7 @@ public class TestingSessionService {
 				id, attemptId, LOG_JSON.writeValueAsString(raw));
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
-		if (attempt.abandoned()) throw conflict("Attempt has been abandoned");
+		if (attempt.abandoned()) throw conflict("Próba została anulowana.");
 		ContactMatMeasurement measurement;
 		try {
 			measurement = parser.parse(raw, session.protocol());
@@ -203,17 +203,17 @@ public class TestingSessionService {
 			throw bad(ex.getMessage());
 		}
 		if (attempt.rawJson() != null) {
-			if (!attempt.rawJson().equals(raw)) throw conflict("Attempt already has a different result");
+			if (!attempt.rawJson().equals(raw)) throw conflict("Próba ma już zapisany inny wynik.");
 			return response(session);
 		}
 		if (repository.deviceResult(attempt.deviceId(), measurement.deviceResultId()).isPresent()) {
-			throw conflict("Device result has already been recorded");
+			throw conflict("Ten wynik z maty został już zapisany.");
 		}
 		try {
 			repository.measurement(attemptId, measurement.deviceResultId(), raw, measurement.status());
 		} catch (DataIntegrityViolationException ex) {
 			if (ex.getMostSpecificCause().getMessage().contains("uq_testing_device_result")) {
-				throw conflict("Device result has already been recorded");
+				throw conflict("Ten wynik z maty został już zapisany.");
 			}
 			throw ex;
 		}
@@ -225,7 +225,7 @@ public class TestingSessionService {
 		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
-		if (attempt.abandoned() || attempt.rawJson() == null) throw conflict("No measurement received");
+		if (attempt.abandoned() || attempt.rawJson() == null) throw conflict("Nie otrzymano pomiaru.");
 		repository.acknowledge(attemptId);
 		return response(session);
 	}
@@ -235,15 +235,15 @@ public class TestingSessionService {
 		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
-		if (attempt.abandoned()) throw conflict("Attempt has been abandoned");
-		if (!Set.of("ACCEPT", "DISCARD").contains(decision)) throw bad("Invalid decision");
+		if (attempt.abandoned()) throw conflict("Próba została anulowana.");
+		if (!Set.of("ACCEPT", "DISCARD").contains(decision)) throw bad("Nieprawidłowa decyzja.");
 		if (attempt.decision() != null) {
-			if (!attempt.decision().equals(decision)) throw conflict("Attempt already decided");
+			if (!attempt.decision().equals(decision)) throw conflict("Próba została już oceniona.");
 			return response(session);
 		}
-		if (attempt.rawJson() == null) throw conflict("No measurement received");
+		if (attempt.rawJson() == null) throw conflict("Nie otrzymano pomiaru.");
 		if ("ACCEPT".equals(decision) && !parser.parse(attempt.rawJson(), session.protocol()).canAccept()) {
-			throw conflict("Measurement is not valid for acceptance");
+			throw conflict("Tego pomiaru nie można zaakceptować, bo jest nieprawidłowy.");
 		}
 		repository.decision(attemptId, decision);
 		return response(session);
@@ -254,7 +254,7 @@ public class TestingSessionService {
 		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
-		if (attempt.rawJson() != null) throw conflict("A received measurement cannot be abandoned");
+		if (attempt.rawJson() != null) throw conflict("Nie można anulować próby z zapisanym pomiarem.");
 		if (!attempt.abandoned()) repository.abandon(attemptId);
 		return response(session);
 	}
@@ -265,7 +265,7 @@ public class TestingSessionService {
 		if ("COMPLETED".equals(session.status())) return response(session);
 		requireStatus(session, "ACTIVE");
 		List<ParticipantRow> participants = repository.participants(id);
-		if (participants.stream().anyMatch(p -> hasOpenAttempt(p.id()))) throw conflict("Resolve the current attempt first");
+		if (participants.stream().anyMatch(p -> hasOpenAttempt(p.id()))) throw conflict("Najpierw dokończ lub anuluj bieżącą próbę.");
 		// The test was checked when the session started; deactivating it later must not block the session.
 		requireUnit(tests.getTestForResultUpdate(session.testId()), session.protocol());
 		for (ParticipantRow participant : participants) {
@@ -325,22 +325,22 @@ public class TestingSessionService {
 	private AthleteResponse eligibleAthlete(long id) {
 		access.requireAthleteWriteAccess(id);
 		AthleteResponse athlete = athletes.getAthlete(id);
-		if (!athlete.active()) throw conflict("Athlete is inactive");
+		if (!athlete.active()) throw conflict("Zawodnik jest nieaktywny.");
 		return athlete;
 	}
 	private String guestName(String name) {
-		if (name == null || name.isBlank() || name.length() > 201) throw bad("Guest name must contain 1 to 201 characters");
+		if (name == null || name.isBlank() || name.length() > 201) throw bad("Imię i nazwisko gościa musi mieć od 1 do 201 znaków.");
 		return name.strip();
 	}
 	private TestResponse requireCompatibleTest(long id, TestingProtocol protocol) {
 		TestResponse test = tests.getTest(id);
-		if (!test.active()) throw conflict("Test must be active");
+		if (!test.active()) throw conflict("Test jest nieaktywny.");
 		requireUnit(test, protocol);
 		return test;
 	}
 	private void requireUnit(TestResponse test, TestingProtocol protocol) {
 		String unit = switch (protocol) { case CMJ -> "m"; case DJ -> "m/s"; case POGO -> "s"; };
-		if (!unit.equals(test.unit())) throw conflict("Test must use unit " + unit);
+		if (!unit.equals(test.unit())) throw conflict("Test musi mieć jednostkę " + unit + ".");
 	}
 	private ResultOmittedReason omittedReason(long athleteId) {
 		if (!access.trainsAthlete(athleteId)) return ResultOmittedReason.NOT_TRAINED;
@@ -351,7 +351,7 @@ public class TestingSessionService {
 				&& (a.decision() == null || (a.rawJson() != null && a.acknowledgedAt() == null)));
 	}
 	private void requireStatus(SessionRow row, String expected) {
-		if (!expected.equals(row.status())) throw conflict("Session is not " + expected);
+		if (!expected.equals(row.status())) throw conflict("DRAFT".equals(expected) ? "Sesja została już rozpoczęta." : "Sesja nie jest aktywna.");
 	}
 	private Session response(SessionRow row) {
 		List<Participant> participants = new ArrayList<>();
@@ -369,5 +369,5 @@ public class TestingSessionService {
 	}
 	private static ResponseStatusException bad(String detail) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, detail); }
 	private static ResponseStatusException conflict(String detail) { return new ResponseStatusException(HttpStatus.CONFLICT, detail); }
-	private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Testing session resource not found"); }
+	private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Nie znaleziono danych sesji testowej."); }
 }

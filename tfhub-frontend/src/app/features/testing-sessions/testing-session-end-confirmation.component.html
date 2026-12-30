@@ -1,0 +1,18 @@
+<dialog appModalDialog class="confirmation-modal" aria-labelledby="end-session-title" (cancel)="onDialogCancel($event)">
+  <header class="modal-header">
+    <h2 id="end-session-title">Zakończ sesję</h2>
+  </header>
+  <div class="modal-content">
+    <p class="training-name">{{ testName }}</p>
+    <p class="confirmation-message">
+      Zaakceptowane pomiary zostaną zapisane jako wyniki. Zakończonej sesji nie można wznowić.
+    </p>
+    @if (waiting > 0) {
+      <p class="confirmation-message">Zawodnicy, którzy jeszcze nie skończyli: {{ waiting }}.</p>
+    }
+  </div>
+  <footer class="modal-footer">
+    <button type="button" class="button button--secondary" (click)="closed.emit(false)">Wróć</button>
+    <button type="button" class="button button--primary" (click)="closed.emit(true)">Zakończ sesję</button>
+  </footer>
+</dialog>

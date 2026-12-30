@@ -31,11 +31,11 @@ public final class TestingSessionDtos {
 				Integer attemptTarget, List<Long> athleteIds) {
 			this(protocol, testId, date, resultType, attemptTarget, athleteIds, List.of());
 		}
-		@AssertTrue(message = "At least one participant is required")
+		@AssertTrue(message = "Dodaj co najmniej jednego uczestnika.")
 		public boolean isParticipantPresent() { return !athleteIds.isEmpty() || !guestNames.isEmpty(); }
 	}
 	public record AddParticipantRequest(@Positive Long athleteId, @Size(max = 201) String guestName) {
-		@AssertTrue(message = "Specify either athleteId or guestName")
+		@AssertTrue(message = "Wybierz zawodnika albo podaj imię i nazwisko gościa.")
 		public boolean isParticipantValid() {
 			return (athleteId != null && guestName == null)
 					|| (athleteId == null && guestName != null && !guestName.isBlank());

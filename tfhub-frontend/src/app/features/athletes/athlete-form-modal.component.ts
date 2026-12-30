@@ -16,6 +16,7 @@ export class AthleteFormModalComponent implements AfterViewInit {
   @ViewChild('dialog') private dialog!: ElementRef<HTMLDialogElement>;
 
   readonly saving = signal(false);
+  partiallySaved: AthleteResponse | null = null;
 
   ngAfterViewInit(): void {
     const dialog = this.dialog.nativeElement;
@@ -36,7 +37,9 @@ export class AthleteFormModalComponent implements AfterViewInit {
       return;
     }
     this.closeDialog();
-    this.cancelled.emit();
+    // The page must show the data that was saved before the PZLA ID was rejected.
+    if (this.partiallySaved) this.saved.emit(this.partiallySaved);
+    else this.cancelled.emit();
   }
 
   onDialogCancel(event: Event): void {

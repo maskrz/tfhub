@@ -11,6 +11,7 @@ import {
   ImportCandidate, ImportDefinition, ImportExecution, ImportExecutionStatus, ImportMatchStatus,
   ImportSegment, TrainingImportDraft, TrainingImportDraftUpdate,
 } from './training-import.model';
+import { PageWithForm, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { TrainingImportsApiService } from './training-imports-api.service';
 
 type Metadata = Record<string, unknown>;
@@ -77,7 +78,7 @@ const timeValidator: ValidatorFn = (control) => {
   templateUrl: './training-import-review.page.html',
   styleUrl: './training-import-review.page.scss',
 })
-export class TrainingImportReviewPage implements OnInit {
+export class TrainingImportReviewPage implements OnInit, PageWithForm {
   @ViewChild('confirmDialog') private confirmDialog?: ElementRef<HTMLDialogElement>;
 
   readonly draft = signal<TrainingImportDraft | null>(null);
@@ -113,6 +114,14 @@ export class TrainingImportReviewPage implements OnInit {
   get definitions(): FormArray<DefinitionForm> { return this.form.controls.definitions; }
   get sections(): FormArray<SectionForm> { return this.form.controls.sections; }
   busy(): boolean { return this.saving() || this.accepting() || this.rejecting(); }
+
+  constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty && !this.rejected();
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

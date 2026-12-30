@@ -88,6 +88,10 @@ public class TrainingJsonTransferService {
         if (!user.isStaff()) {
             throw new AccessDeniedException("Only coaches and administrators can export trainings");
         }
+        // A file that the import would refuse is useless.
+        if (ids.size() > MAX_TRAININGS) {
+            throw invalid("Można wyeksportować najwyżej 100 treningów naraz.");
+        }
 
         Map<Long, Training> trainingsById = new HashMap<>();
         trainingRepository.findAllByIdIn(ids).forEach(training -> trainingsById.put(training.getId(), training));
@@ -164,7 +168,11 @@ public class TrainingJsonTransferService {
             }
         }
         try {
-            return objectMapper.writeValueAsBytes(document);
+            byte[] file = objectMapper.writeValueAsBytes(document);
+            if (file.length > MAX_FILE_BYTES) {
+                throw invalid("Eksport przekracza limit 1 MiB. Wybierz mniej treningów.");
+            }
+            return file;
         } catch (JacksonException exception) {
             throw new IllegalStateException("Unable to serialize training export", exception);
         }

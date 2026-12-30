@@ -36,6 +36,8 @@ export class AthleteFormComponent {
   @Input({ required: true }) mode!: AthleteFormMode;
   @Input() athlete: AthleteResponse | null = null;
   @Output() saved = new EventEmitter<AthleteResponse>();
+  /** Everything except the PZLA ID was saved; the form stays open with an error. */
+  @Output() partiallySaved = new EventEmitter<AthleteResponse>();
   @Output() savingChange = new EventEmitter<boolean>();
 
   readonly saving = signal(false);
@@ -218,6 +220,7 @@ export class AthleteFormComponent {
         if (pzlaId === (this.athlete?.pzlaId ?? '')) return of(savedAthlete);
         return this.api.updatePzlaId(savedAthlete.id, pzlaId || null).pipe(
           catchError((error: unknown) => {
+            this.partiallySaved.emit(savedAthlete);
             this.handlePzlaIdError(error);
             return EMPTY;
           }),

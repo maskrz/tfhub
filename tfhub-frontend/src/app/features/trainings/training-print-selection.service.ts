@@ -1,16 +1,20 @@
 import { Injectable } from '@angular/core';
 
+const STORAGE_KEY = 'tfhub.trainingPrintSelection';
+
+/** Kept for the browser tab, so that refreshing the print preview does not lose the selection. */
 @Injectable({ providedIn: 'root' })
 export class TrainingPrintSelectionService {
-  private ids: number[] = [];
-
   set(ids: number[]): void {
-    this.ids = [...ids];
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
   }
 
-  consume(): number[] {
-    const ids = this.ids;
-    this.ids = [];
-    return ids;
+  get(): number[] {
+    try {
+      const ids: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]');
+      return Array.isArray(ids) ? ids.filter((id) => Number.isSafeInteger(id)) : [];
+    } catch {
+      return [];
+    }
   }
 }

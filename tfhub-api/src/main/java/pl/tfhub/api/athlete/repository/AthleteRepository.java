@@ -50,10 +50,10 @@ public interface AthleteRepository extends JpaRepository<Athlete, Long>, JpaSpec
 			SELECT athlete
 			FROM Athlete athlete
 			WHERE athlete.trainingGroup.id = :trainingGroupId
-				AND (LOWER(athlete.firstName) LIKE CONCAT('%', :query, '%')
-					OR LOWER(athlete.lastName) LIKE CONCAT('%', :query, '%')
+				AND (LOWER(athlete.firstName) LIKE CONCAT('%', :query, '%') ESCAPE '\\'
+					OR LOWER(athlete.lastName) LIKE CONCAT('%', :query, '%') ESCAPE '\\'
 					OR LOWER(CONCAT(athlete.firstName, ' ', athlete.lastName))
-						LIKE CONCAT('%', :query, '%'))
+						LIKE CONCAT('%', :query, '%') ESCAPE '\\')
 			ORDER BY LOWER(athlete.lastName), LOWER(athlete.firstName), athlete.id
 			""")
 	List<Athlete> findCandidatesInTrainingGroup(

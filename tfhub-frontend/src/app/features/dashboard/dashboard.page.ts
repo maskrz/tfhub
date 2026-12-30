@@ -77,13 +77,9 @@ export class DashboardPage implements OnInit {
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
-      ).subscribe((groups) => {
-        this.groups.set(groups);
-        this.refreshOverview();
-      });
-    } else {
-      this.refreshOverview();
+      ).subscribe((groups) => this.groups.set(groups));
     }
+    this.refreshOverview();
   }
 
   refreshOverview(): void {

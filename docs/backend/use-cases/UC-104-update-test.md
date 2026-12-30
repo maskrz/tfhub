@@ -78,6 +78,7 @@ Allowed values:
 8. If at least one result exists for the test, changing `unit` or `category` must result in HTTP 409.
 9. Updating other fields while keeping `unit` and `category` unchanged is allowed even when results exist.
 10. Updating a test with unchanged values is allowed.
+11. When `unit` or `category` changes, they must match as described in UC-101; otherwise the response is HTTP 400. Older tests with a mismatched pair can still be renamed.
 
 ## 6. Response
 

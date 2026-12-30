@@ -122,12 +122,12 @@ class CompetitionSyncServiceTests {
 		configureSuccessfulSync();
 		when(pageSource.fetchCurrentSeason("163067")).thenReturn(html());
 		when(pageSource.fetchSeason(any(), any())).thenThrow(new PzlaSynchronizationException(
-				"PZLA_CONNECTION_FAILED", "Could not retrieve results from PZLA"));
+				"PZLA_CONNECTION_FAILED", "Nie udało się pobrać wyników z PZLA."));
 
 		service.startSync(8L, CompetitionSyncMode.FULL_HISTORY);
 
 		verify(stateService, never()).complete(anyLong(), any(), any());
-		verify(stateService).fail(72L, "PZLA_CONNECTION_FAILED", "Could not retrieve results from PZLA");
+		verify(stateService).fail(72L, "PZLA_CONNECTION_FAILED", "Nie udało się pobrać wyników z PZLA.");
 	}
 
 	@Test

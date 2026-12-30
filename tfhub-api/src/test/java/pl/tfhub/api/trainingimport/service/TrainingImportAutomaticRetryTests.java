@@ -74,7 +74,7 @@ class TrainingImportAutomaticRetryTests {
 						9L, 1L, 7L, TrainingType.TEMPO, new byte[] {1}));
 		when(geminiClient.recognize(any())).thenThrow(
 				new TrainingImportProcessingException(
-						"GEMINI_UNAVAILABLE", "Gemini is temporarily unavailable", true));
+						"GEMINI_UNAVAILABLE", "Usługa rozpoznawania jest chwilowo niedostępna.", true));
 		TrainingImportProcessingService processingService = new TrainingImportProcessingService(
 				stateService,
 				geminiClient,
@@ -85,7 +85,7 @@ class TrainingImportAutomaticRetryTests {
 		processingService.processClaimedAttempt(9L);
 
 		verify(stateService).fail(
-				9L, null, "GEMINI_UNAVAILABLE", "Gemini is temporarily unavailable", true);
+				9L, null, "GEMINI_UNAVAILABLE", "Usługa rozpoznawania jest chwilowo niedostępna.", true);
 	}
 
 	@Test
@@ -118,7 +118,7 @@ class TrainingImportAutomaticRetryTests {
 		TrainingImportProcessingStateService stateService = stateService(attempt, trainingImport);
 		OffsetDateTime beforeFailure = OffsetDateTime.now(ZoneOffset.UTC);
 
-		stateService.fail(9L, null, "GEMINI_UNAVAILABLE", "Gemini is temporarily unavailable", true);
+		stateService.fail(9L, null, "GEMINI_UNAVAILABLE", "Usługa rozpoznawania jest chwilowo niedostępna.", true);
 
 		assertEquals(TrainingImportStatus.FAILED, trainingImport.getStatus());
 		if (expectedDelayMillis == null) {

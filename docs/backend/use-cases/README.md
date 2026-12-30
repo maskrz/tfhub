@@ -133,18 +133,22 @@ Detailed specifications:
 
 ## 8. Testing Sessions
 
-The contact-mat testing-session workflow is **planned** and is not yet
-implemented. Agreed product decisions and unresolved technical questions are
-recorded in [Testing Sessions with Contact Mat](../testing-sessions-design.md).
-Detailed use cases and API contracts remain to be specified.
+The contact-mat testing-session workflow is **implemented**; verification with
+the real mat remains incomplete. Product decisions, the workflow and the API are
+described in [Testing Sessions with Contact Mat](../testing-sessions-design.md).
+There is no separate use-case file.
 
----
+## 9. Trainings
 
-## Future Modules
+| ID | Use Case | Status |
+|---|---|---|
+| UC-501 to UC-505 | List, create, edit, view and delete trainings | Implemented |
+| UC-506 to UC-509 | Import a training from a photo | Implemented |
+| UC-510 to UC-512 | Complete trainings, athlete history, bulk actions and print | Implemented |
+| UC-513, UC-514 | Export and import trainings as JSON | Implemented |
 
-The following functionality is intentionally outside the scope of the initial implementation:
+## 10. Competition Results
 
-- Groups and team management.
-- Competition management.
-
-These areas may be introduced when the core athlete, test and result workflows are complete.
+Official results are synchronized from PZLA and can also be entered manually.
+There is no separate use-case file; the data is described in the
+[data model](../data-model.md) and access rules in [security](../../security.md).

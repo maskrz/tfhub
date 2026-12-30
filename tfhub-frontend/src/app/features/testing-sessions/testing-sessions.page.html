@@ -266,6 +266,10 @@
 @if (attemptToClose(); as item) {
   <app-testing-attempt-confirmation [action]="item.action" [athleteName]="item.athleteName" (closed)="attemptDialogClosed($event)" />
 }
+@if (endConfirmationOpen() && session(); as item) {
+  <app-testing-session-end-confirmation [testName]="sessionTestName(item)" [waiting]="waitingCount(item)"
+    (closed)="endDialogClosed($event)" />
+}
 @if (sessionToDelete(); as item) {
   <app-testing-session-delete-confirmation
     [session]="item" [testName]="sessionTestName(item)" [date]="formatDate(item.date)"

@@ -263,7 +263,7 @@ public class ResultService {
 	}
 
 	private TestResponse requireActiveTest(long testId) {
-		TestResponse test = testService.getTest(testId);
+		TestResponse test = testService.getTestForResultUpdate(testId);
 		if (!test.active()) {
 			throw new InactiveTestException(testId);
 		}

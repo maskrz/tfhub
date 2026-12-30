@@ -169,7 +169,7 @@ public class TrainingImportRecognitionMapper {
 							Map.copyOf(executionMetadata)));
 				}
 				if (!executionSequences.equals(segmentSequences)) {
-					throw invalid("Every athlete row must have exactly one execution for each segment");
+					throw invalid("Rozpoznane wyniki nie pasują do odcinków treningu.");
 				}
 				athleteRows.add(new TrainingImportRecognizedDraft.AthleteRow(
 						row.recognizedName(),
@@ -208,7 +208,7 @@ public class TrainingImportRecognitionMapper {
 
 	private TrainingImportRecognizedDraft mapFreeText(TrainingImportRecognitionData recognized) {
 		if (recognized == null) {
-			throw invalid("The model response is missing required training information");
+			throw invalid("W rozpoznanych danych brakuje informacji o treningu.");
 		}
 		LocalDate trainingDate = parseDate(recognized.trainingDate());
 		if (trainingDate != null) {
@@ -227,7 +227,7 @@ public class TrainingImportRecognitionMapper {
 			TrainingImportRecognitionData.Section section = recognizedSections.get(index);
 			if (section == null || section.sequenceNumber() == null
 					|| section.sequenceNumber() <= 0 || !sequences.add(section.sequenceNumber())) {
-				throw invalid("Recognized training section ordering is invalid");
+				throw invalid("Kolejność rozpoznanych sekcji jest nieprawidłowa.");
 			}
 			String title = nameOrDefault(section.title(), "Trening");
 			String content = section.content() == null || section.content().value() == null
@@ -290,7 +290,7 @@ public class TrainingImportRecognitionMapper {
 
 	private TrainingImportRecognitionData parse(String candidateText) {
 		if (candidateText == null || candidateText.isBlank()) {
-			throw invalid("The model response did not contain structured training data");
+			throw invalid("Na zdjęciu nie rozpoznano danych treningu.");
 		}
 		try {
 			JsonNode root = objectMapper.readTree(candidateText);
@@ -303,7 +303,7 @@ public class TrainingImportRecognitionMapper {
 			normalizeSegmentFields(root);
 			return objectMapper.treeToValue(root, TrainingImportRecognitionData.class);
 		} catch (JacksonException | IllegalArgumentException exception) {
-			throw invalid("The model response did not match the expected training data structure");
+			throw invalid("Rozpoznane dane mają nieprawidłową strukturę.");
 		}
 	}
 
@@ -320,7 +320,7 @@ public class TrainingImportRecognitionMapper {
 		fieldObject.put("value", value.substring(0, end));
 		fieldObject.put("originalText", value);
 		fieldObject.put("uncertain", true);
-		fieldObject.put("uncertaintyReason", "The recognized text was too long and has been shortened");
+		fieldObject.put("uncertaintyReason", "Rozpoznany tekst był zbyt długi i został skrócony");
 	}
 
 	private TrainingImportRecognitionData normalizeDate(TrainingImportRecognitionData recognized) {
@@ -400,7 +400,7 @@ public class TrainingImportRecognitionMapper {
 
 	private void validateHeader(TrainingImportRecognitionData recognized) {
 		if (recognized == null || recognized.definitions() == null || recognized.definitions().isEmpty()) {
-			throw invalid("The model response is missing required training information");
+			throw invalid("W rozpoznanych danych brakuje informacji o treningu.");
 		}
 		validateName(recognized.name(), "training name");
 		if (parseDate(recognized.trainingDate()) != null) {
@@ -415,7 +415,7 @@ public class TrainingImportRecognitionMapper {
 				|| !sequences.add(definition.sequenceNumber())
 				|| definition.segments() == null || definition.segments().isEmpty()
 				|| definition.athleteRows() == null) {
-			throw invalid("A recognized training definition is invalid");
+			throw invalid("Rozpoznany opis treningu jest nieprawidłowy.");
 		}
 		validateName(definition.name(), "definition name");
 	}
@@ -434,14 +434,14 @@ public class TrainingImportRecognitionMapper {
 	private void validateSegment(TrainingImportRecognitionData.Segment segment, Set<Integer> sequences) {
 		if (segment == null || segment.sequenceNumber() == null || segment.sequenceNumber() <= 0
 				|| !sequences.add(segment.sequenceNumber())) {
-			throw invalid("Training segment ordering is invalid");
+			throw invalid("Kolejność rozpoznanych odcinków jest nieprawidłowa.");
 		}
 	}
 
 	private void validateAthleteRow(TrainingImportRecognitionData.AthleteRow row) {
 		if (row == null || row.recognizedName() == null || row.uncertain() == null
 				|| row.executions() == null) {
-			throw invalid("A recognized athlete row is invalid");
+			throw invalid("Rozpoznany wiersz zawodnika jest nieprawidłowy.");
 		}
 	}
 
@@ -453,7 +453,7 @@ public class TrainingImportRecognitionMapper {
 				|| !segmentSequences.contains(execution.segmentSequenceNumber())
 				|| !executionSequences.add(execution.segmentSequenceNumber())
 				|| execution.uncertain() == null) {
-			throw invalid("Recognized execution data contains an invalid segment reference");
+			throw invalid("Rozpoznany wynik wskazuje nieistniejący odcinek.");
 		}
 	}
 
@@ -461,26 +461,26 @@ public class TrainingImportRecognitionMapper {
 		try {
 			return TrainingExecutionStatus.valueOf(value);
 		} catch (IllegalArgumentException | NullPointerException exception) {
-			throw invalid("A recognized execution status is invalid");
+			throw invalid("Rozpoznany status wyniku jest nieprawidłowy.");
 		}
 	}
 
 	private BigDecimal normalizeResult(String value, TrainingExecutionStatus status) {
 		if (status != TrainingExecutionStatus.RECORDED) {
 			if (value != null) {
-				throw invalid("Only RECORDED executions may contain a measured result");
+				throw invalid("Rozpoznany wynik ma czas, choć nie jest oznaczony jako zapisany.");
 			}
 			return null;
 		}
 		if (value == null || value.isBlank()) {
-			throw invalid("A RECORDED execution must contain a measured result");
+			throw invalid("W rozpoznanym wyniku brakuje czasu.");
 		}
 		String normalizedText = value.strip()
 				.replaceFirst("(?i)\\s*K\\s*$", "")
 				.strip();
 		BigDecimal result = parseRunningTime(normalizedText);
 		if (result.signum() < 0 || result.precision() - result.scale() > 9 || result.scale() > 3) {
-			throw invalid("The recognized running time is outside the supported numeric range");
+			throw invalid("Rozpoznany czas jest poza obsługiwanym zakresem.");
 		}
 		if (result.scale() < 2) {
 			result = result.setScale(2, RoundingMode.UNNECESSARY);
@@ -497,7 +497,7 @@ public class TrainingImportRecognitionMapper {
 				long minutes = Long.parseLong(threeGroups.group(1));
 				int seconds = Integer.parseInt(threeGroups.group(2));
 				if (seconds >= 60) {
-					throw invalid("The recognized running time is outside the valid range");
+					throw invalid("Rozpoznany czas jest nieprawidłowy.");
 				}
 				BigDecimal fraction = new BigDecimal("0." + threeGroups.group(3));
 				return BigDecimal.valueOf(minutes).multiply(BigDecimal.valueOf(60))
@@ -510,7 +510,7 @@ public class TrainingImportRecognitionMapper {
 				long minutes = Long.parseLong(minutesSecondsAndFraction.group(1));
 				int seconds = Integer.parseInt(minutesSecondsAndFraction.group(2));
 				if (seconds >= 60) {
-					throw invalid("The recognized running time is outside the valid range");
+					throw invalid("Rozpoznany czas jest nieprawidłowy.");
 				}
 				return BigDecimal.valueOf(minutes).multiply(BigDecimal.valueOf(60))
 						.add(new BigDecimal(minutesSecondsAndFraction.group(2)
@@ -522,7 +522,7 @@ public class TrainingImportRecognitionMapper {
 			if (minutesAndSeconds.matches()) {
 				int seconds = Integer.parseInt(minutesAndSeconds.group(2));
 				if (seconds >= 60) {
-					throw invalid("The recognized running time is outside the valid range");
+					throw invalid("Rozpoznany czas jest nieprawidłowy.");
 				}
 				return BigDecimal.valueOf(Long.parseLong(minutesAndSeconds.group(1)))
 						.multiply(BigDecimal.valueOf(60))
@@ -533,7 +533,7 @@ public class TrainingImportRecognitionMapper {
 			}
 			return new BigDecimal(value);
 		} catch (NumberFormatException exception) {
-			throw invalid("The recognized running time is invalid");
+			throw invalid("Rozpoznany czas jest nieprawidłowy.");
 		}
 	}
 

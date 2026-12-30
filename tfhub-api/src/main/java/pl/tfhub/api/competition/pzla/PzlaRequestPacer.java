@@ -24,7 +24,7 @@ public class PzlaRequestPacer {
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
 			throw new PzlaSynchronizationException(
-					"PZLA_SYNC_INTERRUPTED", "PZLA synchronization was interrupted", exception);
+					"PZLA_SYNC_INTERRUPTED", "Synchronizacja z PZLA została przerwana.", exception);
 		}
 	}
 

@@ -11,7 +11,7 @@ The process must not create or modify persisted training sessions or athlete exe
 ## 2. Actors
 
 - **System** – processes pending training imports asynchronously.
-- **ADMIN** – can retry processing for imports they are authorized to access.
+- **ADMIN** – can view the state of every import but cannot retry it.
 - **COACH** – can retry imports for assigned groups or individual athletes currently in assigned groups.
 
 ## 3. Preconditions
@@ -172,8 +172,8 @@ Additional recognition rules:
 ## 5. Authorization Rules
 
 - The system may process pending imports asynchronously without requiring an active user request.
-- Only ADMIN and COACH users may explicitly retry failed processing.
-- ADMIN can access imports for any group or athlete.
+- Only COACH users may explicitly retry failed processing.
+- ADMIN has read-only access to imports of every group and athlete.
 - COACH can access and retry imports only while currently assigned to the selected group or the selected athlete's current group.
 - A coach who no longer has that assignment cannot retry processing.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.

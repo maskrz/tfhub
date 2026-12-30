@@ -52,7 +52,7 @@ public class PzlaPageParser {
 		if (normalizedHtml.contains("dostęp zablokowany")
 				|| normalizedHtml.contains("captcha")
 				|| normalizedHtml.contains("access denied")) {
-			throw new PzlaSynchronizationException("PZLA_ACCESS_BLOCKED", "PZLA access was blocked");
+			throw new PzlaSynchronizationException("PZLA_ACCESS_BLOCKED", "PZLA zablokowało dostęp. Spróbuj ponownie później.");
 		}
 		Matcher athleteMatcher = ATHLETE_ID.matcher(html);
 		if (!athleteMatcher.find() || !expectedPzlaId.equals(athleteMatcher.group(1))) {
@@ -422,14 +422,14 @@ public class PzlaPageParser {
 				}
 			}, true);
 		} catch (IOException exception) {
-			throw new PzlaSynchronizationException("PZLA_PAGE_INVALID", "PZLA page could not be parsed", exception);
+			throw new PzlaSynchronizationException("PZLA_PAGE_INVALID", "Nie udało się odczytać strony PZLA.", exception);
 		}
 		return document;
 	}
 
 	private PzlaSynchronizationException invalidPage() {
 		return new PzlaSynchronizationException(
-				"PZLA_PAGE_INVALID", "PZLA page does not match the expected results format");
+				"PZLA_PAGE_INVALID", "Strona PZLA ma nieoczekiwany format albo dotyczy innego zawodnika.");
 	}
 
 	private static final class HtmlDocument {

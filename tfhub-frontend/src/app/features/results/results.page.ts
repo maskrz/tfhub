@@ -220,9 +220,9 @@ export class ResultsPage implements OnInit {
     const [row] = this.joinResults([result], this.athletes());
     const editing = this.selectedResult() !== null;
     this.allResults.update((current) =>
-      editing
+      (editing
         ? current.map((existing) => existing.id === row.id ? row : existing)
-        : [...current, row],
+        : [...current, row]).filter((existing) => existing.id !== row.id || this.inSelectedGroups(existing)),
     );
     this.isCreateFormOpen.set(false);
     this.selectedResult.set(null);
@@ -239,10 +239,17 @@ export class ResultsPage implements OnInit {
   }
 
   onResultsCreated(response: CreateMultipleResultsResponse): void {
-    const rows = this.joinResults(response.results, this.athletes());
+    const rows = this.joinResults(response.results, this.athletes()).filter((row) => this.inSelectedGroups(row));
     this.allResults.update((current) => [...current, ...rows]);
     this.isMultipleCreateFormOpen.set(false);
     this.successMessage.set(this.multipleResultsSuccessMessage(response.createdCount));
+  }
+
+  private inSelectedGroups(result: ResultResponse): boolean {
+    const groupIds = this.selectedGroupIds();
+    if (groupIds.length === 0) return true;
+    const groupId = this.athletes().find((athlete) => athlete.id === result.athleteId)?.trainingGroupId;
+    return groupId != null && groupIds.includes(groupId);
   }
 
   private multipleResultsSuccessMessage(count: number): string {

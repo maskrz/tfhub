@@ -33,6 +33,7 @@ import pl.tfhub.api.athlete.exception.PzlaIdConflictException;
 import pl.tfhub.api.athlete.repository.AthleteAliasRepository;
 import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.common.search.LikePatterns;
 import pl.tfhub.api.competition.service.ImportedCompetitionResultService;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
 import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
@@ -178,12 +179,12 @@ public class AthleteService {
 			if (request.firstName() != null) {
 				predicates.add(criteriaBuilder.like(
 						criteriaBuilder.lower(root.get("firstName")),
-						"%" + request.firstName().toLowerCase(Locale.ROOT) + "%"));
+						LikePatterns.contains(request.firstName()), LikePatterns.ESCAPE));
 			}
 			if (request.lastName() != null) {
 				predicates.add(criteriaBuilder.like(
 						criteriaBuilder.lower(root.get("lastName")),
-						"%" + request.lastName().toLowerCase(Locale.ROOT) + "%"));
+						LikePatterns.contains(request.lastName()), LikePatterns.ESCAPE));
 			}
 			if (request.active() != null) {
 				predicates.add(criteriaBuilder.equal(root.get("active"), request.active()));

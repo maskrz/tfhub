@@ -9,6 +9,7 @@ import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import {
   CreateFreeTextTrainingRequest,
   CreateTrainingDefinitionRequest,
@@ -103,7 +104,7 @@ function createTrainingSectionForm(): TrainingSectionForm {
   styleUrl: './training-create.page.scss',
   templateUrl: './training-create.page.html',
 })
-export class TrainingCreatePage implements OnInit {
+export class TrainingCreatePage implements OnInit, PageWithForm {
   readonly trainingType = signal<TrainingType>('TEMPO');
   readonly assignmentType = signal<TrainingAssignmentType>('GROUP');
   readonly groups = signal<TrainingGroup[]>([]);
@@ -132,11 +133,13 @@ export class TrainingCreatePage implements OnInit {
     trainingGroupId: new FormControl<number | null>(null, Validators.required),
     athleteIds: new FormControl<number[]>({ value: [], disabled: true }, {
       nonNullable: true,
-      validators: [Validators.minLength(1)],
+      validators: [Validators.required],
     }),
     definitions: new FormArray<DefinitionForm>([createDefinitionForm()]),
   });
   readonly sections = new FormArray<TrainingSectionForm>([createTrainingSectionForm()]);
+
+  private readonly unsaved = trackUnsavedChanges(() => [this.form.getRawValue(), this.sections.getRawValue()]);
 
   readonly auth = inject(AuthService);
   private readonly athletesApi = inject(AthletesApiService);
@@ -150,6 +153,7 @@ export class TrainingCreatePage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.unsaved.markSaved();
     this.form.controls.definitions.setValidators(Validators.minLength(1));
     this.loadGroups();
   }
@@ -274,6 +278,10 @@ export class TrainingCreatePage implements OnInit {
     return this.form.controls.trainingGroupId.value;
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.unsaved.changed();
+  }
+
   submit(): void {
     if (this.submitting()) return;
     this.attemptedSubmit.set(true);
@@ -300,6 +308,7 @@ export class TrainingCreatePage implements OnInit {
       finalize(() => this.submitting.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((response: CreateTrainingResponse) => {
+      this.unsaved.markSaved();
       void this.router.navigate(['/trainings', response.id]);
     });
   }

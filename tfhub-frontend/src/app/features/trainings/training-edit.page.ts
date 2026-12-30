@@ -2,7 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
-import { KeyValuePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import {
@@ -12,6 +11,7 @@ import {
   UpdateTrainingResponse,
 } from './training.model';
 import { formatRestDuration, parseRestDuration } from './training-rest-time';
+import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { TrainingsApiService } from './trainings-api.service';
 
 type SegmentForm = FormGroup<{
@@ -79,19 +79,18 @@ function createDefinitionForm(
 }
 
 @Component({
-  imports: [KeyValuePipe, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   selector: 'app-training-edit-page',
   styleUrl: './training-create.page.scss',
   templateUrl: './training-edit.page.html',
 })
-export class TrainingEditPage implements OnInit {
+export class TrainingEditPage implements OnInit, PageWithForm {
   readonly training = signal<TrainingDetails | null>(null);
   readonly loading = signal(true);
   readonly submitting = signal(false);
   readonly attemptedSubmit = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
-  readonly serverFieldErrors = signal<Record<string, string>>({});
   readonly form = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
@@ -106,6 +105,7 @@ export class TrainingEditPage implements OnInit {
     }),
   });
 
+  private readonly unsaved = trackUnsavedChanges(() => this.form.getRawValue());
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly trainingsApi = inject(TrainingsApiService);
@@ -163,11 +163,14 @@ export class TrainingEditPage implements OnInit {
     return null;
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.unsaved.changed();
+  }
+
   submit(): void {
     if (this.submitting() || !this.training()) return;
     this.attemptedSubmit.set(true);
     this.errorMessage.set(null);
-    this.serverFieldErrors.set({});
     this.form.markAllAsTouched();
     this.form.updateValueAndValidity();
     if (this.form.invalid) return;
@@ -182,6 +185,7 @@ export class TrainingEditPage implements OnInit {
       finalize(() => this.submitting.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
+      this.unsaved.markSaved();
       void this.router.navigate(['/trainings']);
     });
   }
@@ -234,6 +238,7 @@ export class TrainingEditPage implements OnInit {
       this.definitions.push(createDefinitionForm(definition.id, definition.name, segments));
     }
     this.definitions.updateValueAndValidity();
+    this.unsaved.markSaved();
   }
 
   private moveControl<T extends AbstractControl>(array: FormArray<T>, index: number, offset: number): void {
@@ -271,7 +276,7 @@ export class TrainingEditPage implements OnInit {
       this.errorMessage.set('Wystąpił nieoczekiwany błąd. Wprowadzone zmiany nie zostały utracone.');
       return;
     }
-    const body = error.error as { detail?: string; title?: string; errors?: Record<string, unknown> } | null;
+    const body = error.error as { detail?: string } | null;
     if (error.status === 401) {
       this.errorMessage.set('Sesja wygasła lub użytkownik nie jest zalogowany.');
     } else if (error.status === 403) {
@@ -282,11 +287,6 @@ export class TrainingEditPage implements OnInit {
       const detail = body?.detail;
       this.errorMessage.set(this.translateBackendDetail(detail) ??
         'Nie udało się zapisać zmian. Sprawdź formularz i spróbuj ponownie.');
-      if (body?.errors) {
-        this.serverFieldErrors.set(Object.fromEntries(
-          Object.entries(body.errors).map(([field, message]) => [field, String(message)]),
-        ));
-      }
     } else {
       this.errorMessage.set('Nie udało się zapisać zmian. Wprowadzone dane nie zostały utracone.');
     }

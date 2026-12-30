@@ -287,7 +287,7 @@ class TrainingImportControllerTests {
 						java.time.OffsetDateTime.parse("2026-11-12T10:01:00Z"),
 						java.time.OffsetDateTime.parse("2026-11-12T10:02:00Z"),
 						"OUTPUT_VALIDATION_FAILED",
-						"The model response did not match the expected training data structure"));
+						"Rozpoznane dane mają nieprawidłową strukturę."));
 		when(processingService.getStatus(42L)).thenReturn(statusResponse);
 		when(processingService.retry(42L)).thenReturn(new TrainingImportStatusResponse(
 				42,
@@ -317,7 +317,7 @@ class TrainingImportControllerTests {
 						    "attemptNumber":2,
 						    "status":"FAILED",
 						    "failureCode":"OUTPUT_VALIDATION_FAILED",
-						    "failureMessage":"The model response did not match the expected training data structure"
+						    "failureMessage":"Rozpoznane dane mają nieprawidłową strukturę."
 						  }
 						}
 						""", false));

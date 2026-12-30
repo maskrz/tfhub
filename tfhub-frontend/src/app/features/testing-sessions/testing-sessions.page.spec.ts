@@ -751,4 +751,20 @@ describe('testing session recovery', () => {
     page.currentId = 4;
     expect(page.canStart).toBe(false);
   });
+
+  it('ends a session only after confirmation', async () => {
+    const attempt = session.participants[0].attempts[0];
+    attempt.acknowledged = true;
+    const end = vi.fn(() => of({ ...session, status: 'COMPLETED' as const }));
+    Object.assign(api, { end });
+    const view = await openWorkspace();
+
+    view.click('Zakończ sesję');
+    expect(view.fixture.nativeElement.querySelector('dialog').textContent).toContain('nie skończyli: 1');
+    view.click('Wróć', 'dialog');
+    expect(end).not.toHaveBeenCalled();
+    view.click('Zakończ sesję');
+    view.click('Zakończ sesję', 'dialog');
+    expect(end).toHaveBeenCalledWith(8);
+  });
 });

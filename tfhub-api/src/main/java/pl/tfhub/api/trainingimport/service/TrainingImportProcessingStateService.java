@@ -179,7 +179,7 @@ public class TrainingImportProcessingStateService {
 		}
 		TrainingImportSourceImage sourceImage = sourceImageRepository.findById(trainingImport.getId())
 				.orElseThrow(() -> new TrainingImportProcessingException(
-						"SOURCE_IMAGE_UNAVAILABLE", "The training import source image is unavailable"));
+						"SOURCE_IMAGE_UNAVAILABLE", "Plik ze zdjęciem jest niedostępny."));
 		try {
 			return new ProcessingInput(
 					attemptId,
@@ -189,7 +189,7 @@ public class TrainingImportProcessingStateService {
 					imageStorage.load(sourceImage.getStorageKey()));
 		} catch (RuntimeException exception) {
 			throw new TrainingImportProcessingException(
-					"SOURCE_IMAGE_UNAVAILABLE", "The training import source image is unavailable");
+					"SOURCE_IMAGE_UNAVAILABLE", "Plik ze zdjęciem jest niedostępny.");
 		}
 	}
 
@@ -209,7 +209,7 @@ public class TrainingImportProcessingStateService {
 		}
 		if (recognizedDraft.trainingType() != trainingImport.getTrainingType()) {
 			throw new TrainingImportProcessingException(
-					"TRAINING_TYPE_MISMATCH", "Recognized training type does not match the import");
+					"TRAINING_TYPE_MISMATCH", "Rozpoznany rodzaj treningu różni się od wybranego.");
 		}
 
 		TrainingImportDraft draft = draftRepository.findByTrainingImport_Id(trainingImport.getId())
@@ -226,7 +226,7 @@ public class TrainingImportProcessingStateService {
 			if (athleteRowRepository.findByDraft_IdOrderByIdAsc(draft.getId()).stream()
 					.anyMatch(row -> TrainingImportRecognitionMetadata.isReviewed(row.getRecognitionMetadata()))) {
 				throw new TrainingImportProcessingException(
-						"DRAFT_ALREADY_REVIEWED", "An import draft with reviewed athlete assignments cannot be replaced");
+						"DRAFT_ALREADY_REVIEWED", "Nie można zastąpić szkicu, w którym przypisano już zawodników.");
 			}
 			deleteDraftChildren(draft);
 			draft.replaceGeneratedContent(
@@ -271,7 +271,7 @@ public class TrainingImportProcessingStateService {
 		failAttemptsStartedBefore(
 				now().minus(Duration.ofMillis(properties.getProcessingStaleTimeoutMs())),
 				"PROCESSING_TIMEOUT",
-				"Training import processing did not finish in time");
+				"Przetwarzanie zdjęcia nie zakończyło się na czas.");
 	}
 
 	/** Attempts from before this start of the application lost their worker and can never finish. */
@@ -280,7 +280,7 @@ public class TrainingImportProcessingStateService {
 		failAttemptsStartedBefore(
 				applicationStart,
 				"PROCESSING_INTERRUPTED",
-				"Training import processing was interrupted by an application restart");
+				"Przetwarzanie zdjęcia zostało przerwane przez ponowne uruchomienie aplikacji.");
 	}
 
 	private void failAttemptsStartedBefore(OffsetDateTime cutoff, String failureCode, String safeMessage) {

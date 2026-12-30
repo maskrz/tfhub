@@ -4,7 +4,7 @@
 
 TFHub (Track & Field Hub) is an athletics coaching application.
 
-The application is initially designed for a single coach and is used to manage athletes, athletic tests and test results.
+The application is used by several coaches and administrators, and by athletes who read their own data. It manages athletes, athletic tests and results, trainings, contact-mat testing sessions and official competition results.
 
 Before implementing any feature, read and follow:
 

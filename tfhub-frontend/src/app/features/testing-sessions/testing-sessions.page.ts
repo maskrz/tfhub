@@ -14,6 +14,7 @@ import { ContactMatService } from './contact-mat.service';
 import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
 import { TestingSessionDeleteConfirmationComponent } from './testing-session-delete-confirmation.component';
+import { TestingSessionEndConfirmationComponent } from './testing-session-end-confirmation.component';
 import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-attempt-confirmation.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
@@ -21,6 +22,7 @@ import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown
 @Component({
   selector: 'app-testing-sessions-page',
   imports: [FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
+    TestingSessionEndConfirmationComponent,
     SearchableSelectDropdownComponent, MultiSelectDropdownComponent],
   templateUrl: './testing-sessions.page.html',
   styleUrl: './testing-sessions.page.scss',
@@ -44,6 +46,7 @@ export class TestingSessionsPage implements OnInit {
   readonly retryRequired = signal(false);
   readonly sessionToDelete = signal<TestingSession | null>(null);
   readonly attemptToClose = signal<{ attempt: TestingAttempt; action: AttemptAction; athleteName: string } | null>(null);
+  readonly endConfirmationOpen = signal(false);
   readonly deletionMessage = signal<string | null>(null);
   readonly loaded = signal(false);
   readonly query = signal('');
@@ -406,7 +409,15 @@ export class TestingSessionsPage implements OnInit {
     ].flatMap(item => typeof fields[item.key] === 'number' ?
       [{ label: item.label, unit: item.unit, value: fields[item.key] as number }] : []);
   }
-  end(): void { const s = this.session(); if (s) this.update(this.api.end(s.id)); }
+  end(): void { if (this.session() && !this.busy()) this.endConfirmationOpen.set(true); }
+  waitingCount(session: TestingSession): number {
+    return session.participants.filter(participant => participant.status === 'PENDING').length;
+  }
+  endDialogClosed(confirmed: boolean): void {
+    this.endConfirmationOpen.set(false);
+    const s = this.session();
+    if (confirmed && s) this.update(this.api.end(s.id));
+  }
   private update(request: ReturnType<TestingSessionsApiService['get']>): void {
     this.run(async () => this.session.set(await firstValueFrom(request)));
   }

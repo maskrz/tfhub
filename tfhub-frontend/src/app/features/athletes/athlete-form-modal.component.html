@@ -17,6 +17,7 @@
       [mode]="mode"
       [athlete]="athlete"
       (saved)="onSaved($event)"
+      (partiallySaved)="partiallySaved = $event"
       (savingChange)="saving.set($event)"
     />
   </div>

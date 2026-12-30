@@ -14,6 +14,7 @@ import {
   TrainingParticipationDetails,
 } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
+import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { formatResult, normalizeTimeInput, parseTimeSeconds } from './training-time';
 
 type ExecutionForm = FormGroup<{
@@ -78,7 +79,7 @@ function createExecution(execution: {
   styleUrl: './training-complete.page.scss',
   templateUrl: './training-complete.page.html',
 })
-export class TrainingCompletePage implements OnInit, OnDestroy {
+export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
   readonly training = signal<TrainingDetails | null>(null);
   readonly athletes = signal<AthleteResponse[]>([]);
   readonly loading = signal(true);
@@ -93,6 +94,7 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
     definitions: new FormArray<DefinitionForm>([]),
   });
 
+  private readonly unsaved = trackUnsavedChanges(() => this.form.getRawValue());
   private readonly route = inject(ActivatedRoute);
   private readonly trainingsApi = inject(TrainingsApiService);
   private readonly athletesApi = inject(AthletesApiService);
@@ -233,6 +235,10 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
     return `${distance} / ${rest}`;
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.unsaved.changed();
+  }
+
   submit(): void {
     if (this.submitting() || !this.training()?.trainingDate) return;
     this.attemptedSubmit.set(true);
@@ -251,6 +257,7 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
       this.showSuccessMessage('Uzupełnienie treningu zostało zapisane.');
+      this.unsaved.markSaved();
       this.refreshAfterSave();
     });
   }
@@ -340,6 +347,7 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
         participations: new FormArray(participants),
       }));
     }
+    this.unsaved.markSaved();
   }
 
   private fromDetails(participant: TrainingParticipationDetails): ParticipationForm {

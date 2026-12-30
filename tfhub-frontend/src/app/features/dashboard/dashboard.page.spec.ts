@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestsApiService } from '../tests/tests-api.service';
 import { DashboardPage } from './dashboard.page';
@@ -210,5 +213,16 @@ describe('DashboardPage', () => {
     });
     expect(statistics.getDashboardOverview).toHaveBeenCalledTimes(2);
     expect(statistics.getClubRecords).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the overview when the group list cannot be loaded', () => {
+    TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal({ roles: ['COACH'] }) } });
+    TestBed.overrideProvider(TrainingGroupsApiService, {
+      useValue: { getAccessible: () => throwError(() => new HttpErrorResponse({ status: 500 })) },
+    });
+    const fixture = TestBed.createComponent(DashboardPage);
+    fixture.detectChanges();
+    expect(statistics.getDashboardOverview).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.textContent).toContain('Anna Kowalska');
   });
 });

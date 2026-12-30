@@ -143,9 +143,16 @@ pl.tfhub.api/
 │   ├── exception/
 │   ├── repository/
 │   └── service/
+├── training/
+├── trainingimport/
+├── testingsession/
+├── statistics/
+├── backup/
 ├── config/
 ├── common/
+│   ├── authorization/
 │   ├── exception/
+│   ├── search/
 │   └── validation/
 └── TfhubApiApplication.java
 ```
@@ -468,7 +475,7 @@ Examples:
 
 Integration tests should use an isolated test database.
 
-Testcontainers may be introduced to provide PostgreSQL for integration tests.
+Testcontainers provides PostgreSQL for integration tests.
 
 Tests must not depend on the developer's local database password or existing local data.
 
@@ -508,7 +515,7 @@ PostgreSQL runs in a Docker container.
 
 Backend and frontend may run directly from the development environment.
 
-Production deployment details will be defined separately when the hosting environment is selected.
+The production deployment is described in [deployment architecture](../deployment/architecture.md).
 
 ## 12. Development Workflow
 

@@ -116,9 +116,9 @@ public class CompetitionSyncStateService {
 		List<CompetitionSyncRun> running = runRepository.findByStatusOrderByRequestedAtAsc(
 				CompetitionSyncStatus.RUNNING);
 		queued.forEach(run -> run.fail(
-				Instant.now(), "WORKER_RESTARTED", "Synchronization did not complete before application restart"));
+				Instant.now(), "WORKER_RESTARTED", "Synchronizacja została przerwana przez ponowne uruchomienie aplikacji."));
 		running.forEach(run -> run.fail(
-				Instant.now(), "WORKER_RESTARTED", "Synchronization did not complete before application restart"));
+				Instant.now(), "WORKER_RESTARTED", "Synchronizacja została przerwana przez ponowne uruchomienie aplikacji."));
 		runRepository.saveAllAndFlush(queued);
 		runRepository.saveAllAndFlush(running);
 		return queued.size() + running.size();
@@ -129,7 +129,7 @@ public class CompetitionSyncStateService {
 		if (!event.getUnit().equals(imported.unit())) {
 			throw new PzlaSynchronizationException(
 					"PZLA_EVENT_UNIT_MISMATCH",
-					"An imported discipline has a different unit from the event catalog");
+					"Konkurencja „" + imported.eventName() + "” ma w katalogu inną jednostkę niż w PZLA (" + imported.unit() + ").");
 		}
 		CompetitionResult result = resultRepository.findByAthleteIdAndSourceFingerprint(
 						athleteId, imported.sourceFingerprint())

@@ -150,7 +150,7 @@ class ResultServiceTests {
 		when(resultRepository.findById(32L)).thenReturn(java.util.Optional.of(result));
 		when(athleteService.getAthlete(8L))
 				.thenReturn(new AthleteResponse(8L, "C", "D", 2001, Gender.FEMALE, true));
-		when(testService.getTest(3L))
+		when(testService.getTestForResultUpdate(3L))
 				.thenReturn(new TestResponse(3L, "Jump", "m", TestCategory.DISTANCE, true, true));
 		when(resultRepository.saveAndFlush(result)).thenReturn(result);
 
@@ -210,7 +210,7 @@ class ResultServiceTests {
 		when(resultRepository.findById(32L)).thenReturn(java.util.Optional.of(result));
 		when(athleteService.getAthlete(8L))
 				.thenReturn(new AthleteResponse(8L, "C", "D", 2001, Gender.FEMALE, false));
-		when(testService.getTest(3L))
+		when(testService.getTestForResultUpdate(3L))
 				.thenReturn(new TestResponse(3L, "Jump", "m", TestCategory.DISTANCE, true, true));
 		when(resultRepository.saveAndFlush(result)).thenReturn(result);
 
@@ -235,7 +235,7 @@ class ResultServiceTests {
 		when(resultRepository.findById(32L)).thenReturn(java.util.Optional.of(result));
 		when(athleteService.getAthlete(8L))
 				.thenReturn(new AthleteResponse(8L, "C", "D", 2001, Gender.FEMALE, true));
-		when(testService.getTest(3L)).thenThrow(new TestNotFoundException(3));
+		when(testService.getTestForResultUpdate(3L)).thenThrow(new TestNotFoundException(3));
 
 		assertThrows(TestNotFoundException.class, () -> resultService.updateResult(32L, updateRequest()));
 		assertExistingFieldsUnchanged(result);
@@ -248,7 +248,7 @@ class ResultServiceTests {
 		when(resultRepository.findById(32L)).thenReturn(java.util.Optional.of(result));
 		when(athleteService.getAthlete(8L))
 				.thenReturn(new AthleteResponse(8L, "C", "D", 2001, Gender.FEMALE, true));
-		when(testService.getTest(3L))
+		when(testService.getTestForResultUpdate(3L))
 				.thenReturn(new TestResponse(3L, "Jump", "m", TestCategory.DISTANCE, true, false));
 
 		assertThrows(InactiveTestException.class, () -> resultService.updateResult(32L, updateRequest()));
@@ -320,7 +320,7 @@ class ResultServiceTests {
 		CreateResultRequest request = request();
 		when(athleteService.getAthlete(1L))
 				.thenReturn(new AthleteResponse(1L, "A", "B", 2000, Gender.MALE, true));
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, true));
 		when(resultRepository.saveAndFlush(any(TestResult.class))).thenAnswer(invocation -> {
 			TestResult result = invocation.getArgument(0);
@@ -334,7 +334,7 @@ class ResultServiceTests {
 				31L, 1L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s"),
 				response);
 		verify(athleteService).getAthlete(1L);
-		verify(testService).getTest(2L);
+		verify(testService).getTestForResultUpdate(2L);
 		verify(resultRepository).saveAndFlush(any(TestResult.class));
 		verifyNoMoreInteractions(athleteService, testService, resultRepository);
 	}
@@ -344,7 +344,7 @@ class ResultServiceTests {
 		CreateResultRequest request = request();
 		when(athleteService.getAthlete(1L))
 				.thenReturn(new AthleteResponse(1L, "A", "B", 2000, Gender.FEMALE, true));
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, true));
 		when(resultRepository.saveAndFlush(any(TestResult.class))).thenAnswer(invocation -> {
 			TestResult result = invocation.getArgument(0);
@@ -371,7 +371,7 @@ class ResultServiceTests {
 	void rejectsMissingTestWithoutSaving() {
 		when(athleteService.getAthlete(1L))
 				.thenReturn(new AthleteResponse(1L, "A", "B", 2000, Gender.MALE, true));
-		when(testService.getTest(2L)).thenThrow(new TestNotFoundException(2));
+		when(testService.getTestForResultUpdate(2L)).thenThrow(new TestNotFoundException(2));
 
 		assertThrows(TestNotFoundException.class, () -> resultService.createResult(request()));
 		verify(resultRepository, never()).saveAndFlush(any(TestResult.class));
@@ -381,7 +381,7 @@ class ResultServiceTests {
 	void rejectsInactiveTestWithoutSaving() {
 		when(athleteService.getAthlete(1L))
 				.thenReturn(new AthleteResponse(1L, "A", "B", 2000, Gender.MALE, true));
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, false));
 
 		assertThrows(InactiveTestException.class, () -> resultService.createResult(request()));
@@ -391,7 +391,7 @@ class ResultServiceTests {
 	@Test
 	void createsBatchForActiveAthletesAndReturnsResultsInRequestOrder() {
 		CreateMultipleResultsRequest request = batchRequest();
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, true));
 		when(athleteService.getAthlete(7L))
 				.thenReturn(new AthleteResponse(7L, "A", "B", 2000, Gender.MALE, true));
@@ -422,14 +422,14 @@ class ResultServiceTests {
 
 	@Test
 	void rejectsMissingTestWithoutSavingAnyResults() {
-		when(testService.getTest(2L)).thenThrow(new TestNotFoundException(2));
+		when(testService.getTestForResultUpdate(2L)).thenThrow(new TestNotFoundException(2));
 		assertThrows(TestNotFoundException.class, () -> resultService.createMultipleResults(batchRequest()));
 		verify(resultRepository, never()).saveAllAndFlush(any(Iterable.class));
 	}
 
 	@Test
 	void rejectsInactiveTestWithoutSavingAnyResults() {
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, false));
 		assertThrows(InactiveTestException.class, () -> resultService.createMultipleResults(batchRequest()));
 		verify(resultRepository, never()).saveAllAndFlush(any(Iterable.class));
@@ -437,7 +437,7 @@ class ResultServiceTests {
 
 	@Test
 	void rejectsMissingAthleteWithoutSavingAnyResults() {
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, true));
 		when(athleteService.getAthlete(7L))
 				.thenReturn(new AthleteResponse(7L, "A", "B", 2000, Gender.MALE, true));
@@ -449,7 +449,7 @@ class ResultServiceTests {
 
 	@Test
 	void rejectsInactiveAthleteWithoutSavingAnyBatchResults() {
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, true));
 		when(athleteService.getAthlete(7L))
 				.thenReturn(new AthleteResponse(7L, "A", "B", 2000, Gender.MALE, true));
@@ -468,7 +468,7 @@ class ResultServiceTests {
 				List.of(
 						new CreateResultEntryRequest(7L, new BigDecimal("5.420")),
 						new CreateResultEntryRequest(7L, new BigDecimal("5.300"))));
-		when(testService.getTest(2L))
+		when(testService.getTestForResultUpdate(2L))
 				.thenReturn(new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, true));
 
 		assertThrows(MultipleResultsDuplicateAthleteException.class,

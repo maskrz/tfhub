@@ -13,6 +13,7 @@ import {
 import { TestsApiService } from './tests-api.service';
 
 const categories: TestCategory[] = ['TIME', 'DISTANCE', 'SPEED'];
+const categoryUnits: Record<TestCategory, string> = { TIME: 's', DISTANCE: 'm', SPEED: 'm/s' };
 const trimmedRequired: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim().length === 0
     ? { required: true }
@@ -99,6 +100,12 @@ export class TestFormComponent {
     const requiredUnit = code === 'CMJ' ? 'm' : code === 'DJ' ? 'm/s' : code === 'POGO' ? 's' : null;
     if (requiredUnit && unit !== requiredUnit) {
       this.serverFieldErrors.set({ contactMatCode: `Ten kod wymaga jednostki ${requiredUnit}.` });
+      return;
+    }
+
+    const configurationChanged = unit !== this.test?.unit || category !== this.test?.category;
+    if (configurationChanged && unit !== categoryUnits[category]) {
+      this.serverFieldErrors.set({ unit: `Ta kategoria wymaga jednostki ${categoryUnits[category]}.` });
       return;
     }
 

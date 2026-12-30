@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { AthleteFormComponent } from './athlete-form.component';
@@ -77,4 +78,19 @@ describe('AthleteFormComponent PZLA ID', () => {
       expect(confirm).not.toHaveBeenCalled();
       expect(api.updatePzlaId).toHaveBeenCalledWith(8, sent);
     });
+
+  it('passes on the data that was saved before the ID was rejected', async () => {
+    await create(null);
+    api.updatePzlaId.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    const saved = vi.fn();
+    const partiallySaved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    fixture.componentInstance.partiallySaved.subscribe(partiallySaved);
+    enterPzlaId('200000');
+
+    fixture.componentInstance.submit();
+
+    expect(saved).not.toHaveBeenCalled();
+    expect(partiallySaved).toHaveBeenCalledOnce();
+  });
 });

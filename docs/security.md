@@ -131,7 +131,7 @@ The backend must enforce these rules regardless of Angular route or component vi
 - Start with OWASP's recommended minimum Argon2id parameters: 19 MiB memory, 2 iterations, and parallelism 1. Benchmark on the Raspberry Pi before deployment.
 - Add BouncyCastle only if required by the selected Spring Security implementation.
 - Store the encoded password hash in PostgreSQL's `users.password_hash` column; never store plaintext passwords or reversible password encryption.
-- Provision the account and perform password changes or resets through local administrative procedures, not public API endpoints.
+- Administrators create accounts and reset passwords through the account API; every user can change their own password. There is no public registration or password-recovery endpoint. The first administrator is created with a local procedure.
 - Do not log passwords or include them in API responses.
 - Do not implement custom cryptography.
 

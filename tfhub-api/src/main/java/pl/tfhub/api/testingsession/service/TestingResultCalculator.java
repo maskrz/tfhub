@@ -12,11 +12,11 @@ public class TestingResultCalculator {
 
 	public Optional<BigDecimal> calculate(TestingProtocol protocol, List<ContactMatMeasurement> accepted) {
 		if (protocol == null || accepted == null) {
-			throw new IllegalArgumentException("Protocol and accepted measurements are required");
+			throw new IllegalArgumentException("Brak zaakceptowanych pomiarów.");
 		}
 		if (accepted.stream().anyMatch(value -> value == null
 				|| value.protocol() != protocol || !value.canAccept())) {
-			throw new IllegalArgumentException("Accepted measurements must be valid for the session protocol");
+			throw new IllegalArgumentException("Zaakceptowane pomiary nie pasują do protokołu sesji.");
 		}
 		Optional<BigDecimal> selected = accepted.stream().map(ContactMatMeasurement::metric)
 				.reduce((left, right) -> protocol == TestingProtocol.POGO
@@ -25,7 +25,7 @@ public class TestingResultCalculator {
 			BigDecimal inTestUnit = protocol == TestingProtocol.POGO ? value.movePointLeft(3) : value;
 			BigDecimal rounded = inTestUnit.setScale(3, RoundingMode.HALF_UP);
 			if (rounded.signum() <= 0 || rounded.precision() > 12) {
-				throw new IllegalArgumentException("Final result cannot be represented in NUMERIC(12,3)");
+				throw new IllegalArgumentException("Wynik końcowy jest poza obsługiwanym zakresem.");
 			}
 			return rounded;
 		});

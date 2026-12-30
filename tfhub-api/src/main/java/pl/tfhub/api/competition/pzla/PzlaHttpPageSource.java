@@ -78,7 +78,7 @@ public class PzlaHttpPageSource implements PzlaPageSource {
 				if (!isRetryableStatus(response.statusCode()) || attempt == properties.getRetryCount()) {
 					throw new PzlaSynchronizationException(
 							"PZLA_HTTP_" + response.statusCode(),
-							"PZLA returned HTTP " + response.statusCode());
+							"Strona PZLA zwróciła błąd HTTP " + response.statusCode() + ".");
 				}
 			} catch (IOException exception) {
 				if (hasCause(exception, SSLHandshakeException.class)) {
@@ -96,19 +96,19 @@ public class PzlaHttpPageSource implements PzlaPageSource {
 						attempt + 1, properties.getRetryCount() + 1, exception.getClass().getSimpleName());
 				if (attempt == properties.getRetryCount()) {
 					throw new PzlaSynchronizationException(
-							"PZLA_CONNECTION_FAILED", "Could not retrieve results from PZLA", exception);
+							"PZLA_CONNECTION_FAILED", "Nie udało się pobrać wyników z PZLA.", exception);
 				}
 			} catch (InterruptedException exception) {
 				Thread.currentThread().interrupt();
 				LOGGER.warn("PZLA request attempt {} interrupted", attempt + 1);
 				throw new PzlaSynchronizationException(
-						"PZLA_SYNC_INTERRUPTED", "PZLA synchronization was interrupted", exception);
+						"PZLA_SYNC_INTERRUPTED", "Synchronizacja z PZLA została przerwana.", exception);
 			} finally {
 				requestPacer.markRequestCompleted();
 			}
 		}
 		throw new PzlaSynchronizationException(
-				"PZLA_CONNECTION_FAILED", "Could not retrieve results from PZLA");
+				"PZLA_CONNECTION_FAILED", "Nie udało się pobrać wyników z PZLA.");
 	}
 
 	private boolean isRetryableStatus(int statusCode) {

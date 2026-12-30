@@ -72,6 +72,7 @@ Only the following enum values are allowed:
 4. Two test names that differ only by letter casing are considered duplicates.
 5. The system must enforce uniqueness at the database level as well as in the application.
 6. No test results are created as part of this use case.
+7. The unit must match the category: `TIME` uses `s`, `DISTANCE` uses `m`, `SPEED` uses `m/s`.
 
 ## 6. Response
 
@@ -105,6 +106,7 @@ respectively.
 | Empty or too-long name | 400 Bad Request |
 | Invalid unit | 400 Bad Request |
 | Invalid category | 400 Bad Request |
+| Unit does not match the category | 400 Bad Request |
 | Missing `higherIsBetter` | 400 Bad Request |
 | Duplicate test name | 409 Conflict |
 | Malformed JSON | 400 Bad Request |

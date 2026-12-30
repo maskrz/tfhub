@@ -52,4 +52,21 @@ describe('AuthService', () => {
     expect(revokeRequest.request.method).toBe('DELETE');
     revokeRequest.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('stays signed in when logging out fails', () => {
+    const user = { authenticated: true as const, userId: 1, username: 'u', firstName: null, lastName: null, roles: [], athleteId: null };
+    service.currentUser.set(user);
+    let failed = false;
+    service.logout().subscribe({ error: () => { failed = true; } });
+    httpTesting.expectOne('/api/auth/logout').flush(null, { status: 500, statusText: 'Error' });
+    expect(failed).toBe(true);
+    expect(service.currentUser()).toEqual(user);
+
+    let completed = false;
+    service.logout().subscribe(() => { completed = true; });
+    httpTesting.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    httpTesting.expectOne('/api/csrf').flush(null, { status: 500, statusText: 'Error' });
+    expect(completed).toBe(true);
+    expect(service.currentUser()).toBeNull();
+  });
 });

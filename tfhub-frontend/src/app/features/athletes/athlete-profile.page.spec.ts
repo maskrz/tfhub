@@ -201,6 +201,15 @@ describe('AthleteProfilePage', () => {
     expect(competitionApi.startAthleteSync).toHaveBeenCalledWith(8, 'FULL_HISTORY');
   });
 
+  it('blocks another synchronization until the running one ends', async () => {
+    await createPage({ ...athlete, pzlaId: '163067' });
+    competitionApi.startAthleteSync.mockReturnValue(of({ ...syncStatus, runId: 4, status: 'QUEUED' }));
+    fixture.componentInstance.startCompetitionSync();
+    expect(fixture.componentInstance.competitionSyncLoading()).toBe(true);
+    fixture.componentInstance.startCompetitionSync();
+    expect(competitionApi.startAthleteSync).toHaveBeenCalledOnce();
+  });
+
   it.each(['ADMIN', 'COACH', 'ATHLETE'])('filters official results by season and discipline for %s', async (role) => {
     await createPage(athlete, () => of(results), role);
     toggleCompetitionSection();

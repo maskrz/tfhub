@@ -27,6 +27,8 @@ import pl.tfhub.api.test.exception.TestHasResultsException;
 import pl.tfhub.api.test.exception.TestNotFoundException;
 import pl.tfhub.api.test.repository.TestRepository;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.common.search.LikePatterns;
+import pl.tfhub.api.test.enums.TestCategory;
 import pl.tfhub.api.user.enums.UserRole;
 
 @Service
@@ -50,6 +52,7 @@ public class TestService {
 			throw new TestAlreadyExistsException();
 		}
 
+		requireMatchingUnit(request.category(), request.unit());
 		AthleticTest test = new AthleticTest(
 				request.name(),
 				request.unit(),
@@ -119,6 +122,8 @@ public class TestService {
 		if (measurementConfigurationChanged && testRepository.existsResultsByTestId(id)) {
 			throw new TestHasResultsException();
 		}
+		// Older tests may have a mismatched pair; renaming them must stay possible.
+		if (measurementConfigurationChanged) requireMatchingUnit(request.category(), request.unit());
 
 		test.updateDefinition(request.name(), request.unit(), request.category(), request.higherIsBetter());
 		test.setContactMatCode(code);
@@ -144,6 +149,12 @@ public class TestService {
 		} catch (DataIntegrityViolationException exception) {
 			throwIfDuplicateCode(exception);
 			throw exception;
+		}
+	}
+
+	private void requireMatchingUnit(TestCategory category, String unit) {
+		if (!category.unit().equals(unit)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unit does not match the test category");
 		}
 	}
 
@@ -198,7 +209,7 @@ public class TestService {
 			if (request.name() != null) {
 				predicates.add(criteriaBuilder.like(
 						criteriaBuilder.lower(root.get("name")),
-						"%" + request.name().toLowerCase(Locale.ROOT) + "%"));
+						LikePatterns.contains(request.name()), LikePatterns.ESCAPE));
 			}
 			if (request.unit() != null) {
 				predicates.add(criteriaBuilder.equal(root.get("unit"), request.unit()));

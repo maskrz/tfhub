@@ -147,11 +147,11 @@ class PzlaPageParserTests {
 	void rejectsAResponseForAnotherAthleteOrBlockedPage() {
 		assertThatThrownBy(() -> parser.parse(html(), "999999", null, null))
 				.isInstanceOf(PzlaSynchronizationException.class)
-				.hasMessageContaining("expected results format");
+				.hasMessageContaining("nieoczekiwany format");
 		assertThatThrownBy(() -> parser.parse(
 				"<html><body>Dostęp zablokowany</body></html>", "163067", null, null))
 				.isInstanceOf(PzlaSynchronizationException.class)
-				.hasMessageContaining("access was blocked");
+				.hasMessageContaining("zablokowało dostęp");
 	}
 
 	private String html() {

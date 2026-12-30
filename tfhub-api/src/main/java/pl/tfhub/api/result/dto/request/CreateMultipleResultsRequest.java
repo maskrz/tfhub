@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
+import pl.tfhub.api.common.validation.StrictLongDeserializer;
 import pl.tfhub.api.result.enums.ResultType;
 import tools.jackson.databind.annotation.JsonDeserialize;
 

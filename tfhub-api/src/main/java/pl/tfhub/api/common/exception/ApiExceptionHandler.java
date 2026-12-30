@@ -2,6 +2,7 @@ package pl.tfhub.api.common.exception;
 
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -9,6 +10,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import pl.tfhub.api.athlete.entity.Athlete;
 import pl.tfhub.api.athlete.exception.AthleteAlreadyExistsException;
@@ -62,6 +64,7 @@ import pl.tfhub.api.trainingimport.exception.TrainingImportWorkerUnavailableExce
 import pl.tfhub.api.user.exception.IncorrectCurrentPasswordException;
 import pl.tfhub.api.backup.BackupAlreadyRunningException;
 import pl.tfhub.api.backup.BackupExecutionException;
+import pl.tfhub.api.backup.BackupStorageException;
 import pl.tfhub.api.traininggroup.exception.InvalidTrainingGroupTrainersException;
 import pl.tfhub.api.traininggroup.exception.MainTrainerRequiredException;
 import org.slf4j.Logger;
@@ -71,6 +74,23 @@ import org.slf4j.LoggerFactory;
 public class ApiExceptionHandler {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	@ExceptionHandler(ResponseStatusException.class)
+	public ProblemDetail handleResponseStatus(ResponseStatusException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatusCode(), exception.getReason());
+		problem.setTitle("Request rejected");
+		return problem;
+	}
+
+	/** Conflicts that a service did not translate, usually two changes made at the same time. */
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ProblemDetail handleDataConflict(DataIntegrityViolationException exception) {
+		LOGGER.error("Unexpected database conflict", exception);
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+				HttpStatus.CONFLICT, "The change conflicts with existing data");
+		problem.setTitle("Data conflict");
+		return problem;
+	}
 
 	@ExceptionHandler(MainTrainerRequiredException.class)
 	public ProblemDetail handleMainTrainerRequired(MainTrainerRequiredException exception) {
@@ -468,8 +488,9 @@ public class ApiExceptionHandler {
 		return problem;
 	}
 
-	@ExceptionHandler(BackupExecutionException.class)
-	public ProblemDetail handleBackupFailure() {
+	@ExceptionHandler({BackupExecutionException.class, BackupStorageException.class})
+	public ProblemDetail handleBackupFailure(RuntimeException exception) {
+		LOGGER.error("Backup operation failed", exception);
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(
 				HttpStatus.BAD_GATEWAY, "The backup operation could not be completed");
 		problem.setTitle("Backup failed");

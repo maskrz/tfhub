@@ -222,6 +222,9 @@ export class TrainingsPage implements OnInit {
     if (error instanceof HttpErrorResponse && error.status === 404) {
       return 'Nie znaleziono treningu lub brak dostępu. Plik nie został utworzony.';
     }
+    if (error instanceof HttpErrorResponse && error.status === 400) {
+      return 'Zaznaczono zbyt dużo treningów. Eksport może objąć najwyżej 100 treningów i 1 MiB danych.';
+    }
     return 'Nie udało się wyeksportować zaznaczonych treningów.';
   }
 

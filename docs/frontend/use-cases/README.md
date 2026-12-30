@@ -3,7 +3,7 @@
 **Status:** Katalog use case'ów frontendu; statusy poszczególnych przypadków określają ich implementację
 **Konwencja ID:** `FE-<OBSZAR>-<NNN>`, np. `FE-AUTH-001`. Prefiks `FE` odróżnia przypadki użycia interfejsu od identyfikatorów backendu (`UC-001`, `UC-101`, `UC-201` itd.).
 
-Katalog opisuje planowaną funkcjonalność interfejsu. Kontrakty API i reguły biznesowe pozostają zgodne z dokumentacją backendu. Nie należy dopisywać szczegółowych wymagań ekranów ani zmieniać reguł backendu bez uzgodnienia.
+Katalog opisuje funkcjonalność interfejsu. Kontrakty API i reguły biznesowe pozostają zgodne z dokumentacją backendu. Nie należy dopisywać szczegółowych wymagań ekranów ani zmieniać reguł backendu bez uzgodnienia.
 
 ## Uwierzytelnianie (`FE-AUTH`)
 
@@ -58,7 +58,8 @@ Administratorzy zarządzają grupami w widoku „Konfiguracja” opisanym w
 | FE-TRAINING-007 | Weryfikacja importu treningu | Implemented |
 | FE-TRAINING-008 | Akceptacja lub odrzucenie importu treningu | Implemented |
 | FE-TRAINING-009 | Uzupełnienie treningu | Implemented |
-| FE-TRAINING-010 | [Akcje zbiorcze i wydruk](FE-TRAINING-010-bulk-actions-print.md) | In Progress |
+| FE-TRAINING-010 | [Akcje zbiorcze i wydruk](FE-TRAINING-010-bulk-actions-print.md) | Implemented |
+| FE-TRAINING-011 | [Eksport i import JSON](FE-TRAINING-011-export-import-trainings.md) | Implemented |
 
 ## Sesje testowe z matą kontaktową
 
@@ -67,6 +68,13 @@ swobodne przełączanie zawodników oraz akceptację lub odrzucenie zapisanych
 prób. Administrator przypisuje kody maty w definicjach testów.
 Przebieg oraz ograniczenia opisuje [projekt sesji testowych](../../backend/testing-sessions-design.md).
 
-## Przyszły zakres
+## Konta, statystyki i pozostałe widoki
 
-Statystyki, rankingi i wykresy pozostają poza początkowym zakresem. Konkretne przypadki użycia i ich identyfikatory należy dodać po uzgodnieniu wymagań.
+| ID | Use case | Status |
+|---|---|---|
+| FE-ACCOUNT-001 | [Zarządzanie kontami](FE-ACCOUNT-001-account-management.md) | Implemented |
+| FE-ACCOUNT-002 | [Aktywne sesje](FE-ACCOUNT-002-session-management.md) | Implemented |
+| FE-STATISTICS-001 | [Panel główny](FE-STATISTICS-001-dashboard.md) | Implemented |
+
+Konkurencje PZLA, wyniki zawodów w profilu zawodnika oraz kopia bazy danych są
+zaimplementowane, ale nie mają osobnych plików.

@@ -25,7 +25,7 @@ export class TrainingPrintPage implements OnInit {
   private layoutVersion = 0;
 
   ngOnInit(): void {
-    const ids = this.selection.consume();
+    const ids = this.selection.get();
     if (!ids.length) {
       this.loading.set(false);
       this.error.set('Brak wybranych treningów. Wróć do listy i wybierz treningi.');

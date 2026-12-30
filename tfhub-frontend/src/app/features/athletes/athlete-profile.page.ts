@@ -354,16 +354,17 @@ export class AthleteProfilePage implements OnInit {
     this.competitionApi.startAthleteSync(this.athleteId, this.competitionSyncMode()).pipe(
       take(1),
       catchError((error: unknown) => {
+        this.competitionSyncLoading.set(false);
         this.competitionSyncError.set(error instanceof HttpErrorResponse && error.status === 409
           ? 'Synchronizacja tego zawodnika już trwa.'
           : 'Nie udało się rozpocząć synchronizacji PZLA.');
         return EMPTY;
       }),
-      finalize(() => this.competitionSyncLoading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((status) => {
       this.competitionSyncStatus.set(status);
       if (status.runId !== null) this.watchCompetitionSync(status.runId);
+      else this.competitionSyncLoading.set(false);
     });
   }
 

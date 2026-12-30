@@ -29,7 +29,7 @@ public class ContactMatMeasurementParser {
 	public ContactMatMeasurement parse(String raw, TestingProtocol expectedProtocol) {
 		if (raw == null || raw.isEmpty() || raw.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES
 				|| expectedProtocol == null) {
-			throw new IllegalArgumentException("Invalid contact mat measurement");
+			throw new IllegalArgumentException("Nieprawidłowy pomiar z maty.");
 		}
 		try (JsonParser parser = JSON_FACTORY.createParser(raw)) {
 			JsonNode root = MAPPER.readTree(parser);
@@ -37,7 +37,7 @@ public class ContactMatMeasurementParser {
 					|| !root.path("v").isIntegralNumber() || !root.path("v").canConvertToInt()
 					|| root.path("v").intValue() != 1
 					|| !"result".equals(text(root, "type"))) {
-				throw new IllegalArgumentException("Invalid contact mat result envelope");
+				throw new IllegalArgumentException("Nieprawidłowy format pomiaru z maty.");
 			}
 			String id = text(root, "id");
 			String protocol = text(root, "test");
@@ -46,7 +46,7 @@ public class ContactMatMeasurementParser {
 			if (id == null || !id.matches("[0-9a-f]{16}") || "0000000000000000".equals(id)
 					|| !expectedProtocol.name().equals(protocol)
 					|| status == null || !STATUSES.contains(status) || !simulated.isBoolean()) {
-				throw new IllegalArgumentException("Invalid contact mat result identity or status");
+				throw new IllegalArgumentException("Pomiar z maty nie pasuje do tej próby.");
 			}
 			Integer completed = optionalInteger(root, "completed_jumps");
 			String metricName = switch (expectedProtocol) {
@@ -60,7 +60,7 @@ public class ContactMatMeasurementParser {
 			return new ContactMatMeasurement(raw, id, expectedProtocol, status,
 					simulated.booleanValue(), completed, completePogoSeries, metric);
 		} catch (JacksonException exception) {
-			throw new IllegalArgumentException("Malformed contact mat result", exception);
+			throw new IllegalArgumentException("Pomiar z maty jest uszkodzony.", exception);
 		}
 	}
 

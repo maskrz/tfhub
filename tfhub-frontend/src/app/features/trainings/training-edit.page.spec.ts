@@ -145,7 +145,7 @@ describe('TrainingEditPage', () => {
     expect(fixture.nativeElement.querySelector('footer a').getAttribute('href')).toBe('/trainings');
   });
 
-  it('preserves form changes and displays backend validation errors', async () => {
+  it('preserves form changes and translates backend errors', async () => {
     await createPage(() => throwError(() => new HttpErrorResponse({
       status: 400,
       error: {
@@ -161,7 +161,6 @@ describe('TrainingEditPage', () => {
 
     expect(page.form.controls.name.value).toBe('Moja zmiana');
     expect(page.errorMessage()).toContain('Nie można usunąć elementu');
-    expect(fixture.nativeElement.textContent).toContain('definitions[0].segments: Invalid removal');
   });
 
   it('allows editing a completed training', async () => {
@@ -169,5 +168,15 @@ describe('TrainingEditPage', () => {
 
     expect(fixture.componentInstance.loadError()).toBeNull();
     expect(fixture.componentInstance.definitions.length).toBe(1);
+  });
+
+  it('treats a restored value as no change', async () => {
+    await createPage();
+    const page = fixture.componentInstance;
+    expect(page.hasUnsavedChanges()).toBe(false);
+    page.form.controls.name.setValue('Inna nazwa');
+    expect(page.hasUnsavedChanges()).toBe(true);
+    page.form.controls.name.setValue(training.name);
+    expect(page.hasUnsavedChanges()).toBe(false);
   });
 });

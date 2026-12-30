@@ -60,7 +60,7 @@ public class GeminiTrainingRecognitionClient {
 		if (!MODEL_ID.matcher(model).matches() || apiKey.isEmpty()) {
 			throw new TrainingImportProcessingException(
 					"GEMINI_CONFIGURATION_MISSING",
-					"Gemini processing is not configured");
+					"Rozpoznawanie zdjęć nie jest skonfigurowane.");
 		}
 
 		try {
@@ -97,17 +97,17 @@ public class GeminiTrainingRecognitionClient {
 			throw exception;
 		} catch (java.net.http.HttpTimeoutException exception) {
 			throw new TrainingImportProcessingException(
-					"GEMINI_TIMEOUT", "Gemini processing timed out", true);
+					"GEMINI_TIMEOUT", "Rozpoznawanie zdjęcia trwało zbyt długo.", true);
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
 			throw new TrainingImportProcessingException(
-					"GEMINI_INTERRUPTED", "Gemini processing was interrupted", true);
+					"GEMINI_INTERRUPTED", "Rozpoznawanie zdjęcia zostało przerwane.", true);
 		} catch (IOException exception) {
 			throw new TrainingImportProcessingException(
-					"GEMINI_REQUEST_FAILED", "Gemini could not process the training image", true);
+					"GEMINI_REQUEST_FAILED", "Nie udało się rozpoznać zdjęcia.", true);
 		} catch (JacksonException | IllegalArgumentException exception) {
 			throw new TrainingImportProcessingException(
-					"GEMINI_REQUEST_FAILED", "Gemini could not process the training image");
+					"GEMINI_REQUEST_FAILED", "Nie udało się rozpoznać zdjęcia.");
 		}
 	}
 
@@ -178,18 +178,18 @@ public class GeminiTrainingRecognitionClient {
 	private TrainingImportProcessingException providerFailure(int statusCode) {
 		if (statusCode == 408) {
 			return new TrainingImportProcessingException(
-					"GEMINI_TIMEOUT", "Gemini processing timed out", true);
+					"GEMINI_TIMEOUT", "Rozpoznawanie zdjęcia trwało zbyt długo.", true);
 		}
 		if (statusCode == 429) {
 			return new TrainingImportProcessingException(
-					"GEMINI_RATE_LIMITED", "Gemini temporarily rejected the processing request", true);
+					"GEMINI_RATE_LIMITED", "Usługa rozpoznawania jest chwilowo przeciążona.", true);
 		}
 		if (statusCode >= 500) {
 			return new TrainingImportProcessingException(
-					"GEMINI_UNAVAILABLE", "Gemini is temporarily unavailable", true);
+					"GEMINI_UNAVAILABLE", "Usługa rozpoznawania jest chwilowo niedostępna.", true);
 		}
 		return new TrainingImportProcessingException(
-				"GEMINI_REQUEST_REJECTED", "Gemini rejected the processing request");
+				"GEMINI_REQUEST_REJECTED", "Usługa rozpoznawania odrzuciła zdjęcie.");
 	}
 
 	public record GeminiRecognitionResponse(String rawResponse, String candidateText, boolean truncated) {

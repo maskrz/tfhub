@@ -424,7 +424,7 @@ Deleting a test with existing results must be prevented.
 
 ### 9.3 Referential integrity
 
-Foreign key constraints are enforced by PostgreSQL.
+Foreign key constraints are enforced by PostgreSQL. Check constraints (V29) limit `athletes.gender`, `tests.category` and `test_results.type` to the values of the matching Java enums.
 
 The database uses `ON DELETE RESTRICT` for both relationships.
 

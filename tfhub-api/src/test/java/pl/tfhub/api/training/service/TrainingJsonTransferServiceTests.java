@@ -108,6 +108,25 @@ class TrainingJsonTransferServiceTests {
     }
 
     @Test
+    void refusesAnExportThatCouldNotBeImported() {
+        when(access.currentUser()).thenReturn(user(UserRole.ADMIN));
+        List<Long> tooMany = java.util.stream.LongStream.rangeClosed(1, 101).boxed().toList();
+        assertThrows(InvalidTrainingRequestException.class, () -> service.export(
+                new pl.tfhub.api.training.dto.request.TrainingIdsRequest(tooMany)));
+
+        Training training = training(5, "Session", TrainingType.FREE_TEXT);
+        when(trainings.findAllByIdIn(List.of(5L))).thenReturn(List.of(training));
+        TrainingSection section = mock(TrainingSection.class);
+        when(section.getTraining()).thenReturn(training);
+        when(section.getTitle()).thenReturn("Long");
+        when(section.getContent()).thenReturn("x".repeat((int) TrainingJsonTransferService.MAX_FILE_BYTES));
+        when(sections.findAllByTraining_IdInOrderByTraining_IdAscSequenceNumberAsc(List.of(5L)))
+                .thenReturn(List.of(section));
+        assertThrows(InvalidTrainingRequestException.class, () -> service.export(
+                new pl.tfhub.api.training.dto.request.TrainingIdsRequest(List.of(5L))));
+    }
+
+    @Test
     void athleteCannotExportTrainings() {
         when(access.currentUser()).thenReturn(user(UserRole.ATHLETE));
 
