@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -99,11 +100,12 @@ public class DatabaseBackupService {
 				(Integer) rs.getObject("stored_count")));
 		Job latest = jobs.isEmpty() ? null : jobs.getFirst();
 		Job lastSuccess = jobs.stream().filter(job -> job.status().equals("SUCCESS")).findFirst().orElse(null);
-		Job lastError = jobs.stream().filter(job -> job.errorMessage() != null).findFirst().orElse(null);
+		// Only the newest finished job counts: a later success makes an earlier error irrelevant.
+		Job lastFinished = jobs.stream().filter(job -> !job.status().equals("RUNNING")).findFirst().orElse(null);
 		return new DatabaseBackupStatus(latest == null ? "NEVER" : latest.status(),
 				lastSuccess == null ? null : lastSuccess.finishedAt(),
 				lastSuccess == null ? null : lastSuccess.fileSize(),
-				lastError == null ? null : lastError.errorMessage(),
+				lastFinished == null ? null : lastFinished.errorMessage(),
 				lastSuccess != null && lastSuccess.storedCount() != null ? lastSuccess.storedCount()
 						: jobs.stream().filter(Job::stored).count());
 	}
@@ -150,8 +152,10 @@ public class DatabaseBackupService {
 			if (verified.stream().noneMatch(backup -> backup.fileName().equals(name) && backup.size() == size)) {
 				throw new BackupStorageException("New verified database backup was not listed");
 			}
+			Set<String> kept = DatabaseBackupRetention.namesToKeep(
+					verified.stream().map(DatabaseBackupStorage.RemoteBackup::fileName).toList());
 			List<DatabaseBackupStorage.RemoteBackup> older = verified.stream()
-					.filter(backup -> !backup.fileName().equals(name)).skip(13).toList();
+					.filter(backup -> !backup.fileName().equals(name) && !kept.contains(backup.fileName())).toList();
 			for (var backup : older) {
 				storage.delete(backup.fileName());
 				jdbc.update("UPDATE database_backup_jobs SET stored=FALSE WHERE file_name=?", backup.fileName());

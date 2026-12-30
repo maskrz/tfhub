@@ -161,7 +161,7 @@ The endpoint is synchronous for the initial implementation. The response is retu
 
 ### 5.3. Automatic execution
 
-The system executes a backup once a week, every Sunday at 03:00.
+The system executes a backup once a week, every Sunday at 04:00, an hour after the daily database backup (UC-405). The schedule is active only with the production profile (`backup.scheduled-enabled`), so a development computer never uploads its data on its own.
 
 Scheduling uses Spring scheduling (`@Scheduled`) and the same shared backup service as the on-demand endpoint.
 
@@ -229,7 +229,7 @@ A failure in backup execution must not affect normal TFHUB application operation
 12. A successful upload is verified before retention is applied.
 13. Only the three newest successfully uploaded backups are retained.
 14. Failed uploads do not cause deletion of existing backups.
-15. A weekly backup is automatically triggered every Sunday at 03:00 Europe/Warsaw time.
+15. A weekly backup is automatically triggered every Sunday at 04:00 Europe/Warsaw time.
 16. Manual and scheduled execution use the same backup implementation.
 17. Concurrent backup executions are prevented.
 18. Temporary plaintext files are cleaned up after execution.

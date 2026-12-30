@@ -10,14 +10,15 @@ import static org.mockito.Mockito.*;
 
 class DatabaseBackupStorageTests {
 	@Test
-	void rejectsMissingOrWrongRemoteSize() {
+	void rejectsAWrongRemoteSizeAndRemovesTheUpload() {
 		RcloneBackupStorage rclone = mock(RcloneBackupStorage.class);
 		when(rclone.remotePath("database-backups")).thenReturn("tfhub-crypt:database-backups");
 		when(rclone.run(eq("lsjson"), eq("--stat"), anyString())).thenReturn("{\"Size\":42}");
 		DatabaseBackupStorage storage = new DatabaseBackupStorage(rclone, new ObjectMapper(), new BackupProperties());
 		String name = "tfhub-db-20260101T000000000Z-00000000000000000000000000000000.dump";
 		assertThrows(BackupStorageException.class, () -> storage.uploadAndVerify(Path.of("x"), name, 41));
-		verify(rclone, never()).run(eq("deletefile"), anyString());
+		verify(rclone).run("deletefile", "tfhub-crypt:database-backups/" + name);
+		verify(rclone).run("deletefile", "tfhub-crypt:database-backups/" + name + ".verified");
 	}
 
 	@Test

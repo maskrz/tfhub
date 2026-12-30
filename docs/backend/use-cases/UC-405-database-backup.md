@@ -11,13 +11,16 @@ Each run uses PostgreSQL 17 `pg_dump` custom format with compression and checks
 that the archive is nonempty and readable by `pg_restore --list`. It uploads
 to the existing `tfhub-crypt` remote under `database-backups`, verifies the
 remote size, and writes a verified marker. Only confirmed backups participate
-in retention; at most 14 are retained after a successful run. Manual and
-scheduled backups count toward the same limit. Failure before verification
-never triggers retention. Failed or missed runs are not replayed automatically;
+in retention. After a successful run the newest backup of each of the last 30
+days with a backup and of each of the last 12 such months is kept; the two
+latest days keep all of theirs. Manual and scheduled backups are treated the
+same, and days are counted in UTC. Failure before verification never triggers
+retention, and the unconfirmed upload is removed from the remote. Failed or missed runs are not replayed automatically;
 the next scheduled run proceeds independently, and an administrator may start
 a manual run.
 
-The database contains job status, last success, size and safe error text.
+The database contains job status, last success, size and safe error text. The
+status shows an error only when the most recent finished run reported one.
 An interrupted job is marked failed on the next status request or job start.
 The status count is the last known count recorded in the database; after
 restoring an older database it may be stale until reconciled with remote

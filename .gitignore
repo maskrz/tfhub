@@ -19,6 +19,10 @@ dist/
 /data/
 /tfhub-api/data/
 
+# Written by deploy.sh
+.deploy.lock
+.deployed-commit
+
 # Environment and secrets
 .env
 .env.*

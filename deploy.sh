@@ -13,6 +13,9 @@ COMPOSE_FILE="docker-compose.prod.yml"
 BACKUP_DIR="${TFHUB_BACKUP_DIR:-$HOME/tfhub-backups}"
 MIN_FREE_MB=3000
 HEALTH_TIMEOUT_SECONDS=300
+KEEP_LOCAL_BACKUPS=5
+DEPLOYED_FILE=".deployed-commit"
+IMAGES=(tfhub-prod-api tfhub-prod-web)
 MIGRATION_DIR="tfhub-api/src/main/resources/db/migration"
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -35,7 +38,12 @@ else
 fi
 COMPOSE=("${DOCKER[@]}" compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 
+# After a failed deployment the checked-out commit is not the one that last worked.
 PREVIOUS_COMMIT="$(git rev-parse HEAD)"
+if [ -f "$DEPLOYED_FILE" ]; then
+  PREVIOUS_COMMIT="$(git rev-parse --verify "$(cat "$DEPLOYED_FILE")^{commit}" 2>/dev/null)" \
+    || die "$DEPLOYED_FILE does not name a known commit; correct or remove it."
+fi
 BACKUP_FILE=""
 
 on_error() {
@@ -43,8 +51,8 @@ on_error() {
   cat >&2 <<EOF
 
 DEPLOYMENT FAILED (line $line). Nothing has been rolled back automatically.
-  Previous commit : $PREVIOUS_COMMIT
-  Database backup : ${BACKUP_FILE:-none created}
+  Last working commit : $PREVIOUS_COMMIT (images tagged :deployed)
+  Database backup     : ${BACKUP_FILE:-none created}
 Inspect with:
   ${COMPOSE[*]} ps
   ${COMPOSE[*]} logs --tail=100 api db web
@@ -74,17 +82,39 @@ else
   TARGET_DESC="requested commit $REQUESTED_REF"
 fi
 
-printf '\nCurrent : %s\nTarget  : %s (%s)\n' \
+printf '\nDeployed: %s\nTarget  : %s (%s)\n' \
   "$(git log -1 --format='%h %s' "$PREVIOUS_COMMIT")" \
   "$(git log -1 --format='%h %s' "$TARGET_COMMIT")" "$TARGET_DESC"
 
 if [ "$PREVIOUS_COMMIT" = "$TARGET_COMMIT" ]; then
-  echo "Target equals the currently checked-out commit; the images will still be rebuilt and checked."
+  echo "Target equals the deployed commit; the images will still be rebuilt and checked."
 fi
 
 MIGRATIONS="$(git diff --name-only "$PREVIOUS_COMMIT" "$TARGET_COMMIT" -- "$MIGRATION_DIR" || true)"
 if [ -n "$MIGRATIONS" ]; then
   printf '\nWARNING: Flyway migrations changed and will run on API startup (not reversible by restarting old code):\n%s\n' "$MIGRATIONS"
+fi
+
+# Prints the result of the newest GitHub Actions run for a commit; the repository is public.
+ci_result() {
+  local repository response
+  repository="$(git remote get-url origin | sed -E 's#^(https://([^@/]*@)?|ssh://git@|git@)github\.com[:/]##; s#\.git$##')"
+  response="$(curl -fsS --max-time 15 \
+    "https://api.github.com/repos/$repository/actions/runs?head_sha=$1&per_page=1" 2>/dev/null)" \
+    || { echo "could not be checked"; return; }
+  if grep -Eq '"conclusion": *"success"' <<<"$response"; then echo "success"
+  elif grep -Eq '"conclusion": *"' <<<"$response"; then
+    grep -Eo '"conclusion": *"[a-z_]+"' <<<"$response" | head -n1 | sed -E 's/.*"([a-z_]+)"$/\1/'
+  elif grep -Eq '"total_count": *0' <<<"$response"; then echo "was not run"
+  else echo "has not finished"
+  fi
+}
+
+CI_RESULT="$(ci_result "$TARGET_COMMIT")"
+if [ "$CI_RESULT" = "success" ]; then
+  echo "GitHub Actions: success"
+else
+  printf '\nWARNING: tests did not pass on GitHub Actions for this commit (result: %s).\n' "$CI_RESULT"
 fi
 
 if [ "${TFHUB_DEPLOY_YES:-}" != "1" ]; then
@@ -111,6 +141,9 @@ else
   echo "Database container is not running (first deployment?); no backup created."
 fi
 
+# Recorded before the checkout, so that a failed first run with this script does not lose it.
+[ -f "$DEPLOYED_FILE" ] || echo "$PREVIOUS_COMMIT" > "$DEPLOYED_FILE"
+
 log "Checking out target commit"
 if [ -z "$REQUESTED_REF" ]; then
   git checkout main
@@ -122,10 +155,12 @@ fi
 log "Validating Compose configuration"
 "${COMPOSE[@]}" config -q
 
-log "Keeping previous images as :previous"
-for image in tfhub-prod-api tfhub-prod-web; do
-  if "${DOCKER[@]}" image inspect "$image:latest" >/dev/null 2>&1; then
-    "${DOCKER[@]}" tag "$image:latest" "$image:previous"
+log "Keeping the last working images"
+for image in "${IMAGES[@]}"; do
+  # Deployments made before the :deployed tag existed: the latest images are the working ones.
+  if ! "${DOCKER[@]}" image inspect "$image:deployed" >/dev/null 2>&1 \
+      && "${DOCKER[@]}" image inspect "$image:latest" >/dev/null 2>&1; then
+    "${DOCKER[@]}" tag "$image:latest" "$image:deployed"
   fi
 done
 
@@ -141,6 +176,23 @@ HTTP_PORT="${HTTP_PORT:-8081}"
 curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/"
 curl -sS -o /dev/null -w 'GET /api/auth/session without login -> HTTP %{http_code} (expected 401)\n' \
   "http://127.0.0.1:${HTTP_PORT}/api/auth/session" || true
+
+for image in "${IMAGES[@]}"; do
+  if [ "$PREVIOUS_COMMIT" != "$TARGET_COMMIT" ] \
+      && "${DOCKER[@]}" image inspect "$image:deployed" >/dev/null 2>&1; then
+    "${DOCKER[@]}" tag "$image:deployed" "$image:previous"
+  fi
+  "${DOCKER[@]}" tag "$image:latest" "$image:deployed"
+done
+echo "$TARGET_COMMIT" > "$DEPLOYED_FILE"
+
+if [ -d "$BACKUP_DIR" ]; then
+  # The names start with the date, so sorting them sorts by age.
+  find "$BACKUP_DIR" -maxdepth 1 -type f \
+      -name 'tfhub-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-*.dump' \
+    | sort -r | tail -n +$((KEEP_LOCAL_BACKUPS + 1)) \
+    | while IFS= read -r old_backup; do rm -f -- "$old_backup"; echo "Removed old local backup: $old_backup"; done
+fi
 
 trap - ERR
 log "Deployment succeeded"

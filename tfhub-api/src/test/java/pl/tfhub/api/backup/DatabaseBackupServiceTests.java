@@ -91,8 +91,8 @@ class DatabaseBackupServiceTests {
 	@Test
 	void removesOnlyExpiredVerifiedBackupsAfterSuccessfulUpload() throws Exception {
 		List<DatabaseBackupStorage.RemoteBackup> remote = new ArrayList<>();
-		for (int i = 0; i < 14; i++) {
-			String name = "tfhub-db-20260101T000000000Z-" + String.format("%032x", i) + ".dump";
+		for (int i = 0; i < 31; i++) {
+			String name = "tfhub-db-202601" + String.format("%02d", i + 1) + "T000000000Z-" + String.format("%032x", i) + ".dump";
 			jdbc.update("""
 					INSERT INTO database_backup_jobs
 					(file_name, status, started_at, finished_at, file_size, stored)
@@ -108,9 +108,24 @@ class DatabaseBackupServiceTests {
 		service.start();
 		await("SUCCESS");
 		var deadline = Instant.now().plusSeconds(10);
-		while (Instant.now().isBefore(deadline) && service.status().storedCount() != 14) Thread.sleep(50);
+		while (Instant.now().isBefore(deadline) && service.status().storedCount() != 30) Thread.sleep(50);
 		verify(storage).delete(remote.getFirst().fileName());
-		assertEquals(14, service.status().storedCount());
+		verify(storage, never()).delete(remote.get(2).fileName());
+		assertEquals(30, service.status().storedCount());
+	}
+
+	@Test
+	void anEarlierErrorIsHiddenAfterALaterSuccess() {
+		jdbc.update("""
+				INSERT INTO database_backup_jobs (file_name, status, started_at, finished_at, error_message) VALUES
+				('failed.dump', 'FAILED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'Błąd')
+				""");
+		assertEquals("Błąd", service.status().lastError());
+		jdbc.update("""
+				INSERT INTO database_backup_jobs (file_name, status, started_at, finished_at, file_size, stored) VALUES
+				('later.dump', 'SUCCESS', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 12, TRUE)
+				""");
+		assertNull(service.status().lastError());
 	}
 
 	@Test

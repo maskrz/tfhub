@@ -218,7 +218,8 @@ restore or startup with a different database state.
 
 The API creates an encrypted full database backup daily at 03:00 server local
 time and an ADMIN can also start one from **Konfiguracja → Kopia bazy danych**.
-The last 14 confirmed backups, including manual backups, are retained under
+Confirmed backups, including manual ones, are retained for the last 30 days and
+the last 12 months (one per day and one per month) under
 `tfhub-crypt:database-backups/` when the existing configured backup path is
 `.`; a configured subdirectory is used as the parent instead. The remote must be the configured `crypt`
 remote and its underlying Google Drive destination must be private. The
@@ -322,6 +323,17 @@ until the restored database and its images have been validated.
 ## 11. Updates and operations
 
 The production commands in the runbook consistently use `docker-compose.prod.yml` and `.env.production`.
+
+Update with `./deploy.sh` on the Pi (latest `origin/main`) or `./deploy.sh <commit>`. The script:
+
+1. shows the deployed and the target commit, the Flyway migrations between them, and a warning if GitHub Actions has not passed for the target, then asks for confirmation;
+2. saves a database dump in `~/tfhub-backups`;
+3. builds the images, restarts the services, waits for their health checks and runs a smoke test;
+4. after success, records the commit in `.deployed-commit`, tags the images `:deployed` and keeps the newest five local dumps.
+
+The images of the version that worked before are tagged `:previous`. Repeating a failed deployment does not change the recorded commit or replace those images. The script never rolls back the database: old code works only if it is compatible with the current schema.
+
+Set `TFHUB_TRAINING_IMPORT_PROCESSING_ENABLED=false` in `.env.production` to stop photo recognition; uploaded photos then wait in the queue.
 
 Operational requirements:
 

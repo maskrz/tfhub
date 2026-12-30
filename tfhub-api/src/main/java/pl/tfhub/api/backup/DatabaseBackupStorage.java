@@ -30,6 +30,25 @@ public class DatabaseBackupStorage {
 
 	public void uploadAndVerify(Path file, String name, long size) {
 		String remote = remoteFile(name);
+		try {
+			upload(file, remote, size);
+		} catch (RuntimeException exception) {
+			// Without a confirmation the file would never be listed, so retention could not remove it later.
+			deleteQuietly(remote, exception);
+			deleteQuietly(remote + ".verified", exception);
+			throw exception;
+		}
+	}
+
+	private void deleteQuietly(String remote, RuntimeException cause) {
+		try {
+			rclone.run("deletefile", remote);
+		} catch (BackupStorageException exception) {
+			cause.addSuppressed(exception);
+		}
+	}
+
+	private void upload(Path file, String remote, long size) {
 		rclone.run("copyto", "--immutable", file.toString(), remote);
 		JsonNode entry = objectMapper.readTree(rclone.run("lsjson", "--stat", remote));
 		if (!entry.has("Size") || entry.get("Size").asLong(-1) != size) {
