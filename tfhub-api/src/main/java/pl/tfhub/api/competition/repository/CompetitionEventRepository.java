@@ -20,6 +20,12 @@ public interface CompetitionEventRepository extends JpaRepository<CompetitionEve
 	Optional<CompetitionEvent> findByNormalizedName(@Param("name") String name);
 
 	@Query(value = """
+			SELECT * FROM competition_events
+			WHERE LOWER(TRIM(pzla_name)) = LOWER(TRIM(:pzlaName))
+			""", nativeQuery = true)
+	Optional<CompetitionEvent> findByNormalizedPzlaName(@Param("pzlaName") String pzlaName);
+
+	@Query(value = """
 			SELECT EXISTS (
 				SELECT 1 FROM competition_events
 				WHERE LOWER(TRIM(name)) = LOWER(TRIM(:name))

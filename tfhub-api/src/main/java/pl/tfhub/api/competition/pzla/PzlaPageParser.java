@@ -10,9 +10,11 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -69,8 +71,9 @@ public class PzlaPageParser {
 
 		List<PzlaSeason> availableSeasons = findAvailableSeasons(document.links);
 		List<PzlaResult> results = new ArrayList<>();
+		Map<String, Integer> identities = new HashMap<>();
 		for (HtmlRow row : document.rows) {
-			PzlaResult result = parseResultRow(row, resultSeason, seasonType);
+			PzlaResult result = parseResultRow(row, resultSeason, seasonType, identities);
 			if (result != null) {
 				results.add(result);
 			}
@@ -87,7 +90,8 @@ public class PzlaPageParser {
 	private PzlaResult parseResultRow(
 			HtmlRow row,
 			int season,
-			CompetitionSeasonType seasonType) {
+			CompetitionSeasonType seasonType,
+			Map<String, Integer> identities) {
 		if (row.cells.size() < 5) {
 			return null;
 		}
@@ -147,7 +151,9 @@ public class PzlaPageParser {
 						normalize(resultRound),
 						normalize(competitionName),
 						normalize(location));
-		String fingerprint = sha256(identity);
+		// A heat and a final listed without a series look the same; the position on the page tells them apart.
+		int occurrence = identities.merge(identity, 1, Integer::sum);
+		String fingerprint = sha256(occurrence == 1 ? identity : identity + "|#" + occurrence);
 		String sourceKey = eventSourceId == null || competitionSourceId == null ? null : fingerprint;
 
 		return new PzlaResult(
@@ -204,8 +210,8 @@ public class PzlaPageParser {
 
 	private String unitFor(String discipline) {
 		String value = normalize(discipline);
-		if (value.contains("wieloboj") || value.contains("piecioboj")
-				|| value.contains("siedmioboj") || value.contains("dziesiecioboj")) {
+		// Every combined event: trójbój, czwórbój, pięciobój, siedmiobój, dziesięciobój, wielobój.
+		if (value.contains("boj")) {
 			return "pkt";
 		}
 		if (value.contains("skok") || value.contains("wzwyz") || value.contains("tyczka")

@@ -76,7 +76,12 @@
       <input id="athlete-pzla-id" class="field-control" type="text" inputmode="numeric"
         autocomplete="off" maxlength="20" formControlName="pzlaId"
         [attr.aria-invalid]="fieldError('pzlaId') ? 'true' : null"
-        aria-describedby="athlete-pzla-id-error" />
+        aria-describedby="athlete-pzla-id-error athlete-pzla-id-warning" />
+      <span id="athlete-pzla-id-warning" role="status">
+        @if (replacesPzlaId()) {
+          Po zapisaniu wyniki pobrane dla poprzedniego identyfikatora zostaną usunięte.
+        }
+      </span>
       @if (fieldError('pzlaId'); as message) {
         <span class="field-error" id="athlete-pzla-id-error">{{ message }}</span>
       }

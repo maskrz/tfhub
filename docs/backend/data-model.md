@@ -117,6 +117,7 @@ erDiagram
     COMPETITION_EVENTS {
         bigint id PK
         varchar name UK
+        varchar pzla_name UK "nullable"
         varchar unit
         boolean active
     }
@@ -221,7 +222,7 @@ Allowed Java enum values:
 - Inactive athletes remain available when viewing historical results.
 - Inactive athletes should be excluded from active athlete lists by default.
 
-The optional `pzla_id` is entered by an administrator or a coach of the athlete's group. The database enforces digits-only formatting and uniqueness for non-null values. Clearing the identifier disables PZLA synchronization but does not delete already imported historical results.
+The optional `pzla_id` is entered by an administrator or a coach of the athlete's group. The database enforces digits-only formatting and uniqueness for non-null values. Clearing the identifier disables PZLA synchronization but does not delete already imported historical results. Replacing it with a different identifier deletes all of the athlete's results with source `PZLA`, including manually edited ones, because they belong to another person; `MANUAL` results are kept.
 
 Birth year is used instead of a full date of birth. Age-related statistics are based on the athlete's birth year.
 
@@ -359,15 +360,17 @@ Official results are not `TestResult` records. They are stored in the separate `
 
 `competition_events` stores a unique discipline name, its unit, and active state. Events with results are retained and deactivated rather than deleted. Units are the event's canonical unit (`s`, `m`, `pkt`, or another explicitly supported unit); each competition result snapshots its unit so later catalog changes do not reinterpret historical values.
 
+`pzla_name` is the discipline name used by PZLA. Synchronization looks an event up by it first and by the visible name second, so a renamed event keeps receiving its results. It is set on the first import, never changes on a rename, and is unique when present. All combined events (names containing `bój`) are imported in `pkt`.
+
 ### 7.2 CompetitionResult
 
 Each row belongs to one athlete and one competition event. It stores the competition date as `DATE`, PZLA's original mark, an optional normalized numeric value, the snapshotted unit, optional wind, season and indoor/outdoor classification (for the current-season page, which has no such marker, the result date decides: April-October is `OUTDOOR`, otherwise `INDOOR`; re-synchronization corrects previously stored `UNKNOWN` values), competition name/location, round metadata, and source (`PZLA` or `MANUAL`). Place, ambiguous trailing PZLA columns, and field-event attempts are not stored.
 
-For PZLA imports, `source_fingerprint` is unique per athlete and is used to upsert repeated rows and mark/wind corrections. `source_record_key` is retained when a stable source key can be derived. Manual rows have no source key or fingerprint. No competition result operation modifies `test_results`.
+For PZLA imports, `source_fingerprint` is unique per athlete and is used to upsert repeated rows and mark/wind corrections. `source_record_key` is retained when a stable source key can be derived. When one page lists the same discipline, meeting and date more than once without a series (for example a heat and a final), the position among those rows is part of the fingerprint, so each is stored. Manual rows have no source key or fingerprint. PZLA always wins: synchronization of a season overwrites manual edits of its imported results and restores deleted ones, and the user interface warns about it. No competition result operation modifies `test_results`.
 
 ### 7.3 CompetitionSyncRun
 
-`competition_sync_runs` records current-season or full-history synchronization attempts, status, timestamps, and safe error code/message. A partial unique index allows at most one queued or running synchronization per athlete. A failed retrieval is recorded without applying a partial result set; imported rows are applied together only after all pages for that run have been retrieved and parsed.
+`competition_sync_runs` records current-season or full-history synchronization attempts, status, timestamps, and safe error code/message. A partial unique index allows at most one queued or running synchronization per athlete. A failed retrieval is recorded without applying a partial result set; imported rows are applied together only after all pages for that run have been retrieved and parsed. If the athlete's PZLA ID changed in the meantime, nothing is saved and the run fails with `PZLA_ID_CHANGED`. A run that does not fit in the work queue is reported as failed immediately (`WORKER_QUEUE_FULL`); group synchronization lists that athlete as skipped.
 
 TLS handshake failures are not retried. A `PZLA_TLS_CERTIFICATE_INVALID` status indicates that Java could not validate the certificate chain; check the server-provided intermediate certificates and the JVM truststore. Certificate and hostname verification must remain enabled.
 
@@ -477,6 +480,8 @@ The authentication and training-group tables were introduced through `V3__add_us
 Existing applied migrations must not be modified.
 
 Migration `V18__create_competition_results.sql` adds the optional athlete PZLA ID and the competition event, result, and synchronization-run tables. It preserves all existing `test_results`.
+
+Migration `V28__add_competition_event_pzla_name.sql` adds `competition_events.pzla_name`, fills it for events with imported results, and changes imported combined events and their results from `s` to `pkt`.
 
 Hibernate uses schema validation and must not modify the schema automatically.
 

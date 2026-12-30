@@ -18,6 +18,10 @@ public class CompetitionEvent {
 	@Column(nullable = false, length = 150)
 	private String name;
 
+	/** The name used by PZLA; synchronization finds the event by it even after a rename. */
+	@Column(name = "pzla_name", length = 150)
+	private String pzlaName;
+
 	@Column(nullable = false, length = 10)
 	private String unit;
 
@@ -38,6 +42,14 @@ public class CompetitionEvent {
 
 	public String getName() {
 		return name;
+	}
+
+	public String getPzlaName() {
+		return pzlaName;
+	}
+
+	public void linkToPzla(String pzlaName) {
+		this.pzlaName = pzlaName;
 	}
 
 	public String getUnit() {

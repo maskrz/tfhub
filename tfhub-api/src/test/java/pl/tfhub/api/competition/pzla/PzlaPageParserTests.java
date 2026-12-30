@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import pl.tfhub.api.competition.enums.CompetitionSeasonType;
 
 class PzlaPageParserTests {
@@ -111,6 +113,34 @@ class PzlaPageParserTests {
 
 		assertThat(corrected.sourceFingerprint()).isEqualTo(original.sourceFingerprint());
 		assertThat(corrected.originalMark()).isEqualTo("14.12");
+	}
+
+	@Test
+	void keepsAHeatAndAFinalWithoutASeriesApart() {
+		String rows = """
+				<tr><td title="40160">60 m</td><td title="Miejsce: 3"><b>8.10</b></td><td></td><td>2025-02-14</td>
+				<td title="Hala"><a href="mityng.php?Nr[]=12345">Toruń</a></td><td></td></tr>
+				<tr><td title="40160">60 m</td><td title="Miejsce: 2"><b>8.02</b></td><td></td><td>2025-02-14</td>
+				<td title="Hala"><a href="mityng.php?Nr[]=12345">Toruń</a></td><td></td></tr>
+				</table></body>
+				""";
+		String html = html().replace("</table></body>", rows);
+
+		var first = parser.parse(html, "163067", null, null).results();
+		var second = parser.parse(html, "163067", null, null).results();
+
+		assertThat(first).extracting(PzlaResult::originalMark).contains("8.10", "8.02");
+		assertThat(first).extracting(PzlaResult::sourceFingerprint).doesNotHaveDuplicates();
+		assertThat(second).isEqualTo(first);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"Trójbój", "Czwórbój", "Pięciobój", "Siedmiobój", "Dziesięciobój", "Wielobój"})
+	void combinedEventsAreMeasuredInPoints(String discipline) {
+		var results = parser.parse(html().replace("100 m", discipline), "163067", null, null).results();
+
+		assertThat(results.getFirst().eventName()).isEqualTo(discipline);
+		assertThat(results.getFirst().unit()).isEqualTo("pkt");
 	}
 
 	@Test

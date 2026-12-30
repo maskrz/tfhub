@@ -16,6 +16,7 @@ import ch.qos.logback.core.read.ListAppender;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,7 @@ import pl.tfhub.api.athlete.enums.Gender;
 import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.competition.dto.response.CompetitionSyncStatusResponse;
+import pl.tfhub.api.competition.dto.response.GroupCompetitionSyncResponse;
 import pl.tfhub.api.competition.entity.CompetitionSyncRun;
 import pl.tfhub.api.competition.enums.CompetitionSeasonType;
 import pl.tfhub.api.competition.enums.CompetitionSyncMode;
@@ -94,7 +96,7 @@ class CompetitionSyncServiceTests {
 		assertThat(response.status()).isEqualTo(CompetitionSyncStatus.RUNNING);
 		verify(pageSource).fetchCurrentSeason("163067");
 		verify(pageSource, never()).fetchSeason(any(), any());
-		verify(stateService).complete(anyLong(), any());
+		verify(stateService).complete(anyLong(), any(), any());
 	}
 
 	@Test
@@ -112,7 +114,7 @@ class CompetitionSyncServiceTests {
 				2025, CompetitionSeasonType.OUTDOOR));
 		verify(pageSource).fetchSeason("163067", new pl.tfhub.api.competition.pzla.PzlaSeason(
 				2025, CompetitionSeasonType.INDOOR));
-		verify(stateService).complete(anyLong(), any());
+		verify(stateService).complete(anyLong(), any(), any());
 	}
 
 	@Test
@@ -124,8 +126,35 @@ class CompetitionSyncServiceTests {
 
 		service.startSync(8L, CompetitionSyncMode.FULL_HISTORY);
 
-		verify(stateService, never()).complete(anyLong(), any());
+		verify(stateService, never()).complete(anyLong(), any(), any());
 		verify(stateService).fail(72L, "PZLA_CONNECTION_FAILED", "Could not retrieve results from PZLA");
+	}
+
+	@Test
+	void aFullQueueIsReportedAsFailedInsteadOfQueued() {
+		CompetitionSyncRun queued = new CompetitionSyncRun(8L, CompetitionSyncMode.CURRENT_SEASON);
+		ReflectionTestUtils.setField(queued, "id", 72L);
+		CompetitionSyncRun failed = new CompetitionSyncRun(8L, CompetitionSyncMode.CURRENT_SEASON);
+		ReflectionTestUtils.setField(failed, "id", 72L);
+		failed.fail(Instant.now(), "WORKER_QUEUE_FULL", "Synchronizacja nie może zostać teraz uruchomiona");
+		when(stateService.createRun(8L, CompetitionSyncMode.CURRENT_SEASON)).thenReturn(queued);
+		when(stateService.getRun(72L)).thenReturn(failed);
+		when(stateService.lastSuccessfulRun(8L)).thenReturn(Optional.empty());
+		when(athleteService.getAthlete(8L)).thenReturn(new AthleteResponse(
+				8L, "Jan", "Kowalski", 2010, Gender.MALE, true, null, List.of(), "163067", true));
+		when(athleteService.getPzlaSyncTargetsForGroup(3L))
+				.thenReturn(List.of(new AthleteService.PzlaSyncTarget(8L, "163067")));
+		doThrow(new RejectedExecutionException()).when(taskExecutor).execute(any(Runnable.class));
+
+		CompetitionSyncStatusResponse response = service.startSync(8L, CompetitionSyncMode.CURRENT_SEASON);
+		var group = service.startGroupSync(3L, CompetitionSyncMode.CURRENT_SEASON);
+
+		assertThat(response.status()).isEqualTo(CompetitionSyncStatus.FAILED);
+		assertThat(response.errorCode()).isEqualTo("WORKER_QUEUE_FULL");
+		assertThat(group.submitted()).isEmpty();
+		assertThat(group.skipped()).singleElement()
+				.extracting(GroupCompetitionSyncResponse.SkippedAthlete::reason)
+				.isEqualTo("Synchronizacja nie może zostać teraz uruchomiona");
 	}
 
 	@Test

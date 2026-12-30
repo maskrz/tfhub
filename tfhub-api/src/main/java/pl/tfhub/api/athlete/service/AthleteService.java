@@ -15,6 +15,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.athlete.dto.request.ChangeAthleteStatusRequest;
 import pl.tfhub.api.athlete.dto.request.CreateAthleteRequest;
@@ -32,6 +33,7 @@ import pl.tfhub.api.athlete.exception.PzlaIdConflictException;
 import pl.tfhub.api.athlete.repository.AthleteAliasRepository;
 import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.competition.service.ImportedCompetitionResultService;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
 import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
 import pl.tfhub.api.traininggroup.repository.TrainingGroupRepository;
@@ -45,17 +47,20 @@ public class AthleteService {
 	private final TrainingGroupRepository trainingGroupRepository;
 	private final AccessScopeService accessScopeService;
 	private final AthleteAliasRepository athleteAliasRepository;
+	private final ImportedCompetitionResultService importedResultService;
 
 	@Autowired
 	public AthleteService(
 			AthleteRepository athleteRepository,
 			TrainingGroupRepository trainingGroupRepository,
 			AccessScopeService accessScopeService,
-			AthleteAliasRepository athleteAliasRepository) {
+			AthleteAliasRepository athleteAliasRepository,
+			ImportedCompetitionResultService importedResultService) {
 		this.athleteRepository = athleteRepository;
 		this.trainingGroupRepository = trainingGroupRepository;
 		this.accessScopeService = accessScopeService;
 		this.athleteAliasRepository = athleteAliasRepository;
+		this.importedResultService = importedResultService;
 	}
 
 	@Transactional
@@ -300,15 +305,31 @@ public class AthleteService {
 		}
 	}
 
+	/** Locks the athlete until the end of the transaction, so the returned PZLA ID stays current. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public String lockPzlaId(long id) {
+		return athleteRepository.findByIdForUpdate(id)
+				.orElseThrow(() -> new AthleteNotFoundException(id))
+				.getPzlaId();
+	}
+
+	/** Replacing an ID with a different one deletes the results imported so far: they belong to another person. */
 	@Transactional
 	public AthleteResponse updatePzlaId(long id, UpdateAthletePzlaIdRequest request) {
 		accessScopeService.requireAthleteManagement(id);
-		Athlete athlete = athleteRepository.findById(id)
+		Athlete athlete = athleteRepository.findByIdForUpdate(id)
 				.orElseThrow(() -> new AthleteNotFoundException(id));
+		String previousPzlaId = athlete.getPzlaId();
+		boolean replaced = previousPzlaId != null && request.pzlaId() != null
+				&& !previousPzlaId.equals(request.pzlaId());
 		athlete.changePzlaId(request.pzlaId());
 		try {
 			Athlete saved = athleteRepository.saveAndFlush(athlete);
-			return toResponse(saved, aliasesFor(List.of(saved)).getOrDefault(id, List.of()));
+			AthleteResponse response = toResponse(saved, aliasesFor(List.of(saved)).getOrDefault(id, List.of()));
+			if (replaced) {
+				importedResultService.deleteImportedResults(id);
+			}
+			return response;
 		} catch (DataIntegrityViolationException exception) {
 			throw translateConstraint(exception);
 		}

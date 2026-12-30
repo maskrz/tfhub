@@ -103,7 +103,7 @@ class CompetitionSyncSecurityTests {
 			var remainingAuthentication = executor.submit(
 					() -> SecurityContextHolder.getContext().getAuthentication()).get(5, TimeUnit.SECONDS);
 			assertThat(remainingAuthentication).isNull();
-			verify(state).complete(eq(72L), any());
+			verify(state).complete(eq(72L), eq("163067"), any());
 			verify(state, never()).fail(eq(72L), any(), any());
 			verify(pages).fetchCurrentSeason("163067");
 		} finally {

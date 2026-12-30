@@ -82,6 +82,7 @@ describe('AthleteProfilePage', () => {
     getAthleteResults: ReturnType<typeof vi.fn>;
     getAthleteSyncStatus: ReturnType<typeof vi.fn>;
     startAthleteSync: ReturnType<typeof vi.fn>;
+    deleteResult: ReturnType<typeof vi.fn>;
   };
   let setUserRole: (role: string) => void;
 
@@ -106,6 +107,7 @@ describe('AthleteProfilePage', () => {
       getAthleteResults: vi.fn(() => of([competitionResult])),
       getAthleteSyncStatus: vi.fn(() => of(syncStatus)),
       startAthleteSync: vi.fn(() => of(syncStatus)),
+      deleteResult: vi.fn(() => of(undefined)),
     };
     const currentUser = signal({ authenticated: true, userId: 1, username: 'user', roles: [role], athleteId: role === 'ATHLETE' ? 8 : null });
     setUserRole = (nextRole) => currentUser.update((user) => ({ ...user, roles: [nextRole] }));
@@ -314,6 +316,32 @@ describe('AthleteProfilePage', () => {
       .toBe('2025:OUTDOOR');
     expect(competitionApi.getAthleteResults).toHaveBeenCalledOnce();
     expect(competitionApi.getAthleteSyncStatus).toHaveBeenCalledOnce();
+  });
+
+  it.each([['PZLA', true], ['MANUAL', false]] as const)(
+    'warns that synchronization undoes changes to a %s result: %s', async (source, warns) => {
+      await createPage();
+      const confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+      const result = { ...competitionResult, source };
+
+      fixture.componentInstance.deleteCompetitionResult(result);
+      expect(String(confirm.mock.calls[0][0]).includes('wróci przy następnej synchronizacji')).toBe(warns);
+      expect(competitionApi.deleteResult).not.toHaveBeenCalled();
+
+      fixture.componentInstance.openCompetitionResultForm(result);
+      fixture.detectChanges();
+      const form = fixture.nativeElement.querySelector('app-competition-result-form') as HTMLElement;
+      expect(form.textContent?.includes('cofnie Twoje zmiany')).toBe(warns);
+      confirm.mockRestore();
+    });
+
+  it('reloads competition results only when the PZLA ID was changed', async () => {
+    await createPage({ ...athlete, pzlaId: '163067' });
+
+    fixture.componentInstance.onAthleteSaved({ ...athlete, pzlaId: '163067' });
+    expect(competitionApi.getAthleteResults).toHaveBeenCalledTimes(1);
+    fixture.componentInstance.onAthleteSaved({ ...athlete, pzlaId: '200000' });
+    expect(competitionApi.getAthleteResults).toHaveBeenCalledTimes(2);
   });
 
   it('shows the general trainings link only to athlete accounts', async () => {

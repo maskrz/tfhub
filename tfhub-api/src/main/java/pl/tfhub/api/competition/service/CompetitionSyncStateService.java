@@ -7,6 +7,7 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.competition.entity.CompetitionEvent;
 import pl.tfhub.api.competition.entity.CompetitionResult;
 import pl.tfhub.api.competition.entity.CompetitionSyncRun;
@@ -17,6 +18,7 @@ import pl.tfhub.api.competition.exception.CompetitionSyncAlreadyRunningException
 import pl.tfhub.api.competition.exception.CompetitionSyncNotFoundException;
 import pl.tfhub.api.competition.exception.CompetitionEventNotFoundException;
 import pl.tfhub.api.competition.pzla.PzlaResult;
+import pl.tfhub.api.competition.pzla.PzlaSynchronizationException;
 import pl.tfhub.api.competition.repository.CompetitionEventRepository;
 import pl.tfhub.api.competition.repository.CompetitionResultRepository;
 import pl.tfhub.api.competition.repository.CompetitionSyncRunRepository;
@@ -29,14 +31,17 @@ public class CompetitionSyncStateService {
 	private final CompetitionSyncRunRepository runRepository;
 	private final CompetitionEventRepository eventRepository;
 	private final CompetitionResultRepository resultRepository;
+	private final AthleteService athleteService;
 
 	public CompetitionSyncStateService(
 			CompetitionSyncRunRepository runRepository,
 			CompetitionEventRepository eventRepository,
-			CompetitionResultRepository resultRepository) {
+			CompetitionResultRepository resultRepository,
+			AthleteService athleteService) {
 		this.runRepository = runRepository;
 		this.eventRepository = eventRepository;
 		this.resultRepository = resultRepository;
+		this.athleteService = athleteService;
 	}
 
 	@Transactional
@@ -62,8 +67,14 @@ public class CompetitionSyncStateService {
 	}
 
 	@Transactional
-	public CompetitionSyncRun complete(long runId, List<PzlaResult> importedResults) {
+	public CompetitionSyncRun complete(long runId, String fetchedPzlaId, List<PzlaResult> importedResults) {
 		CompetitionSyncRun run = findRun(runId);
+		// Locked, so results of the previous PZLA ID cannot be saved after the ID was changed.
+		if (!fetchedPzlaId.equals(athleteService.lockPzlaId(run.getAthleteId()))) {
+			throw new PzlaSynchronizationException(
+					"PZLA_ID_CHANGED",
+					"Identyfikator PZLA zmienił się podczas synchronizacji. Uruchom ją ponownie.");
+		}
 		for (PzlaResult imported : importedResults) {
 			upsert(run.getAthleteId(), imported);
 		}
@@ -114,11 +125,9 @@ public class CompetitionSyncStateService {
 	}
 
 	private void upsert(long athleteId, PzlaResult imported) {
-		CompetitionEvent event = eventRepository.findByNormalizedName(imported.eventName())
-				.orElseGet(() -> eventRepository.saveAndFlush(
-						new CompetitionEvent(imported.eventName(), imported.unit())));
+		CompetitionEvent event = findOrCreateEvent(imported);
 		if (!event.getUnit().equals(imported.unit())) {
-			throw new pl.tfhub.api.competition.pzla.PzlaSynchronizationException(
+			throw new PzlaSynchronizationException(
 					"PZLA_EVENT_UNIT_MISMATCH",
 					"An imported discipline has a different unit from the event catalog");
 		}
@@ -164,6 +173,17 @@ public class CompetitionSyncStateService {
 					imported.sourceFingerprint());
 		}
 		resultRepository.save(result);
+	}
+
+	private CompetitionEvent findOrCreateEvent(PzlaResult imported) {
+		CompetitionEvent event = eventRepository.findByNormalizedPzlaName(imported.eventName())
+				.or(() -> eventRepository.findByNormalizedName(imported.eventName()))
+				.orElseGet(() -> new CompetitionEvent(imported.eventName(), imported.unit()));
+		if (event.getPzlaName() == null) {
+			event.linkToPzla(imported.eventName());
+			return eventRepository.saveAndFlush(event);
+		}
+		return event;
 	}
 
 	private CompetitionSyncRun findRun(long id) {

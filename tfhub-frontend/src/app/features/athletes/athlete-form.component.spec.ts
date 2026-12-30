@@ -1,0 +1,80 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import { AthleteFormComponent } from './athlete-form.component';
+import { AthleteResponse } from './athlete.model';
+import { AthletesApiService } from './athletes-api.service';
+
+describe('AthleteFormComponent PZLA ID', () => {
+  let fixture: ComponentFixture<AthleteFormComponent>;
+  let api: { updateAthlete: ReturnType<typeof vi.fn>; updatePzlaId: ReturnType<typeof vi.fn> };
+  let confirm: ReturnType<typeof vi.spyOn>;
+
+  async function create(pzlaId: string | null): Promise<void> {
+    const athlete: AthleteResponse = {
+      id: 8, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE',
+      active: true, canTrain: true, pzlaId, trainingGroupId: null, aliases: [],
+    };
+    api = { updateAthlete: vi.fn(() => of(athlete)), updatePzlaId: vi.fn(() => of(athlete)) };
+    await TestBed.configureTestingModule({
+      imports: [AthleteFormComponent],
+      providers: [
+        { provide: AthletesApiService, useValue: api },
+        { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([]) } },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal({ authenticated: true, userId: 1, username: 'u', roles: ['ADMIN'], athleteId: null }) },
+        },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AthleteFormComponent);
+    fixture.componentRef.setInput('mode', 'EDIT');
+    fixture.componentRef.setInput('athlete', athlete);
+    fixture.detectChanges();
+    confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+  }
+
+  function enterPzlaId(value: string): void {
+    const input = fixture.nativeElement.querySelector('#athlete-pzla-id') as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  afterEach(() => confirm.mockRestore());
+
+  it('saves nothing when replacing the ID is not confirmed', async () => {
+    await create('163067');
+    enterPzlaId('200000');
+    expect(fixture.nativeElement.querySelector('#athlete-pzla-id-warning').textContent).toContain('zostaną usunięte');
+
+    fixture.componentInstance.submit();
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(api.updateAthlete).not.toHaveBeenCalled();
+    expect(api.updatePzlaId).not.toHaveBeenCalled();
+  });
+
+  it('replaces the ID after confirmation', async () => {
+    await create('163067');
+    confirm.mockReturnValue(true);
+    enterPzlaId('200000');
+
+    fixture.componentInstance.submit();
+
+    expect(api.updatePzlaId).toHaveBeenCalledWith(8, '200000');
+  });
+
+  it.each([['163067', '', null], [null, '200000', '200000']])(
+    'does not ask when the ID %s becomes "%s"', async (previous, next, sent) => {
+      await create(previous);
+      enterPzlaId(next);
+
+      fixture.componentInstance.submit();
+
+      expect(confirm).not.toHaveBeenCalled();
+      expect(api.updatePzlaId).toHaveBeenCalledWith(8, sent);
+    });
+});

@@ -201,6 +201,12 @@ export class AthleteFormComponent {
         : {}),
     };
 
+    if (this.replacesPzlaId() && !globalThis.confirm(
+      'Zmiana identyfikatora PZLA usunie wszystkie wyniki zawodów pobrane dotąd z PZLA, także poprawione ręcznie. '
+      + 'Wyniki dodane ręcznie pozostaną. Czy chcesz kontynuować?')) {
+      return;
+    }
+
     this.setSaving(true);
     const athleteSaveRequest =
       this.mode === 'CREATE'
@@ -229,6 +235,13 @@ export class AthleteFormComponent {
         finalize(() => this.setSaving(false)),
       )
       .subscribe((athlete) => this.saved.emit(athlete));
+  }
+
+  /** Replacing the ID deletes the results imported for the previous one; adding or clearing it does not. */
+  replacesPzlaId(): boolean {
+    const previous = this.athlete?.pzlaId;
+    const next = this.form.controls.pzlaId.value.trim();
+    return this.mode === 'EDIT' && !!previous && !!next && next !== previous;
   }
 
   private setSaving(saving: boolean): void {

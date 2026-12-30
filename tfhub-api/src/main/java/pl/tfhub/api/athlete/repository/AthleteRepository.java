@@ -1,9 +1,11 @@
 package pl.tfhub.api.athlete.repository;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pl.tfhub.api.athlete.entity.Athlete;
@@ -57,6 +59,10 @@ public interface AthleteRepository extends JpaRepository<Athlete, Long>, JpaSpec
 	List<Athlete> findCandidatesInTrainingGroup(
 			@Param("trainingGroupId") long trainingGroupId,
 			@Param("query") String query);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT athlete FROM Athlete athlete WHERE athlete.id = :id")
+	Optional<Athlete> findByIdForUpdate(@Param("id") long id);
 
 	boolean existsByIdAndTrainingGroup_Id(long id, long trainingGroupId);
 

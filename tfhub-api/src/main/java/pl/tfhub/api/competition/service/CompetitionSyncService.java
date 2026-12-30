@@ -4,11 +4,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +24,6 @@ import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.competition.dto.response.CompetitionSyncStatusResponse;
 import pl.tfhub.api.competition.dto.response.GroupCompetitionSyncResponse;
 import pl.tfhub.api.competition.entity.CompetitionSyncRun;
-import pl.tfhub.api.competition.enums.CompetitionSeasonType;
 import pl.tfhub.api.competition.enums.CompetitionSyncMode;
 import pl.tfhub.api.competition.enums.CompetitionSyncStatus;
 import pl.tfhub.api.competition.exception.CompetitionSyncAlreadyRunningException;
@@ -42,6 +39,7 @@ import pl.tfhub.api.competition.pzla.PzlaSynchronizationException;
 public class CompetitionSyncService {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompetitionSyncService.class);
+	private static final String QUEUE_FULL_MESSAGE = "Synchronizacja nie może zostać teraz uruchomiona";
 
 	private final AthleteService athleteService;
 	private final AccessScopeService accessScopeService;
@@ -72,7 +70,9 @@ public class CompetitionSyncService {
 			throw new PzlaIdRequiredException();
 		}
 		CompetitionSyncRun run = stateService.createRun(athleteId, mode);
-		dispatch(run.getId());
+		if (!dispatch(run.getId())) {
+			run = stateService.getRun(run.getId());
+		}
 		return statusFor(run);
 	}
 
@@ -88,8 +88,12 @@ public class CompetitionSyncService {
 			}
 			try {
 				CompetitionSyncRun run = stateService.createRun(target.athleteId(), mode);
-				dispatch(run.getId());
-				submitted.add(statusFor(run));
+				if (dispatch(run.getId())) {
+					submitted.add(statusFor(run));
+				} else {
+					skipped.add(new GroupCompetitionSyncResponse.SkippedAthlete(
+							target.athleteId(), QUEUE_FULL_MESSAGE));
+				}
 			} catch (CompetitionSyncAlreadyRunningException exception) {
 				skipped.add(new GroupCompetitionSyncResponse.SkippedAthlete(
 						target.athleteId(), "Synchronizacja tego zawodnika już trwa"));
@@ -129,18 +133,21 @@ public class CompetitionSyncService {
 		}
 	}
 
-	private void dispatch(long runId) {
+	/** Returns false when the queue is full; the run is then already saved as failed. */
+	private boolean dispatch(long runId) {
 		SecurityContext context = SecurityContextHolder.createEmptyContext();
 		context.setAuthentication(SecurityContextHolder.getContext().getAuthentication());
 		try {
 			taskExecutor.execute(new DelegatingSecurityContextRunnable(() -> process(runId), context));
 			LOGGER.info("Competition synchronization run {} queued", runId);
+			return true;
 		} catch (RejectedExecutionException exception) {
 			stateService.fail(
 					runId,
 					"WORKER_QUEUE_FULL",
-					"Synchronizacja nie może zostać teraz uruchomiona");
+					QUEUE_FULL_MESSAGE);
 			LOGGER.warn("Competition synchronization run {} rejected: worker queue is full", runId);
+			return false;
 		}
 	}
 
@@ -167,7 +174,7 @@ public class CompetitionSyncService {
 					null,
 					null);
 			Map<String, PzlaResult> imported = new LinkedHashMap<>();
-			mergePage(imported, currentPage.results(), false);
+			mergePage(imported, currentPage.results());
 			LOGGER.info("Competition synchronization run {} parsed current season: {} results, {} historical seasons",
 					runId, currentPage.results().size(), currentPage.availableSeasons().size());
 			if (run.getMode() == CompetitionSyncMode.FULL_HISTORY) {
@@ -180,13 +187,13 @@ public class CompetitionSyncService {
 							athlete.pzlaId(),
 							season.year(),
 							season.type());
-					mergePage(imported, seasonPage.results(), true);
+					mergePage(imported, seasonPage.results());
 					LOGGER.info("Competition synchronization run {} parsed season {} {}: {} results",
 							runId, season.year(), season.type(), seasonPage.results().size());
 				}
 			}
 			stage = "saving results";
-			stateService.complete(runId, List.copyOf(imported.values()));
+			stateService.complete(runId, athlete.pzlaId(), List.copyOf(imported.values()));
 			LOGGER.info("Competition synchronization run {} completed: {} results in {} ms",
 					runId, imported.size(), (System.nanoTime() - startedAt) / 1_000_000);
 		} catch (PzlaSynchronizationException exception) {
@@ -204,28 +211,9 @@ public class CompetitionSyncService {
 		}
 	}
 
-	private void mergePage(
-			Map<String, PzlaResult> imported,
-			List<PzlaResult> pageResults,
-			boolean seasonPage) {
-		Set<String> pageKeys = new LinkedHashSet<>();
-		for (PzlaResult result : pageResults) {
-			if (!pageKeys.add(result.sourceFingerprint())) {
-				throw new PzlaSynchronizationException(
-						"PZLA_DUPLICATE_AMBIGUOUS", "PZLA returned ambiguous duplicate result rows");
-			}
-			PzlaResult previous = imported.get(result.sourceFingerprint());
-			if (previous == null || seasonPage) {
-				imported.put(result.sourceFingerprint(), result);
-			} else if (previous.originalMark().equals(result.originalMark())
-					&& previous.seasonType() == CompetitionSeasonType.UNKNOWN
-					&& result.seasonType() != CompetitionSeasonType.UNKNOWN) {
-				imported.put(result.sourceFingerprint(), result);
-			} else if (!previous.originalMark().equals(result.originalMark())) {
-				throw new PzlaSynchronizationException(
-						"PZLA_CORRECTION_AMBIGUOUS", "PZLA returned conflicting versions of the same result");
-			}
-		}
+	/** A season page is fetched later and is more precise than the current-season page, so it wins. */
+	private void mergePage(Map<String, PzlaResult> imported, List<PzlaResult> pageResults) {
+		pageResults.forEach(result -> imported.put(result.sourceFingerprint(), result));
 	}
 
 	private CompetitionSyncStatusResponse statusFor(CompetitionSyncRun run) {

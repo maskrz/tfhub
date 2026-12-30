@@ -298,7 +298,7 @@ Provide immediate, combinable filters for discipline and season (year together w
 
 The ADMIN competition-event catalog is accessible from the “Zarządzanie” menu. Its list follows the test-management layout, with local name search, an inactive filter, sorting, a status switch and an edit action.
 
-ADMIN and coaches of the athlete's group can create, edit, or delete competition results and trigger PZLA synchronization. They enter an optional digits-only PZLA athlete ID in the athlete edit form. Provide **Aktualny sezon** and **Pełna dostępna historia** synchronization modes, latest-attempt status/error, and last successful synchronization timestamp. ATHLETE can read only their own competition results; COACH reads only results for athletes in assigned groups.
+ADMIN and coaches of the athlete's group can create, edit, or delete competition results and trigger PZLA synchronization. They enter an optional digits-only PZLA athlete ID in the athlete edit form. Replacing an existing ID requires confirmation, because it deletes the results imported so far; adding or clearing the ID deletes nothing. Editing or deleting a result with source PZLA shows a warning that the next synchronization covering its season undoes the change. Provide **Aktualny sezon** and **Pełna dostępna historia** synchronization modes, latest-attempt status/error, and last successful synchronization timestamp. ATHLETE can read only their own competition results; COACH reads only results for athletes in assigned groups.
 
 Display loading, empty, retryable failure, and synchronization-in-progress states. Do not overwrite or otherwise modify TFHub test results. Group-wide synchronization is available to ADMIN and the group's coaches from the athlete list after selecting one group.
 

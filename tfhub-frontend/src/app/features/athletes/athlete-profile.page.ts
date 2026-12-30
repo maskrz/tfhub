@@ -331,7 +331,9 @@ export class AthleteProfilePage implements OnInit {
   }
 
   onAthleteSaved(athlete: AthleteResponse): void {
+    const pzlaIdChanged = (this.athlete()?.pzlaId ?? null) !== (athlete.pzlaId ?? null);
     this.athlete.set(athlete);
+    if (pzlaIdChanged) this.loadCompetitionData();
     this.isAthleteFormOpen.set(false);
     this.successMessage.set('Dane zawodnika zostały zapisane.');
   }
@@ -388,7 +390,11 @@ export class AthleteProfilePage implements OnInit {
 
   deleteCompetitionResult(result: CompetitionResult): void {
     if (!this.canManageAthlete() || this.deletingCompetitionResultId() !== null) return;
-    if (!globalThis.confirm(`Czy na pewno usunąć wynik zawodów „${result.originalMark}” z dnia ${this.formatDate(result.resultDate)}?`)) {
+    const question = `Czy na pewno usunąć wynik zawodów „${result.originalMark}” z dnia ${this.formatDate(result.resultDate)}?`;
+    const warning = result.source === 'PZLA'
+      ? ' Wynik pochodzi z PZLA i wróci przy następnej synchronizacji obejmującej ten sezon.'
+      : '';
+    if (!globalThis.confirm(question + warning)) {
       return;
     }
     this.deletingCompetitionResultId.set(result.id);

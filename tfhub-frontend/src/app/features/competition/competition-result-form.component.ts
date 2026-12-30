@@ -16,6 +16,9 @@ import {
   template: `
     <form class="result-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2 id="competition-result-form-title">{{ result ? 'Edytuj wynik zawodów' : 'Dodaj wynik zawodów' }}</h2>
+      @if (result?.source === 'PZLA') {
+        <p class="feedback">Ten wynik pochodzi z PZLA. Następna synchronizacja obejmująca ten sezon cofnie Twoje zmiany.</p>
+      }
       @if (loadingEvents()) {
         <p role="status">Ładowanie konkurencji...</p>
       }       @else if (eventsError(); as message) {
