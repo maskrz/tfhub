@@ -8,7 +8,7 @@ This flow applies only to TEMPO trainings. FREE_TEXT trainings have no athlete p
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – can complete any training.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can complete trainings in groups assigned to that coach.
 - The user is authenticated, the training exists, and backend UC-510 is available.
 

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
+import { UserRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { TrainingListItem } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
@@ -11,7 +12,7 @@ import { TrainingImportsApiService } from '../training-imports/training-imports-
 import { TrainingImportListItem, TrainingImportStatusResponse } from '../training-imports/training-import.model';
 
 const trainings: TrainingListItem[] = [
-  {
+  { canManage: true,
     id: 1,
     name: 'Trening wytrzymałościowy',
     trainingDate: '2026-11-10',
@@ -23,7 +24,7 @@ const trainings: TrainingListItem[] = [
     assignmentType: 'GROUP',
     assignedAthleteCount: 0,
   },
-  {
+  { canManage: true,
     id: 2,
     name: 'Sprint',
     trainingDate: '2026-11-12',
@@ -37,7 +38,7 @@ const trainings: TrainingListItem[] = [
   },
 ];
 
-const completedTraining: TrainingListItem = {
+const completedTraining: TrainingListItem = { canManage: true,
   id: 3,
   name: 'Trening techniczny',
   trainingDate: '2026-11-09',
@@ -50,7 +51,7 @@ const completedTraining: TrainingListItem = {
   assignedAthleteCount: 0,
 };
 
-const freeTextTraining: TrainingListItem = {
+const freeTextTraining: TrainingListItem = { canManage: true,
   id: 4,
   name: 'Trening techniczny',
   trainingDate: '2026-11-13',
@@ -63,7 +64,7 @@ const freeTextTraining: TrainingListItem = {
   assignedAthleteCount: 0,
 };
 
-const pendingImport: TrainingImportListItem = {
+const pendingImport: TrainingImportListItem = { canManage: true,
   id: 21,
   trainingGroupId: 1,
   trainingGroupName: 'Sprint',
@@ -124,7 +125,7 @@ describe('TrainingsPage', () => {
               authenticated: true,
               userId: 1,
               username: 'coach',
-              role: 'COACH',
+              firstName: null, lastName: null, roles: ['COACH'],
               athleteId: null,
             }),
           },
@@ -424,7 +425,7 @@ describe('TrainingsPage', () => {
   it('does not expose write actions to athletes', async () => {
     await createPage();
     const auth = TestBed.inject(AuthService);
-    auth.currentUser.set({ authenticated: true, userId: 2, username: 'athlete', role: 'ATHLETE', athleteId: 1 });
+    auth.currentUser.set({ authenticated: true, userId: 2, username: 'athlete', firstName: null, lastName: null, roles: ['ATHLETE'], athleteId: 1 });
     fixture.componentInstance.selectedIds.set([1]);
     fixture.componentInstance.actionsOpen.set(true);
     fixture.detectChanges();
@@ -436,11 +437,13 @@ describe('TrainingsPage', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Importuj z pliku JSON');
   });
 
-  it('offers per-training deletion to staff but never in the bulk menu', async () => {
+  it('offers per-training deletion to trainers but never in the bulk menu', async () => {
     await createPage();
     const auth = TestBed.inject(AuthService);
-    for (const role of ['ADMIN', 'COACH'] as const) {
-      auth.currentUser.set({ authenticated: true, userId: 1, username: 'staff', role, athleteId: null });
+    for (const roles of [['COACH'], ['ADMIN', 'COACH']] satisfies UserRole[][]) {
+      auth.currentUser.set({
+        authenticated: true, userId: 1, username: 'staff', firstName: null, lastName: null, roles, athleteId: null,
+      });
       fixture.componentInstance.selectedIds.set([1, 2]);
       fixture.componentInstance.actionsOpen.set(true);
       fixture.detectChanges();
@@ -920,5 +923,36 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
     expect(importsApi.getActive).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('Możliwy duplikat');
+  });
+
+  it('gives administrators a read-only list with printing and export', async () => {
+    await createPage();
+    const page = fixture.componentInstance;
+    TestBed.inject(AuthService).currentUser.set({
+      authenticated: true, userId: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], athleteId: null,
+    });
+    page.allTrainings.update((items) => items.map((item) => ({ ...item, canManage: false })));
+    page.selectedIds.set([1]);
+    page.actionsOpen.set(true);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.delete-training-button')).toBeNull();
+    expect(host.querySelector('.edit-training-link')).toBeNull();
+    expect(host.textContent).not.toContain('Dodaj trening');
+    expect(host.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');
+    expect(host.querySelector('.bulk-menu')?.textContent).toContain('Eksportuj do JSON');
+    expect(host.querySelector('.bulk-menu')?.textContent).not.toContain('Oznacz jako ukończony');
+  });
+
+  it('completes only the selected trainings the user may manage', async () => {
+    await createPage();
+    const page = fixture.componentInstance;
+    page.allTrainings.update((items) => items.map((item) => ({
+      ...item, status: 'PLANNED' as const, canManage: item.id === 1,
+    })));
+    page.selectedIds.set([1, 2]);
+    page.completeSelected();
+    expect(api.bulkComplete).toHaveBeenCalledWith([1]);
+    expect(page.successMessage()).toContain('Pominięto treningi innych trenerów: 1.');
   });
 });

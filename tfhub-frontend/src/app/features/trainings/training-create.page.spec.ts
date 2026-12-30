@@ -17,8 +17,8 @@ const groups: TrainingGroup[] = [
 
 describe('TrainingCreatePage', () => {
   let fixture: ComponentFixture<TrainingCreatePage>;
-  let groupsApi: { getAccessible: ReturnType<typeof vi.fn> };
-  let athletesApi: { getActive: ReturnType<typeof vi.fn> };
+  let groupsApi: { getAssigned: ReturnType<typeof vi.fn> };
+  let athletesApi: { getTrainable: ReturnType<typeof vi.fn> };
   let trainingsApi: {
     create: ReturnType<typeof vi.fn>;
     createFreeText: ReturnType<typeof vi.fn>;
@@ -27,11 +27,11 @@ describe('TrainingCreatePage', () => {
   async function createPage(
     createLoader: (request: CreateTrainingRequest) => Observable<CreateTrainingResponse> = () => of({ id: 77 }),
   ): Promise<void> {
-    groupsApi = { getAccessible: vi.fn(() => of(groups)) };
+    groupsApi = { getAssigned: vi.fn(() => of(groups)) };
     athletesApi = {
-      getActive: vi.fn(() => of([
-        { id: 1, firstName: 'Alex', lastName: 'Runner', birthYear: 2000, gender: 'MALE', active: true },
-        { id: 2, firstName: 'Sam', lastName: 'Runner', birthYear: 2001, gender: 'MALE', active: true },
+      getTrainable: vi.fn(() => of([
+        { id: 1, firstName: 'Alex', lastName: 'Runner', birthYear: 2000, gender: 'MALE', active: true, canTrain: true },
+        { id: 2, firstName: 'Sam', lastName: 'Runner', birthYear: 2001, gender: 'MALE', active: true, canTrain: true },
       ])),
     };
     trainingsApi = {
@@ -52,7 +52,7 @@ describe('TrainingCreatePage', () => {
               authenticated: true,
               userId: 1,
               username: 'coach',
-              role: 'COACH',
+              firstName: null, lastName: null, roles: ['COACH'],
               athleteId: null,
             }),
           },

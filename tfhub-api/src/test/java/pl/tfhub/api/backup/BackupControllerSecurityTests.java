@@ -14,6 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import pl.tfhub.api.support.TestData;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -136,8 +137,7 @@ class BackupControllerSecurityTests {
 	}
 
 	private void insertUser(String username, String role) {
-		jdbcTemplate.update(
-				"INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+		TestData.insertUser(jdbcTemplate,
 				username, passwordEncoder.encode(PASSWORD), role);
 	}
 

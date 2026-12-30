@@ -10,13 +10,13 @@ Uploading a photo must not create or modify a persisted training session.
 
 ## 2. Actors
 
-- **ADMIN** – can upload a training photo for any existing training group or active athlete.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH. Can view the active import list for all targets.
 - **COACH** – can upload for assigned groups or active athletes currently belonging to those groups.
 
 ## 3. Preconditions
 
 - The request is made by an authenticated user.
-- The user has the ADMIN or COACH role.
+- The user has the COACH role.
 - The selected group exists, or the selected individual athlete exists and is active.
 - The uploaded file contains exactly one training sheet photo.
 
@@ -26,10 +26,9 @@ Uploading a photo must not create or modify a persisted training session.
 
 - The assignment target must be selected before the photo is uploaded.
 - TEMPO imports require exactly one training group. FREE_TEXT imports require either one training group or one individual athlete, never both.
-- ADMIN can select any existing training group.
 - COACH can select only a group currently assigned to that coach.
 - The backend must validate group access using the authenticated user's current group assignments.
-- ADMIN may select any active athlete. COACH may select an active athlete only while assigned to that athlete's current group.
+- COACH may select an active athlete only while assigned to that athlete's current group.
 - The selected group defines the scope for TEMPO athlete recognition and matching. FREE_TEXT does not match recognized athlete rows.
 - The group or athlete assigned to an import is immutable throughout its processing, review and finalization lifecycle.
 
@@ -84,10 +83,9 @@ Uploading a photo must not create or modify a persisted training session.
 
 ## 5. Authorization Rules
 
-- Only authenticated ADMIN and COACH users may upload training photos.
-- ADMIN may upload photos for any existing training group.
+- Only authenticated COACH users may upload training photos.
 - COACH may upload photos only for groups currently assigned to that coach.
-- For individual FREE_TEXT imports, ADMIN may select any active athlete; COACH may select an active athlete only while assigned to that athlete's current group.
+- For individual FREE_TEXT imports, COACH may select an active athlete only while assigned to that athlete's current group.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.
 - The backend must not rely on client-supplied user identifiers, roles or group assignments.
 - Assignment authorization must be validated before accepting the upload.
@@ -95,7 +93,7 @@ Uploading a photo must not create or modify a persisted training session.
 ## 6. Validation and Error Scenarios
 
 - **Unauthenticated request:** access is rejected.
-- **User without ADMIN or COACH role:** access is rejected.
+- **User without COACH role:** access is rejected.
 - **Missing, conflicting or invalid assignment:** upload is rejected. TEMPO cannot target an individual athlete.
 - **Inactive, nonexistent or inaccessible athlete:** individual upload is rejected.
 - **Non-existing training group:** upload is rejected.
@@ -153,7 +151,7 @@ The response must not expose internal file storage paths, API credentials or oth
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can upload for any existing group or active individual athlete.
+1. ADMIN without the COACH role cannot upload.
 2. COACH can upload for assigned groups or active athletes currently in those groups.
 3. A group or eligible individual athlete must be selected before upload; TEMPO requires a group.
 4. Each upload contains exactly one image.

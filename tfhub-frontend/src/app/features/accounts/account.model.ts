@@ -3,6 +3,7 @@ import { UserRole } from '../../core/auth/auth.model';
 export interface AccountTrainingGroup {
   id: number;
   name: string;
+  mainTrainer: boolean;
 }
 
 export interface AccountAthlete {
@@ -17,7 +18,9 @@ export interface AccountAthlete {
 export interface AccountResponse {
   id: number;
   username: string;
-  role: UserRole;
+  firstName: string | null;
+  lastName: string | null;
+  roles: UserRole[];
   active: boolean;
   trainingGroups: AccountTrainingGroup[];
   athlete: AccountAthlete | null;
@@ -26,14 +29,18 @@ export interface AccountResponse {
 export interface CreateAccountRequest {
   username: string;
   password: string;
-  role: UserRole;
+  firstName: string;
+  lastName: string;
+  roles: UserRole[];
   trainingGroupIds: number[];
   athleteId: number | null;
 }
 
 export interface UpdateAccountRequest {
   username: string;
-  role: UserRole;
+  firstName: string;
+  lastName: string;
+  roles: UserRole[];
   trainingGroupIds: number[];
   athleteId: number | null;
 }

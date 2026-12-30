@@ -12,9 +12,9 @@ The FREE_TEXT editor also accepts optional multiline `equipment`. An omitted pro
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – can edit any training session.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can edit a group-assigned training only while currently assigned to its group; for ATHLETES-mode FREE_TEXT, only while currently assigned to every selected athlete's group.
-- The requester is authenticated and has the ADMIN or COACH role.
+- The requester is authenticated and has the COACH role.
 - The training exists.
 
 ## 3. Business Rules
@@ -29,7 +29,6 @@ The FREE_TEXT editor also accepts optional multiline `equipment`. An omitted pro
 
 ### 3.2 Authorization
 
-- ADMIN can edit any training.
 - COACH can edit group-assigned trainings belonging to groups currently assigned to that coach.
 - COACH can edit ATHLETES-mode FREE_TEXT only while currently assigned to every selected athlete's current group.
 - All coaches assigned to a group have identical permissions.
@@ -88,7 +87,7 @@ FREE_TEXT uses `PUT /api/trainings/{trainingId}/free-text`; the request contains
 
 ## 5. Validation and Error Scenarios
 
-- Reject unauthenticated users and users without ADMIN or COACH role.
+- Reject unauthenticated users and users without COACH role.
 - Reject a missing training; do not reveal an inaccessible training to an unassigned coach.
 - Reject edits to missing or inaccessible trainings and TEMPO edits that attempt to change the training group.
 - Reject FREE_TEXT requests with both assignment targets, no valid target for the selected mode, duplicate IDs, inactive/nonexistent athletes, or coach-inaccessible targets.
@@ -109,7 +108,7 @@ The full plan update, including any required creation/removal of derived `PENDIN
 
 ## 8. Acceptance Criteria
 
-1. ADMIN can edit any training; COACH can edit only while assigned to its group.
+1. ADMIN alone cannot edit; COACH can edit only while assigned to its group.
 2. Name, date, definition names/order, segment distances/rest/order can be edited.
 3. TEMPO group assignment cannot be changed. FREE_TEXT assignment can be changed only through its type-specific request and remains mutually exclusive.
 4. Existing definition and segment IDs remain stable when items are retained or reordered.

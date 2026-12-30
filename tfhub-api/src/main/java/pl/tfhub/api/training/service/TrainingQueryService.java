@@ -1,10 +1,13 @@
 package pl.tfhub.api.training.service;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.AccessDeniedException;
 import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.enums.TrainingType;
@@ -13,6 +16,11 @@ import pl.tfhub.api.user.enums.UserRole;
 
 @Service
 public class TrainingQueryService {
+
+    private static final Comparator<TrainingListItemResponse> NEWEST_FIRST = Comparator
+            .comparing(TrainingListItemResponse::trainingDate,
+                    Comparator.nullsFirst(Comparator.<LocalDate>reverseOrder()))
+            .thenComparing(TrainingListItemResponse::id, Comparator.reverseOrder());
 
     private final TrainingListRepository trainingListRepository;
     private final AccessScopeService accessScopeService;
@@ -36,17 +44,20 @@ public class TrainingQueryService {
             YearMonth month,
             boolean includeUndated) {
         var user = accessScopeService.currentUser();
-        if (user.role() == UserRole.ADMIN) {
-            return trainingListRepository.findAll(includeCompleted, trainingType, month, includeUndated);
+        Map<Long, TrainingListItemResponse> trainings = new LinkedHashMap<>();
+        if (user.hasRole(UserRole.ADMIN)) {
+            trainingListRepository.findAll(includeCompleted, trainingType, month, includeUndated)
+                    .forEach(training -> trainings.put(training.id(), training));
         }
-        if (user.role() == UserRole.COACH) {
-            return trainingListRepository.findForCoach(user.id(), includeCompleted, trainingType, month, includeUndated);
+        if (user.hasRole(UserRole.COACH)) {
+            trainingListRepository.findForCoach(user.id(), includeCompleted, trainingType, month, includeUndated)
+                    .forEach(training -> trainings.put(training.id(), training.manageable()));
         }
-        if (user.role() != UserRole.ATHLETE) {
-            throw new AccessDeniedException("Training access is required");
+        if (user.hasRole(UserRole.ATHLETE)) {
+            trainingListRepository.findForAthlete(accessScopeService.currentAthleteId(),
+                            includeCompleted, trainingType, month, includeUndated)
+                    .forEach(training -> trainings.putIfAbsent(training.id(), training));
         }
-        long athleteId = accessScopeService.currentAthleteId();
-        return trainingListRepository.findForAthlete(
-                athleteId, includeCompleted, trainingType, month, includeUndated);
+        return trainings.values().stream().sorted(NEWEST_FIRST).toList();
     }
 }

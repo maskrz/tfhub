@@ -172,7 +172,7 @@ class TrainingJsonImportServiceTests {
     @Test
     void rejectsAthleteBeforeReadingOrCreatingAnImport() {
         doThrow(new AccessDeniedException("Only coaches and administrators may import trainings"))
-                .when(access).requireCoachOrAdmin();
+                .when(access).requireCoach();
         var request = new TrainingJsonImportRequest(1, List.of(
                 new TrainingJsonImportItemRequest(true, null, TrainingAssignmentType.GROUP, 4L, List.of())));
 

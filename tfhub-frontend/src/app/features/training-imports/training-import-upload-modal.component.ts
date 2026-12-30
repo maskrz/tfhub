@@ -179,7 +179,7 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
   private loadGroups(): void {
     this.groupsLoading.set(true);
     this.groupsError.set(null);
-    this.groupsApi.getAccessible().pipe(
+    this.groupsApi.getAssigned().pipe(
       take(1),
       catchError((error: unknown) => {
         this.groupsError.set(this.getGroupsErrorMessage(error));
@@ -199,7 +199,7 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
   private loadAthletes(): void {
     this.athletesLoading.set(true);
     this.athletesError.set(null);
-    this.athletesApi.getActive().pipe(
+    this.athletesApi.getTrainable().pipe(
       take(1),
       catchError(() => {
         this.athletesError.set('Nie udało się pobrać dostępnych zawodników.');

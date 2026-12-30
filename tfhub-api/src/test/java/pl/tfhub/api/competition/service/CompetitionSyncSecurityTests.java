@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,7 +51,9 @@ class CompetitionSyncSecurityTests {
 		AthleteService athletes = mock(AthleteService.class);
 		CompetitionSyncStateService state = mock(CompetitionSyncStateService.class);
 		PzlaPageSource pages = mock(PzlaPageSource.class);
-		AccessScopeService access = new AccessScopeService(mock(JdbcClient.class));
+		AccessScopeService access = spy(new AccessScopeService(mock(JdbcClient.class)));
+		doNothing().when(access).requireAthleteManagement(8L);
+		doNothing().when(access).requireGroupManagement(3L);
 		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 		executor.setCorePoolSize(1);
 		executor.setMaxPoolSize(1);
@@ -79,7 +83,7 @@ class CompetitionSyncSecurityTests {
 			when(athletes.getAthlete(8L)).thenAnswer(invocation -> {
 				access.requireAdmin();
 				return new AthleteResponse(8L, "Jan", "Kowalski", 2010, Gender.MALE, true, null,
-						List.of(), "163067");
+						List.of(), "163067", true);
 			});
 			when(pages.fetchCurrentSeason("163067")).thenReturn("""
 					<html><body>ID zawodnika<br>163067 Sezon: 2026
@@ -109,8 +113,8 @@ class CompetitionSyncSecurityTests {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = UserRole.class, names = {"COACH", "ATHLETE"})
-	void nonAdminsCannotStartIndividualOrGroupSynchronization(UserRole role) {
+	@EnumSource(value = UserRole.class, names = "ATHLETE")
+	void athletesCannotStartIndividualOrGroupSynchronization(UserRole role) {
 		AthleteService athletes = mock(AthleteService.class);
 		CompetitionSyncStateService state = mock(CompetitionSyncStateService.class);
 		CompetitionSyncService service = new CompetitionSyncService(

@@ -84,7 +84,7 @@ public class TrainingImportUploadService {
 			throw new InvalidTrainingImportUploadException(
 					"Select one group, or one athlete for a FREE_TEXT import");
 		}
-		accessScopeService.requireCoachOrAdmin();
+		accessScopeService.requireCoach();
 		AuthenticatedUser authenticatedUser = accessScopeService.currentUser();
 		TrainingGroup group = null;
 		Athlete athlete = null;

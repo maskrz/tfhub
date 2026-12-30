@@ -8,13 +8,13 @@ The operation must enforce role-based access and training group assignment rules
 
 ## 2. Actors
 
-- **ADMIN** – can create a training session for any existing training group.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can create a training session only for a group currently assigned to that coach.
 
 ## 3. Preconditions
 
 - The request is made by an authenticated user.
-- The user has the ADMIN or COACH role.
+- The user has the COACH role.
 - The specified training group exists.
 
 ## 4. Business Rules
@@ -33,11 +33,10 @@ The operation must enforce role-based access and training group assignment rules
 
 ### 4.2 Training Group Assignment
 
-- ADMIN can create a training session for any existing training group.
 - COACH can create a training session only for a group currently assigned to that coach.
 - The backend must validate group access using the authenticated user's current group assignments.
 - The operation must not rely on client-supplied user identifiers or coach assignments.
-- For FREE_TEXT/ATHLETES, ADMIN may select any active athletes. COACH may select active athletes only when currently assigned to every selected athlete's current group.
+- For FREE_TEXT/ATHLETES, COACH may select active athletes only when currently assigned to every selected athlete's current group.
 - Athlete selection is explicit; group membership does not add other athletes to an ATHLETES-mode session.
 
 ### 4.3 Training Definitions
@@ -72,12 +71,11 @@ The operation must enforce role-based access and training group assignment rules
 - In `GROUP` mode it has exactly one group and no athlete targets. In `ATHLETES` mode it has one or more active athlete targets and no group.
 - Each section has a user-editable non-empty title and content and a unique positive sequence number.
 - FREE_TEXT creation does not create definitions, athlete participations or execution data.
-- The training remains `PLANNED` until an authorized coach or administrator marks it completed.
+- The training remains `PLANNED` until an authorized coach marks it completed.
 
 ## 5. Authorization Rules
 
-- Only authenticated ADMIN and COACH users may create training sessions.
-- ADMIN may create TEMPO or GROUP-mode FREE_TEXT sessions for any existing active group, and ATHLETES-mode FREE_TEXT sessions for any active athletes.
+- Only authenticated COACH users may create training sessions.
 - COACH may create group-assigned sessions only for groups currently assigned to that coach. For ATHLETES-mode FREE_TEXT, the coach must currently be assigned to every selected athlete's group.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.
 - The backend must independently validate the selected group or athletes and enforce mutually exclusive assignment fields.
@@ -85,7 +83,7 @@ The operation must enforce role-based access and training group assignment rules
 ## 6. Validation and Error Scenarios
 
 - **Unauthenticated request:** access is rejected.
-- **User without ADMIN or COACH role:** access is rejected.
+- **User without COACH role:** access is rejected.
 - **Missing or non-existing assignment target:** creation is rejected.
 - **COACH selects a group not assigned to them:** creation is rejected.
 - **ATHLETES mode has no targets, includes inactive/non-existing athletes, or includes duplicate IDs:** creation is rejected.
@@ -134,7 +132,7 @@ The response must include at least the training identifier.
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can create a training session for any existing training group.
+1. ADMIN without the COACH role cannot create a training session.
 2. COACH can create a training session only for a group currently assigned to that coach.
 3. Every TEMPO and GROUP-mode FREE_TEXT session belongs to exactly one group.
 4. ATHLETES-mode FREE_TEXT has one or more explicit athlete targets and no group.

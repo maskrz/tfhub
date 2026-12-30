@@ -7,21 +7,37 @@ export interface TrainingGroup {
   name: string;
 }
 
+export interface GroupTrainer {
+  id: number;
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  active: boolean;
+}
+
 export interface ManagedTrainingGroup extends TrainingGroup {
-  coachName: string | null;
+  mainTrainerId: number;
+  trainers: GroupTrainer[];
 }
 
 export interface SaveTrainingGroupRequest {
   name: string;
-  coachName: string | null;
+  trainerIds: number[];
+  mainTrainerId: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class TrainingGroupsApiService {
   private readonly http = inject(HttpClient);
 
+  /** Groups the current user may view; administrators see all of them. */
   getAccessible(): Observable<TrainingGroup[]> {
     return this.http.get<TrainingGroup[]>('/api/training-groups/accessible');
+  }
+
+  /** Groups the current user trains and may therefore change training data for. */
+  getAssigned(): Observable<TrainingGroup[]> {
+    return this.http.get<TrainingGroup[]>('/api/training-groups/assigned');
   }
 
   getAll(): Observable<ManagedTrainingGroup[]> {

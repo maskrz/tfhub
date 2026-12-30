@@ -6,6 +6,7 @@ import { Observable, Subject, defer, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestsApiService } from '../tests/tests-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { ContactMatService } from './contact-mat.service';
 import { TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
@@ -30,7 +31,7 @@ describe('testing session recovery', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
-    session = {
+    session = { canManage: true,
       id: 8, ownerId: 1, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
       resultType: 'TRAINING', attemptTarget: 3, status: 'ACTIVE', participants: [{
         id: 4, athleteId: 5, athleteName: 'Athlete', sequenceNumber: 1, status: 'PENDING',
@@ -65,8 +66,9 @@ describe('testing session recovery', () => {
     TestBed.configureTestingModule({ providers: [
       { provide: ActivatedRoute, useValue: route },
       { provide: Router, useValue: router },
+      { provide: AuthService, useValue: { currentUser: signal({ roles: ['COACH'] }) } },
       { provide: TestingSessionsApiService, useValue: api },
-      { provide: AthletesApiService, useValue: { getActive: () => of([]) } },
+      { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
       { provide: TestsApiService, useValue: { getAll: () => of([]) } },
       { provide: ContactMatService, useValue: mat },
     ] });
@@ -229,9 +231,9 @@ describe('testing session recovery', () => {
     const component = fixture.componentInstance;
     await vi.waitFor(() => expect(component.busy()).toBe(false));
     component.athletes.set([
-      { id: 5, firstName: 'Athlete', lastName: 'Existing', birthYear: 2000, gender: 'MALE', active: true, trainingGroupId: null },
-      { id: 7, firstName: 'Anna', lastName: 'Nowak', birthYear: 2001, gender: 'FEMALE', active: true, trainingGroupId: null },
-      { id: 9, firstName: 'Jan', lastName: 'Inny', birthYear: 2002, gender: 'MALE', active: true, trainingGroupId: null },
+      { id: 5, firstName: 'Athlete', lastName: 'Existing', birthYear: 2000, gender: 'MALE', active: true, canTrain: true, trainingGroupId: null },
+      { id: 7, firstName: 'Anna', lastName: 'Nowak', birthYear: 2001, gender: 'FEMALE', active: true, canTrain: true, trainingGroupId: null },
+      { id: 9, firstName: 'Jan', lastName: 'Inny', birthYear: 2002, gender: 'MALE', active: true, canTrain: true, trainingGroupId: null },
     ]);
     component.session.set(session); component.currentId = 4;
     fixture.detectChanges();
@@ -653,5 +655,14 @@ describe('testing session recovery', () => {
     session.participants[0].attempts[0].rawJson = '{"average_contact_time_ms":200}';
     session.participants[0].attempts[2].rawJson = '{"average_contact_time_ms":100}';
     expect(page.best(session.participants[0])).toBe('0.1');
+  });
+
+  it('is read-only for staff who do not own the session', () => {
+    session.status = 'ACTIVE';
+    session.canManage = false;
+    mat.connected.set(true);
+    page.session.set(session);
+    page.currentId = 4;
+    expect(page.canStart).toBe(false);
   });
 });

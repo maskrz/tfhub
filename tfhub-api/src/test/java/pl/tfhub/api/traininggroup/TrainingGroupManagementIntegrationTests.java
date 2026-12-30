@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import pl.tfhub.api.support.TestData;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -46,12 +47,12 @@ class TrainingGroupManagementIntegrationTests {
 	@BeforeEach
 	void setup() {
 		jdbc.execute("TRUNCATE TABLE users, athletes, training_groups RESTART IDENTITY CASCADE");
-		jdbc.update("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+		TestData.insertUser(jdbc,
 				"admin", passwords.encode("password"), "ADMIN");
-		jdbc.update("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+		TestData.insertUser(jdbc,
 				"coach", passwords.encode("password"), "COACH");
-		jdbc.update("INSERT INTO training_groups (name, coach_name) VALUES ('Existing', 'Coach')");
-		jdbc.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (2, 1)");
+		TestData.insertUser(jdbc, "second-coach", "not-used", "COACH");
+		TestData.insertGroup(jdbc, "Existing", 2);
 	}
 
 	@Test
@@ -60,21 +61,22 @@ class TrainingGroupManagementIntegrationTests {
 		Cookie csrf = csrf(admin);
 		mockMvc.perform(post("/api/training-groups").session(admin).cookie(csrf)
 						.header("X-XSRF-TOKEN", csrf.getValue()).contentType("application/json")
-						.content("{\"name\":\" LA_JS1 \",\"coachName\":\" Jacek Skrzypiński \"}"))
+						.content("{\"name\":\" LA_JS1 \",\"trainerIds\":[2],\"mainTrainerId\":2}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.id").value(2))
 				.andExpect(jsonPath("$.name").value("LA_JS1"))
-				.andExpect(jsonPath("$.coachName").value("Jacek Skrzypiński"));
+				.andExpect(jsonPath("$.mainTrainerId").value(2))
+				.andExpect(jsonPath("$.trainers[0].username").value("coach"));
 		mockMvc.perform(put("/api/training-groups/2").session(admin).cookie(csrf)
 						.header("X-XSRF-TOKEN", csrf.getValue()).contentType("application/json")
-						.content("{\"name\":\"Sprint\",\"coachName\":\" \"}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.coachName").isEmpty());
+						.content("{\"name\":\"Sprint\",\"trainerIds\":[2,3],\"mainTrainerId\":3}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.trainers.length()").value(2));
 		mockMvc.perform(get("/api/training-groups").session(admin))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[1].name").value("Sprint"));
 		mockMvc.perform(put("/api/training-groups/1").session(admin).cookie(csrf)
 						.header("X-XSRF-TOKEN", csrf.getValue()).contentType("application/json")
-						.content("{\"name\":\"Existing\",\"coachName\":\"Another trainer\"}"))
+						.content("{\"name\":\"Existing\",\"trainerIds\":[2],\"mainTrainerId\":2}"))
 				.andExpect(status().isOk());
 		assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM user_training_group WHERE user_id = 2 AND training_group_id = 1", Integer.class));
 		mockMvc.perform(delete("/api/training-groups/2").session(admin).cookie(csrf)
@@ -93,24 +95,24 @@ class TrainingGroupManagementIntegrationTests {
 		Cookie coachCsrf = csrf(coach);
 		mockMvc.perform(post("/api/training-groups").session(admin).cookie(adminCsrf)
 						.header("X-XSRF-TOKEN", adminCsrf.getValue()).contentType("application/json")
-						.content("{\"name\":\"  \",\"coachName\":null}"))
+						.content("{\"name\":\"  \",\"trainerIds\":[2],\"mainTrainerId\":2}"))
 				.andExpect(status().isBadRequest());
 		mockMvc.perform(post("/api/training-groups").session(admin).cookie(adminCsrf)
 						.header("X-XSRF-TOKEN", adminCsrf.getValue()).contentType("application/json")
-						.content("{\"name\":\"%s\"}".formatted("x".repeat(151))))
+						.content("{\"name\":\"%s\",\"trainerIds\":[2],\"mainTrainerId\":2}".formatted("x".repeat(151))))
 				.andExpect(status().isBadRequest());
 		mockMvc.perform(get("/api/training-groups")).andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/training-groups").session(admin).contentType("application/json")
-						.content("{\"name\":\"Group\"}"))
+						.content("{\"name\":\"Group\",\"trainerIds\":[2],\"mainTrainerId\":2}"))
 				.andExpect(status().isForbidden());
 		mockMvc.perform(get("/api/training-groups").session(coach)).andExpect(status().isForbidden());
 		mockMvc.perform(post("/api/training-groups").session(coach).cookie(coachCsrf)
 						.header("X-XSRF-TOKEN", coachCsrf.getValue()).contentType("application/json")
-						.content("{\"name\":\"Group\"}"))
+						.content("{\"name\":\"Group\",\"trainerIds\":[2],\"mainTrainerId\":2}"))
 				.andExpect(status().isForbidden());
 		mockMvc.perform(put("/api/training-groups/1").session(coach).cookie(coachCsrf)
 						.header("X-XSRF-TOKEN", coachCsrf.getValue()).contentType("application/json")
-						.content("{\"name\":\"Group\"}"))
+						.content("{\"name\":\"Group\",\"trainerIds\":[2],\"mainTrainerId\":2}"))
 				.andExpect(status().isForbidden());
 		mockMvc.perform(delete("/api/training-groups/1").session(coach).cookie(coachCsrf)
 						.header("X-XSRF-TOKEN", coachCsrf.getValue()))
@@ -120,11 +122,25 @@ class TrainingGroupManagementIntegrationTests {
 	}
 
 	@Test
+	void rejectsInvalidTrainers() throws Exception {
+		MockHttpSession admin = login("admin");
+		Cookie csrf = csrf(admin);
+		jdbc.update("UPDATE users SET active = FALSE WHERE username = 'second-coach'");
+		for (String trainers : new String[] {
+				"\"trainerIds\":[],\"mainTrainerId\":2", "\"trainerIds\":[2]",
+				"\"trainerIds\":[2],\"mainTrainerId\":1", "\"trainerIds\":[1],\"mainTrainerId\":1",
+				"\"trainerIds\":[2,3],\"mainTrainerId\":2", "\"trainerIds\":[2,99],\"mainTrainerId\":2"}) {
+			mockMvc.perform(put("/api/training-groups/1").session(admin).cookie(csrf)
+							.header("X-XSRF-TOKEN", csrf.getValue()).contentType("application/json")
+							.content("{\"name\":\"Existing\"," + trainers + "}"))
+					.andExpect(status().isBadRequest());
+		}
+	}
+
+	@Test
 	void referencedGroupsCannotBeDeletedAndRelationshipsRemain() throws Exception {
 		MockHttpSession admin = login("admin");
 		Cookie csrf = csrf(admin);
-		assertInUse(admin, csrf, 1);
-		jdbc.update("DELETE FROM user_training_group WHERE training_group_id = 1");
 		jdbc.update("""
 				INSERT INTO athletes (first_name, last_name, birth_year, gender, training_group_id)
 				VALUES ('A', 'Runner', 2000, 'MALE', 1)

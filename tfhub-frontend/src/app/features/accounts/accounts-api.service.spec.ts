@@ -21,9 +21,11 @@ describe('AccountsApiService', () => {
   const account: AccountResponse = {
     id: 4,
     username: 'trener',
-    role: 'COACH',
+    firstName: 'Jan',
+    lastName: 'Nowak',
+    roles: ['COACH'],
     active: true,
-    trainingGroups: [{ id: 2, name: 'Sprint' }],
+    trainingGroups: [{ id: 2, name: 'Sprint', mainTrainer: true }],
     athlete: null,
   };
 
@@ -37,11 +39,20 @@ describe('AccountsApiService', () => {
     request.flush([account]);
   });
 
+  it('requests only trainer accounts for group assignment', () => {
+    service.getTrainers().subscribe();
+    const request = http.expectOne('/api/accounts?role=COACH');
+    expect(request.request.method).toBe('GET');
+    request.flush([account]);
+  });
+
   it('creates and updates accounts with the backend DTO shapes', () => {
     const create: CreateAccountRequest = {
       username: 'admin',
       password: 'password',
-      role: 'ADMIN',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['ADMIN'],
       trainingGroupIds: [],
       athleteId: null,
     };
@@ -49,11 +60,13 @@ describe('AccountsApiService', () => {
     const createRequest = http.expectOne('/api/accounts');
     expect(createRequest.request.method).toBe('POST');
     expect(createRequest.request.body).toEqual(create);
-    createRequest.flush({ ...account, role: 'ADMIN', trainingGroups: [] });
+    createRequest.flush({ ...account, roles: ['ADMIN'], trainingGroups: [] });
 
     const update: UpdateAccountRequest = {
       username: 'nowy-trener',
-      role: 'COACH',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['COACH'],
       trainingGroupIds: [2, 3],
       athleteId: null,
     };

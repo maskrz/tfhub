@@ -17,7 +17,7 @@ describe('TrainingJsonImportDialogComponent', () => {
     validateJsonImport: ReturnType<typeof vi.fn>;
     importJson: ReturnType<typeof vi.fn>;
   };
-  let athletesApi: { getActive: ReturnType<typeof vi.fn> };
+  let athletesApi: { getTrainable: ReturnType<typeof vi.fn> };
   const groups: TrainingGroup[] = [
     { id: 1, name: 'Sprint' },
     { id: 2, name: 'Wytrzymałość' },
@@ -29,7 +29,7 @@ describe('TrainingJsonImportDialogComponent', () => {
       lastName: 'Kowalska',
       birthYear: 2005,
       gender: 'FEMALE',
-      active: true,
+      active: true, canTrain: true,
       trainingGroupId: 1,
     },
     {
@@ -38,7 +38,7 @@ describe('TrainingJsonImportDialogComponent', () => {
       lastName: 'Nowak',
       birthYear: 2004,
       gender: 'MALE',
-      active: true,
+      active: true, canTrain: true,
       trainingGroupId: 2,
     },
   ];
@@ -48,12 +48,12 @@ describe('TrainingJsonImportDialogComponent', () => {
       validateJsonImport: vi.fn(() => of({ formatVersion: 1, trainings: [] })),
       importJson: vi.fn(() => of({ createdTrainingIds: [50], createdCount: 1 })),
     };
-    athletesApi = { getActive: vi.fn(() => of(athletes)) };
+    athletesApi = { getTrainable: vi.fn(() => of(athletes)) };
     await TestBed.configureTestingModule({
       imports: [TrainingJsonImportDialogComponent],
       providers: [
         { provide: TrainingsApiService, useValue: trainingsApi },
-        { provide: TrainingGroupsApiService, useValue: { getAccessible: vi.fn(() => of(groups)) } },
+        { provide: TrainingGroupsApiService, useValue: { getAssigned: vi.fn(() => of(groups)) } },
         { provide: AthletesApiService, useValue: athletesApi },
       ],
     }).compileComponents();
@@ -158,7 +158,7 @@ describe('TrainingJsonImportDialogComponent', () => {
     mode.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(athletesApi.getActive).toHaveBeenCalledOnce();
+    expect(athletesApi.getTrainable).toHaveBeenCalledOnce();
     expect(component.canImport()).toBe(false);
 
     component.onAthleteIdsChange(0, [10]);

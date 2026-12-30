@@ -15,15 +15,15 @@ describe('AccountsPage', () => {
     changeStatus: ReturnType<typeof vi.fn>;
   };
   let auth: {
-    currentUser: ReturnType<typeof signal<{ userId: number; username: string; role: 'ADMIN'; authenticated: true; athleteId: null } | null>>;
+    currentUser: ReturnType<typeof signal<{ userId: number; username: string; roles: 'ADMIN'[]; authenticated: true; athleteId: null } | null>>;
     clearSession: ReturnType<typeof vi.fn>;
   };
   let router: { navigate: ReturnType<typeof vi.fn> };
   const accounts: AccountResponse[] = [
-    { id: 1, username: 'admin', role: 'ADMIN', active: true, trainingGroups: [], athlete: null },
-    { id: 2, username: 'coach', role: 'COACH', active: true, trainingGroups: [{ id: 3, name: 'Sprint' }], athlete: null },
+    { id: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], active: true, trainingGroups: [], athlete: null },
+    { id: 2, username: 'coach', firstName: null, lastName: null, roles: ['COACH'], active: true, trainingGroups: [{ id: 3, name: 'Sprint', mainTrainer: true }], athlete: null },
     {
-      id: 4, username: 'athlete', role: 'ATHLETE', active: false, trainingGroups: [],
+      id: 4, username: 'athlete', firstName: null, lastName: null, roles: ['ATHLETE'], active: false, trainingGroups: [],
       athlete: { id: 5, firstName: 'Anna', lastName: 'Nowak', birthYear: 2005, trainingGroupId: 3, trainingGroupName: 'Sprint' },
     },
   ];
@@ -34,7 +34,7 @@ describe('AccountsPage', () => {
       changeStatus: vi.fn(() => of({ ...accounts[2], active: true })),
     };
     auth = {
-      currentUser: signal({ userId: 1, username: 'admin', role: 'ADMIN', authenticated: true, athleteId: null }),
+      currentUser: signal({ userId: 1, username: 'admin', roles: ['ADMIN'], authenticated: true, athleteId: null }),
       clearSession: vi.fn(),
     };
     router = { navigate: vi.fn() };
@@ -52,7 +52,7 @@ describe('AccountsPage', () => {
 
   it('loads and displays account roles, statuses, and role-specific assignments', () => {
     expect(api.getAll).toHaveBeenCalledOnce();
-    expect(fixture.nativeElement.textContent).toContain('Sprint');
+    expect(fixture.nativeElement.textContent).toContain('Sprint (trener główny)');
     expect(fixture.nativeElement.textContent).toContain('Anna Nowak (2005)');
     expect(fixture.nativeElement.textContent).toContain('Administrator');
     expect(fixture.nativeElement.textContent).toContain('Nieaktywne');
@@ -72,7 +72,7 @@ describe('AccountsPage', () => {
   });
 
   it('updates account filters immediately as the user types or changes selections', () => {
-    const input = fixture.nativeElement.querySelector('[aria-label="Filtruj według nazwy użytkownika"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector('[aria-label="Filtruj według nazwy użytkownika, imienia lub nazwiska"]') as HTMLInputElement;
     input.value = 'ath';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -146,5 +146,24 @@ describe('AccountsPage', () => {
     pending.complete();
     fixture.detectChanges();
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('explains that a main trainer must be replaced before deactivation', () => {
+    api.changeStatus.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 409, error: { title: 'Main trainer required' },
+    })));
+    fixture.componentInstance.askToDeactivate(accounts[1]);
+    fixture.componentInstance.confirmDeactivation();
+    expect(fixture.componentInstance.statusError()).toContain('Najpierw wybierz innego trenera głównego');
+  });
+
+  it('shows and filters accounts that combine roles', () => {
+    fixture.componentInstance.accounts.set([{
+      ...accounts[2], firstName: 'Anna', lastName: 'Nowak', roles: ['ADMIN', 'COACH', 'ATHLETE'],
+    }]);
+    fixture.componentInstance.roleFilter.set('COACH');
+    fixture.componentInstance.usernameFilter.set('nowak');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Administrator, Trener, Zawodnik');
   });
 });

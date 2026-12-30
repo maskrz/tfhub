@@ -9,7 +9,7 @@ import { AthletesApiService } from '../athletes/athletes-api.service';
 
 describe('TrainingImportUploadModalComponent', () => {
   let fixture: ComponentFixture<TrainingImportUploadModalComponent>;
-  let groupsApi: { getAccessible: ReturnType<typeof vi.fn> };
+  let groupsApi: { getAssigned: ReturnType<typeof vi.fn> };
   let importsApi: { upload: ReturnType<typeof vi.fn> };
 
   async function createModal(upload: () => Observable<TrainingImportUploadResponse> = () => of({
@@ -18,14 +18,14 @@ describe('TrainingImportUploadModalComponent', () => {
     status: 'PENDING' as const,
     possibleDuplicate: false,
   })): Promise<void> {
-    groupsApi = { getAccessible: vi.fn(() => of([{ id: 7, name: 'Sprint' }])) };
+    groupsApi = { getAssigned: vi.fn(() => of([{ id: 7, name: 'Sprint' }])) };
     importsApi = { upload: vi.fn(upload) };
     await TestBed.configureTestingModule({
       imports: [TrainingImportUploadModalComponent],
       providers: [
         { provide: TrainingGroupsApiService, useValue: groupsApi },
         { provide: TrainingImportsApiService, useValue: importsApi },
-        { provide: AthletesApiService, useValue: { getActive: vi.fn(() => of([
+        { provide: AthletesApiService, useValue: { getTrainable: vi.fn(() => of([
           { id: 11, firstName: 'Ada', lastName: 'Nowak', birthYear: 2001 },
         ])) } },
       ],
@@ -70,7 +70,7 @@ describe('TrainingImportUploadModalComponent', () => {
     await createModal();
     const select = fixture.nativeElement.querySelector('#training-group') as HTMLSelectElement;
 
-    expect(groupsApi.getAccessible).toHaveBeenCalledOnce();
+    expect(groupsApi.getAssigned).toHaveBeenCalledOnce();
     expect([...select.options].map((option) => option.textContent?.trim())).toContain('Sprint');
     expect(submitButton().disabled).toBe(true);
 
@@ -166,17 +166,17 @@ describe('TrainingImportUploadModalComponent', () => {
   });
 
   it('reports an accessible-groups loading error and supports retrying the request', async () => {
-    const getAccessible = vi.fn()
+    const getAssigned = vi.fn()
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })))
       .mockReturnValueOnce(of([{ id: 7, name: 'Sprint' }]));
-    groupsApi = { getAccessible };
+    groupsApi = { getAssigned };
     importsApi = { upload: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [TrainingImportUploadModalComponent],
       providers: [
         { provide: TrainingGroupsApiService, useValue: groupsApi },
         { provide: TrainingImportsApiService, useValue: importsApi },
-        { provide: AthletesApiService, useValue: { getActive: vi.fn(() => of([])) } },
+        { provide: AthletesApiService, useValue: { getTrainable: vi.fn(() => of([])) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(TrainingImportUploadModalComponent);
@@ -188,7 +188,7 @@ describe('TrainingImportUploadModalComponent', () => {
     (fixture.nativeElement.querySelector('.groups-error button') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(getAccessible).toHaveBeenCalledTimes(2);
+    expect(getAssigned).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.querySelector('#training-group option[value="7"]')).toBeTruthy();
   });
 });

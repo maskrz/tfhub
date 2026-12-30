@@ -85,7 +85,7 @@ public class TrainingJsonTransferService {
     public byte[] export(TrainingIdsRequest request) {
         List<Long> ids = TrainingBulkService.validatedIds(request.trainingIds());
         var user = accessScopeService.currentUser();
-        if (user.role() != UserRole.ADMIN && user.role() != UserRole.COACH) {
+        if (!user.isStaff()) {
             throw new AccessDeniedException("Only coaches and administrators can export trainings");
         }
 
@@ -96,7 +96,7 @@ public class TrainingJsonTransferService {
             if (training == null) {
                 throw new TrainingNotFoundException(id);
             }
-            if (user.role() == UserRole.COACH
+            if (!user.hasRole(UserRole.ADMIN)
                     && !assignmentRepository.canCoachManage(id, user.id())) {
                 throw new TrainingNotFoundException(id);
             }
@@ -171,7 +171,7 @@ public class TrainingJsonTransferService {
     }
 
     public TrainingJsonDocumentResponse validateFile(MultipartFile file) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
         ValidatedDocument validated = parseFile(file);
         return new TrainingJsonDocumentResponse(FORMAT_VERSION,
                 validated.trainings().stream().map(ValidatedTraining::json).toList());

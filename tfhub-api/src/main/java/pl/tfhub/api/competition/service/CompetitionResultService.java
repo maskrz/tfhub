@@ -51,7 +51,7 @@ public class CompetitionResultService {
 
 	@Transactional
 	public CompetitionResultResponse createResult(long athleteId, SaveCompetitionResultRequest request) {
-		accessScopeService.requireAdmin();
+		accessScopeService.requireAthleteManagement(athleteId);
 		var athlete = athleteService.getAthlete(athleteId);
 		CompetitionEvent event = findEvent(request.eventId());
 		if (!event.isActive()) {
@@ -78,8 +78,8 @@ public class CompetitionResultService {
 
 	@Transactional
 	public CompetitionResultResponse updateResult(long id, SaveCompetitionResultRequest request) {
-		accessScopeService.requireAdmin();
 		CompetitionResult result = findResult(id);
+		accessScopeService.requireAthleteManagement(result.getAthleteId());
 		CompetitionEvent event = findEvent(request.eventId());
 		if (!event.isActive() && !event.getId().equals(result.getEvent().getId())) {
 			throw new CompetitionEventNotFoundException(event.getId());
@@ -104,8 +104,9 @@ public class CompetitionResultService {
 
 	@Transactional
 	public void deleteResult(long id) {
-		accessScopeService.requireAdmin();
-		resultRepository.delete(findResult(id));
+		CompetitionResult result = findResult(id);
+		accessScopeService.requireAthleteManagement(result.getAthleteId());
+		resultRepository.delete(result);
 	}
 
 	private CompetitionEvent findEvent(long id) {

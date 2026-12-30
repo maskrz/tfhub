@@ -10,7 +10,7 @@ Reviewing or modifying a draft must not create or modify persisted training sess
 
 ## 2. Actors
 
-- **ADMIN** – can review imports for any group or athlete.
+- **ADMIN** – can view imports for any group or athlete, read-only (`canManage: false`).
 - **COACH** – can review imports for assigned groups or individual athletes currently in assigned groups.
 
 ## 3. Preconditions
@@ -74,7 +74,7 @@ The corrected draft must satisfy the plan rules defined in UC-502 and the athlet
 
 - Every import remains associated with the group or individual athlete selected during upload.
 - The selected target is immutable through processing, review, retry, acceptance and rejection.
-- ADMIN may access imports for any target. COACH access requires current assignment to the selected group or selected athlete's current group.
+- ADMIN may view imports for any target. Editing, and COACH access, requires current assignment to the selected group or selected athlete's current group.
 - For TEMPO, the backend must use the selected group as the authoritative scope for athlete matching and acceptance.
 
 ### 4.4 Athlete Matching
@@ -155,8 +155,8 @@ The corrected draft must satisfy the plan rules defined in UC-502 and the athlet
 
 ## 5. Authorization Rules
 
-- Only authenticated ADMIN and COACH users may review training imports.
-- ADMIN can review imports for any group or athlete.
+- Authenticated ADMIN and COACH users may view training imports; only COACH may change them.
+- ADMIN can view, but not change, imports for any group or athlete.
 - COACH can review imports only while currently assigned to the selected group or selected athlete's current group.
 - A coach who no longer has that assignment cannot retrieve or modify the draft.
 - The backend must derive the requesting user's identity and permissions from the authenticated security context.
@@ -231,7 +231,7 @@ Use `GET /api/training-imports/{importId}/draft` to retrieve the draft and `PUT 
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can retrieve and review imports for any group or athlete.
+1. ADMIN can retrieve imports for any group or athlete but cannot change them.
 2. COACH can retrieve and review imports only while assigned to the selected group or selected athlete's current group.
 3. The complete draft and optimized JPEG are available for review.
 4. The authorized user can correct training name and date.

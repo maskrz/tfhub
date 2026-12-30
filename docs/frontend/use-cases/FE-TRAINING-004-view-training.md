@@ -6,7 +6,7 @@ Display complete training details, including type, immutable training group and 
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – can view any existing training.
+- **ADMIN** – can view any existing training, read-only.
 - **COACH** – can view a training only while currently assigned to its group.
 - **ATHLETE** – can view only a FREE_TEXT training assigned to their current group or directly to them.
 - The user is authenticated and backend UC-504 is available.

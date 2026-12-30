@@ -289,7 +289,7 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
   private loadGroups(): void {
     this.groupsLoading.set(true);
     this.groupsError.set(null);
-    this.groupsApi.getAccessible().pipe(
+    this.groupsApi.getAssigned().pipe(
       take(1),
       catchError((error: unknown) => {
         this.groupsError.set(this.getErrorMessage(error, 'Nie udało się pobrać dostępnych grup.'));
@@ -304,7 +304,7 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
     if (this.athletesLoading() || (!force && this.athletes().length > 0)) return;
     this.athletesLoading.set(true);
     this.athletesError.set(null);
-    this.athletesApi.getActive().pipe(
+    this.athletesApi.getTrainable().pipe(
       take(1),
       catchError((error: unknown) => {
         this.athletesError.set(this.getErrorMessage(error, 'Nie udało się pobrać aktywnych zawodników.'));

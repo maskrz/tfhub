@@ -6,7 +6,7 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – may accept or reject imports for any group or athlete.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – may accept or reject imports only while assigned to the selected group's or selected athlete's current group.
 - The user is authenticated and backend UC-509 is available.
 - The import is in `REVIEW_REQUIRED` state.

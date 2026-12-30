@@ -70,7 +70,7 @@
       <span class="field-error" id="athlete-gender-error">{{ message }}</span>
     }
   </div>
-  @if (mode === 'EDIT' && auth.currentUser()?.role === 'ADMIN') {
+  @if (mode === 'EDIT') {
     <div class="field">
       <label for="athlete-pzla-id">Identyfikator PZLA</label>
       <input id="athlete-pzla-id" class="field-control" type="text" inputmode="numeric"
@@ -86,7 +86,7 @@
     <div class="field">
       <label for="athlete-training-group">
         Grupa treningowa
-        @if (auth.currentUser()?.role === 'COACH') { <span aria-hidden="true">*</span> }
+        @if (!isAdmin()) { <span aria-hidden="true">*</span> }
       </label>
       <select
         id="athlete-training-group"
@@ -95,7 +95,7 @@
         [attr.aria-invalid]="fieldError('trainingGroupId') ? 'true' : null"
         aria-describedby="athlete-training-group-error"
       >
-        @if (auth.currentUser()?.role !== 'COACH') {
+        @if (isAdmin()) {
           <option [ngValue]="null">Bez przypisanej grupy</option>
         } @else {
           <option [ngValue]="null" disabled>Wybierz grupę</option>

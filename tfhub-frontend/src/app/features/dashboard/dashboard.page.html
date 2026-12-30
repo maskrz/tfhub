@@ -3,7 +3,7 @@
     <h1>Panel główny</h1>
   </header>
 
-  @if (auth.currentUser()?.role === 'COACH' && groups().length > 0) {
+  @if (groups().length > 0) {
     <div class="selectors dashboard-group-filter">
       <div class="filter-field">
         <span>Grupy treningowe</span>
@@ -12,6 +12,7 @@
           [selectedIds]="selectedGroupIds()"
           [label]="'Filtruj panel według grup treningowych'"
           [controlId]="'dashboard-group-options'"
+          [emptySummary]="'Wszystkie grupy'"
           (selectedIdsChange)="onGroupIdsChange($event)"
         />
       </div>
@@ -19,6 +20,7 @@
   }
 
   <section class="quick-actions" aria-label="Szybkie akcje">
+    @if (canAddResults()) {
     <button class="button button--primary" type="button" (click)="openResultForm()" [disabled]="lookupLoading()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       <span>Dodaj wynik</span>
@@ -32,6 +34,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h8M4 18h12M19 4v6M16 7h6" /></svg>
       <span>Dodaj grupę wyników</span>
     </button>
+    }
     <button class="button button--primary" type="button" (click)="openAthleteForm()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3" /><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6" /></svg>
       <span>Dodaj zawodnika</span>

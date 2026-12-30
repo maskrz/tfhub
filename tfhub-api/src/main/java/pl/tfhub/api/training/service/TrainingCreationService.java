@@ -45,7 +45,7 @@ public class TrainingCreationService {
 
     @Transactional
     public CreateTrainingResponse createTraining(CreateTrainingRequest request) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
 
         TrainingGroup trainingGroup = trainingGroupRepository.findById(request.trainingGroupId())
                 .orElseThrow(() -> new TrainingGroupNotFoundException(request.trainingGroupId()));

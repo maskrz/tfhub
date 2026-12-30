@@ -29,6 +29,7 @@ export interface TrainingImportListItem {
   name: string | null;
   trainingDate: string | null;
   failureMessage: string | null;
+  canManage: boolean;
 }
 
 export interface TrainingImportAttempt {
@@ -125,6 +126,7 @@ export interface TrainingImportDraft {
     equipmentRecognitionReviewed?: boolean;
   }[];
   validation: { readyForAcceptance: boolean; issues: { code: string; path: string; message: string }[] };
+  canManage: boolean;
 }
 
 export interface TrainingImportDraftUpdate {

@@ -2,7 +2,7 @@
   <div class="page-heading">
     <h1>Sesje testowe</h1>
     @if (workspace || session()) { <button class="button button--secondary" type="button" [disabled]="busy()" (click)="back()">Wróć do listy</button> }
-    @else if (!creating) {
+    @else if (!creating && canCreate) {
       <button class="button button--primary new-session" type="button" [disabled]="busy() || !loaded()" (click)="creating = true; date = localDate()">Nowa sesja</button>
     }
   </div>
@@ -69,9 +69,11 @@
                 <td data-label="Status"><span class="status-badge" [class.status-badge--completed]="item.status === 'COMPLETED'">{{ statusLabel(item.status) }}</span></td>
                 <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
                   <button class="button button--secondary" type="button" [disabled]="busy()" [attr.aria-label]="'Otwórz sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="open(item)">Otwórz</button>
+                  @if (item.canManage) {
                   <button class="delete-session-button" type="button" [disabled]="busy()" [attr.aria-label]="'Usuń sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7" /></svg>
                   </button>
+                  }
                 </div></td>
               </tr>
             }
@@ -122,11 +124,14 @@
       </div>
       <div class="configuration">
         <label class="filter-field"><span>Data sesji</span>
-          <input #dateInput class="field-control" type="date" [value]="s.date" [disabled]="busy() || s.status === 'COMPLETED'"
+          <input #dateInput class="field-control" type="date" [value]="s.date" [disabled]="busy() || !s.canManage || s.status === 'COMPLETED'"
             (change)="changeDate(dateInput)">
         </label>
         <div><span class="muted">Test</span><p><strong>{{ testName }}</strong> · {{ s.protocol }}</p></div>
       </div>
+      @if (!s.canManage) {
+        <p class="muted" role="status">Możesz tylko przeglądać tę sesję. Prowadzi ją {{ s.ownerName }}.</p>
+      } @else {
       <div class="connection">
         <div class="connection-status"><strong>Contact Mat</strong> <span class="badge" [class.badge--connected]="mat.connected()">{{ mat.connected() ? 'Połączona' : 'Rozłączona' }}</span></div>
         @if (s.status !== 'COMPLETED') {
@@ -141,9 +146,10 @@
       @if (s.status === 'DRAFT') {
         <button type="button" class="button button--primary" [disabled]="busy()" (click)="startSession()">Rozpocznij sesję</button>
       }
+      }
 
       @if (current; as p) {
-        @if (s.status === 'ACTIVE') {
+        @if (s.canManage && s.status === 'ACTIVE') {
           <div class="measurement">
             <h3>{{ p.athleteName }}</h3>
             <p class="muted">Próba {{ accepted(p) + 1 }}</p>
@@ -196,7 +202,7 @@
             </button>
           }
         </div>
-        @if (s.status !== 'COMPLETED') {
+        @if (s.canManage && s.status !== 'COMPLETED') {
           <div class="participant-additions">
             @if (remainingAthletes.length) {
               <div class="add-athlete">
@@ -243,7 +249,7 @@
           </tbody>
         </table>
       </div>
-      @if (s.status === 'ACTIVE') {
+      @if (s.canManage && s.status === 'ACTIVE') {
         <div class="actions"><button type="button" class="button button--primary" [disabled]="busy() || !!unresolved" (click)="end()">Zakończ sesję</button></div>
       }
     </section>

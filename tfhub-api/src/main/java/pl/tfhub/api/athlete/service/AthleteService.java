@@ -64,7 +64,7 @@ public class AthleteService {
 		accessScopeService.requireGroupWhenMissing(request.trainingGroupId() != null);
 		TrainingGroup trainingGroup = null;
 		if (request.trainingGroupId() != null) {
-			accessScopeService.requireGroupAssignment(request.trainingGroupId());
+			accessScopeService.requireGroupManagement(request.trainingGroupId());
 			trainingGroup = trainingGroupRepository.findById(request.trainingGroupId())
 					.orElseThrow(() -> new TrainingGroupNotFoundException(request.trainingGroupId()));
 		}
@@ -84,7 +84,7 @@ public class AthleteService {
 			List<String> aliases = validateAliases(request.aliases());
 			Athlete saved = athleteRepository.saveAndFlush(athlete);
 			replaceAliases(saved, aliases);
-			return AthleteResponse.from(saved, aliases);
+			return toResponse(saved, aliases);
 		} catch (DataIntegrityViolationException exception) {
 			throw translateConstraint(exception);
 		}
@@ -95,15 +95,12 @@ public class AthleteService {
 		accessScopeService.requireAthleteAccess(id);
 		Athlete athlete = athleteRepository.findById(id)
 				.orElseThrow(() -> new AthleteNotFoundException(id));
-		return AthleteResponse.from(athlete, aliasesFor(List.of(athlete)).getOrDefault(id, List.of()));
+		return toResponse(athlete, aliasesFor(List.of(athlete)).getOrDefault(id, List.of()));
 	}
 
 	@Transactional(readOnly = true)
 	public List<PzlaSyncTarget> getPzlaSyncTargetsForGroup(long groupId) {
-		accessScopeService.requireAdmin();
-		if (!trainingGroupRepository.existsById(groupId)) {
-			throw new TrainingGroupNotFoundException(groupId);
-		}
+		accessScopeService.requireGroupManagement(groupId);
 		return athleteRepository
 				.findByTrainingGroup_IdOrderByLastNameAscFirstNameAscIdAsc(groupId)
 				.stream()
@@ -113,8 +110,7 @@ public class AthleteService {
 
 	@Transactional
 	public AthleteResponse updateAthlete(long id, UpdateAthleteRequest request) {
-		accessScopeService.requireCoachOrAdmin();
-		accessScopeService.requireAthleteWriteAccess(id);
+		accessScopeService.requireAthleteManagement(id);
 		Athlete athlete = athleteRepository.findById(id)
 				.orElseThrow(() -> new AthleteNotFoundException(id));
 
@@ -125,7 +121,7 @@ public class AthleteService {
 
 		TrainingGroup newGroup = null;
 		if (request.trainingGroupId() != null) {
-			accessScopeService.requireGroupAssignment(request.trainingGroupId());
+			accessScopeService.requireGroupManagement(request.trainingGroupId());
 			newGroup = trainingGroupRepository.findById(request.trainingGroupId())
 					.orElseThrow(() -> new TrainingGroupNotFoundException(request.trainingGroupId()));
 		}
@@ -147,7 +143,7 @@ public class AthleteService {
 			} else {
 				aliases = aliasesFor(List.of(saved)).getOrDefault(id, List.of());
 			}
-			return AthleteResponse.from(saved, aliases);
+			return toResponse(saved, aliases);
 		} catch (DataIntegrityViolationException exception) {
 			throw translateConstraint(exception);
 		}
@@ -155,14 +151,13 @@ public class AthleteService {
 
 	@Transactional
 	public AthleteResponse changeAthleteStatus(long id, ChangeAthleteStatusRequest request) {
-		accessScopeService.requireCoachOrAdmin();
-		accessScopeService.requireAthleteWriteAccess(id);
+		accessScopeService.requireAthleteManagement(id);
 		Athlete athlete = athleteRepository.findById(id)
 				.orElseThrow(() -> new AthleteNotFoundException(id));
 		athlete.changeStatus(request.active());
 		try {
 			Athlete saved = athleteRepository.saveAndFlush(athlete);
-			return AthleteResponse.from(saved, aliasesFor(List.of(saved)).getOrDefault(id, List.of()));
+			return toResponse(saved, aliasesFor(List.of(saved)).getOrDefault(id, List.of()));
 		} catch (DataIntegrityViolationException exception) {
 			throw translateConstraint(exception);
 		}
@@ -205,14 +200,16 @@ public class AthleteService {
 				Sort.Order.asc("id"));
 		List<Athlete> athletes = athleteRepository.findAll(specification, sort);
 		Map<Long, List<String>> aliases = aliasesFor(athletes);
+		List<Long> trainedGroupIds = accessScopeService.assignedGroupIds();
 		return athletes.stream()
-				.map(athlete -> AthleteResponse.from(athlete, aliases.getOrDefault(athlete.getId(), List.of())))
+				.map(athlete -> AthleteResponse.from(athlete, aliases.getOrDefault(athlete.getId(), List.of()),
+						isInGroups(athlete, trainedGroupIds)))
 				.toList();
 	}
 
 	@Transactional(readOnly = true)
 	public void validateActiveTrainingAssignees(List<Long> athleteIds) {
-		accessScopeService.requireCoachOrAdmin();
+		accessScopeService.requireCoach();
 		Set<Long> activeIds = athleteRepository.findAllByIdInAndActiveTrue(athleteIds).stream()
 				.map(Athlete::getId)
 				.collect(Collectors.toSet());
@@ -230,6 +227,14 @@ public class AthleteService {
 		validateActiveTrainingAssignees(List.of(athleteId));
 		return athleteRepository.findById(athleteId)
 				.orElseThrow(() -> new AthleteNotFoundException(athleteId));
+	}
+
+	private AthleteResponse toResponse(Athlete athlete, List<String> aliases) {
+		return AthleteResponse.from(athlete, aliases, isInGroups(athlete, accessScopeService.assignedGroupIds()));
+	}
+
+	private boolean isInGroups(Athlete athlete, List<Long> groupIds) {
+		return athlete.getTrainingGroup() != null && groupIds.contains(athlete.getTrainingGroup().getId());
 	}
 
 	private Map<Long, List<String>> aliasesFor(List<Athlete> athletes) {
@@ -295,13 +300,13 @@ public class AthleteService {
 
 	@Transactional
 	public AthleteResponse updatePzlaId(long id, UpdateAthletePzlaIdRequest request) {
-		accessScopeService.requireAdmin();
+		accessScopeService.requireAthleteManagement(id);
 		Athlete athlete = athleteRepository.findById(id)
 				.orElseThrow(() -> new AthleteNotFoundException(id));
 		athlete.changePzlaId(request.pzlaId());
 		try {
 			Athlete saved = athleteRepository.saveAndFlush(athlete);
-			return AthleteResponse.from(saved, aliasesFor(List.of(saved)).getOrDefault(id, List.of()));
+			return toResponse(saved, aliasesFor(List.of(saved)).getOrDefault(id, List.of()));
 		} catch (DataIntegrityViolationException exception) {
 			throw translateConstraint(exception);
 		}

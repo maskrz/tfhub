@@ -32,6 +32,11 @@ public class TrainingGroupController {
 		return trainingGroupService.findAccessibleGroups();
 	}
 
+	@GetMapping("/assigned")
+	public List<TrainingGroupResponse> findAssignedGroups() {
+		return trainingGroupService.findAssignedGroups();
+	}
+
 	@GetMapping
 	public List<TrainingGroupManagementResponse> findAll() {
 		return trainingGroupService.findAll();

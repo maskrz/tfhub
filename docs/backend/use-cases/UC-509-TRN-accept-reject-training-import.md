@@ -10,13 +10,13 @@ Rejection must preserve the import, its current draft, processing attempts and o
 
 ## 2. Actors
 
-- **ADMIN** – can accept or reject imports for any group or athlete.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can accept or reject imports for assigned groups or individual athletes currently in assigned groups.
 
 ## 3. Preconditions
 
 - The request is made by an authenticated user.
-- The user has the ADMIN or COACH role.
+- The user has the COACH role.
 - The training import exists.
 - The import is in the REVIEW_REQUIRED state.
 - The import has a generated draft.
@@ -98,8 +98,7 @@ Rejection must preserve the import, its current draft, processing attempts and o
 
 ## 5. Authorization Rules
 
-- Only authenticated ADMIN and COACH users may accept or reject training imports.
-- ADMIN can accept or reject imports for any group or athlete.
+- Only authenticated COACH users may accept or reject training imports.
 - COACH can accept or reject imports only while currently assigned to the selected group or selected athlete's current group.
 - Authorization must be checked against the immutable target selected during upload.
 - A coach who no longer has that assignment cannot accept or reject the import.
@@ -109,7 +108,7 @@ Rejection must preserve the import, its current draft, processing attempts and o
 ## 6. Validation and Error Scenarios
 
 - **Unauthenticated request:** access is rejected.
-- **User without ADMIN or COACH role:** access is rejected.
+- **User without COACH role:** access is rejected.
 - **Import does not exist:** the operation returns an appropriate not-found response.
 - **COACH is not currently assigned to the target group or the individual athlete's current group:** the operation returns the same not-found response as for a nonexistent import.
 - **Import is not in REVIEW_REQUIRED state:** acceptance or rejection is rejected.
@@ -189,7 +188,7 @@ Use `POST /api/training-imports/{importId}/reject`.
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can accept or reject imports for any group or athlete.
+1. ADMIN without the COACH role cannot accept or reject imports.
 2. COACH can accept or reject imports only while assigned to the selected group or selected athlete's current group.
 3. Acceptance requires an import in REVIEW_REQUIRED state.
 4. Rejection requires an import in REVIEW_REQUIRED state.

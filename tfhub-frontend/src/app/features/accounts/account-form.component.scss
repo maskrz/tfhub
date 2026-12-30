@@ -4,6 +4,10 @@ form { display: grid; gap: 1.15rem; }
 .field { display: grid; gap: .45rem; min-width: 0; }
 .field label, .field > span:first-child { color: #20283a; font-weight: 650; }
 .field label span, .field > span:first-child span { color: #bd3434; }
+.role-options { border: 0; margin: 0; padding: 0; }
+.role-options legend { color: #20283a; font-weight: 650; margin-bottom: .45rem; padding: 0; }
+.role-options legend span { color: #bd3434; }
+.field .role-option { align-items: center; display: flex; font-weight: 400; gap: .5rem; }
 .field-error { color: #a12e2e; font-size: .88rem; }
 .field-hint { color: #59667e; font-size: .9rem; margin: 0; }
 .account-status { color: #526078; margin: 0; }

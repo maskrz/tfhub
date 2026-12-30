@@ -171,3 +171,7 @@ If the user has no sessions matching the requested status, the operation returns
 14. ATHLETE receives only assigned FREE_TEXT sessions; unselected athletes receive none.
 15. Unauthorized users cannot retrieve the training list.
 16. Optional month retrieval returns only dated sessions in the requested month, optionally including undated sessions, while preserving the same role and group visibility rules.
+
+## Management flag
+
+The response contains `canManage`: true only when the current user is a COACH of the training's group (or of every selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.

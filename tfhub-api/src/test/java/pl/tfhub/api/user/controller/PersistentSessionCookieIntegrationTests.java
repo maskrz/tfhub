@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import pl.tfhub.api.support.TestData;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -64,8 +65,7 @@ class PersistentSessionCookieIntegrationTests {
 	@BeforeEach
 	void createUser() {
 		jdbcTemplate.update("DELETE FROM users WHERE username = ?", "persistent-cookie-test");
-		jdbcTemplate.update("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'COACH')",
-				"persistent-cookie-test", passwordEncoder.encode(PASSWORD));
+		TestData.insertUser(jdbcTemplate, "persistent-cookie-test", passwordEncoder.encode(PASSWORD), "COACH");
 	}
 
 	@Test
@@ -148,7 +148,7 @@ class PersistentSessionCookieIntegrationTests {
 
 	@Test
 	void administratorResettingOwnPasswordClearsThePersistentCookie() throws Exception {
-		jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE username = ?", "persistent-cookie-test");
+		jdbcTemplate.update("UPDATE user_roles SET role = 'ADMIN' WHERE user_id = (SELECT id FROM users WHERE username = ?)", "persistent-cookie-test");
 		Long id = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Long.class,
 				"persistent-cookie-test");
 		String csrf = cookieValue(get("/api/csrf", "").headers().allValues("Set-Cookie"), "XSRF-TOKEN");

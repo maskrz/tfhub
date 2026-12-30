@@ -19,7 +19,8 @@ public record TrainingDetailsResponse(
         List<TrainingDefinitionDetailsResponse> definitions,
         TrainingType trainingType,
         List<TrainingSectionDetailsResponse> sections,
-        @JsonInclude(JsonInclude.Include.NON_NULL) String equipment) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) String equipment,
+        boolean canManage) {
 
     public TrainingDetailsResponse(long id, String name, LocalDate trainingDate, TrainingStatus status,
             TrainingGroupResponse trainingGroup, TrainingAssignmentType assignmentType,
@@ -27,6 +28,6 @@ public record TrainingDetailsResponse(
             List<TrainingDefinitionDetailsResponse> definitions, TrainingType trainingType,
             List<TrainingSectionDetailsResponse> sections) {
         this(id, name, trainingDate, status, trainingGroup, assignmentType, assignedAthletes, definitions,
-                trainingType, sections, null);
+                trainingType, sections, null, false);
     }
 }

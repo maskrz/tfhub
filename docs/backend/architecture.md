@@ -19,7 +19,7 @@ The application allows a coach to:
 
 ### 1.1 Current scope
 
-The application supports administrator, coach, and athlete accounts. Spring Security provides session authentication; backend services and queries enforce role and data-scope authorization. Administrators can manage accounts through the backend account-management API; public registration and a user-management screen are not included.
+The application supports administrator, coach, and athlete accounts. Spring Security provides session authentication; backend services and queries enforce role and data-scope authorization. An account can hold several roles. Administrators manage accounts, groups and configuration and can view all sports data; coaches change sports data for the groups they train. Public registration is not included.
 
 Coaches access only athletes in assigned training groups; athlete accounts access only linked athlete records. The security architecture and implementation requirements are defined in [`docs/security.md`](../security.md).
 
@@ -256,7 +256,7 @@ Avoid circular dependencies between modules.
 
 ### 3.4 Authentication and authorization boundary
 
-Spring Security configuration belongs in application-wide `config/`. Login, logout, current-session, account-management and training-group-management endpoints expose safe DTOs only. Account management is implemented in `user/`; every `/api/accounts/**` endpoint requires the ADMIN role. Group management is ADMIN-only, while the existing accessible-groups endpoint remains available to authenticated users. Services and repository queries must enforce role, group, and athlete ownership for both reads and writes; URL rules alone are insufficient. No public registration is included.
+Spring Security configuration belongs in application-wide `config/`. Login, logout, current-session, account-management and training-group-management endpoints expose safe DTOs only. Account management is implemented in `user/`; every `/api/accounts/**` endpoint requires the ADMIN role. Group management is ADMIN-only, while the accessible-groups and assigned-groups endpoints remain available to authenticated users. Services and repository queries must enforce role, group, and athlete ownership for both reads and writes; URL rules alone are insufficient. No public registration is included.
 
 ## 4. Frontend Architecture
 

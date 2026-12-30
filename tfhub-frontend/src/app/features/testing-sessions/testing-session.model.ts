@@ -14,6 +14,7 @@ export interface TestingSession {
   id: number; ownerId: number; ownerName: string; protocol: TestingProtocol; testId: number;
   date: string; resultType: 'TRAINING' | 'COMPETITION'; attemptTarget: number;
   status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; participants: TestingParticipant[];
+  canManage: boolean;
 }
 export interface CreateTestingSession {
   protocol: TestingProtocol; testId: number; date: string; resultType: 'TRAINING' | 'COMPETITION';

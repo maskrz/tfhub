@@ -16,6 +16,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.athlete.dto.request.ChangeAthleteStatusRequest;
+import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.athlete.dto.request.CreateAthleteRequest;
 import pl.tfhub.api.athlete.dto.request.UpdateAthleteRequest;
 import pl.tfhub.api.athlete.dto.request.UpdateAthletePzlaIdRequest;
@@ -279,8 +280,7 @@ class AthleteAliasIntegrationTests {
 	}
 
 	private long group() {
-		return jdbc.queryForObject("INSERT INTO training_groups(name) VALUES (?) RETURNING id",
-				Long.class, UUID.randomUUID().toString());
+		return TestData.insertGroup(jdbc, UUID.randomUUID().toString());
 	}
 
 	private long athlete(Long group, boolean active) {

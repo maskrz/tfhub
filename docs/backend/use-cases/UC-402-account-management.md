@@ -14,7 +14,7 @@ The functionality must extend the existing authentication and authorization impl
 
 ## 3. Account model and business rules
 
-Every account has exactly one role:
+Every account has one or more roles, stored in `user_roles`. Permissions of combined roles add up:
 
 - `ADMIN`
 - `COACH`
@@ -22,15 +22,15 @@ Every account has exactly one role:
 
 ### ADMIN
 
-- Has unrestricted application access.
-- Has no required training group or athlete assignment.
+- Manages accounts, groups, test definitions, PZLA events, backups and athlete records.
+- Can view, but not change, trainings, imports, test results and testing sessions of all groups.
+- Has no training group or athlete assignment unless combined with another role.
 - Can manage other administrator accounts.
 
 ### COACH
 
-- Must be assigned to at least one training group.
-- Can be assigned to multiple training groups.
-- A training group can have multiple assigned coaches.
+- Can be assigned to any number of training groups, including none.
+- A training group can have multiple assigned coaches and always has exactly one main trainer.
 - Uses the existing `user_training_group` relationship.
 
 ### ATHLETE
@@ -63,8 +63,8 @@ The administrator can retrieve a list of accounts.
 
 The list should provide:
 - account ID;
-- username;
-- role;
+- username, first name and last name;
+- roles;
 - active status;
 - assigned training groups for COACH accounts;
 - assigned athlete for ATHLETE accounts.
@@ -81,16 +81,17 @@ Do not expose password hashes or other authentication secrets.
 The administrator can create an account by providing:
 - username;
 - initial password;
-- role;
+- first name and last name;
+- one or more roles;
 - role-specific assignments.
 
 Validation:
 - username is required and unique;
 - password is required and must satisfy the existing password validation rules;
-- role must be one of the supported roles;
-- ADMIN accounts must not have group or athlete assignments;
-- COACH accounts must have at least one valid training group;
-- ATHLETE accounts must have exactly one valid athlete;
+- first name and last name are required (accounts created earlier may lack them until edited);
+- at least one supported role is required;
+- only COACH accounts may have training groups;
+- ATHLETE accounts must have exactly one valid athlete, other accounts none;
 - an athlete cannot be assigned to more than one ATHLETE account.
 
 The account and its relationships must be created atomically.
@@ -100,17 +101,17 @@ New accounts are active by default.
 ### 5.3. Edit account
 
 The administrator can edit an existing account:
-- username;
-- role;
+- username, first name and last name;
+- roles;
 - role-specific assignments;
 - active status.
 
 The same validation rules as account creation apply.
 
 Role changes must correctly update the associated relationships:
-- ADMIN: no group or athlete assignments;
-- COACH: one or more training groups;
-- ATHLETE: exactly one athlete.
+- without COACH: training group assignments are removed;
+- with ATHLETE: exactly one athlete;
+- a main trainer of any group must be replaced there first (409, title `Main trainer required`).
 
 Changes to the account and its relationships must be transactional.
 
@@ -123,6 +124,7 @@ The administrator can deactivate and reactivate accounts.
 - Deactivation must prevent subsequent authentication.
 - Reactivation restores the ability to authenticate.
 - Deactivation must not delete account data or historical relationships unnecessarily.
+- A main trainer of any group cannot be deactivated until replaced (409).
 - Deactivation and reactivation must respect the administrator protection rules described below.
 
 ### 5.5. Reset password
@@ -145,7 +147,7 @@ The system must never allow an operation that leaves the application without at 
 
 In particular:
 - The last active ADMIN cannot be deactivated.
-- The last active ADMIN cannot have their role changed to COACH or ATHLETE.
+- The last active ADMIN cannot lose the ADMIN role.
 - An administrator cannot remove their own ADMIN role if that would leave no active ADMIN account.
 - An administrator cannot deactivate their own account if that would leave no active ADMIN account.
 
@@ -192,7 +194,6 @@ The implementation must consider concurrent administrative requests to prevent t
 - User profile management.
 - Group management CRUD.
 - Athlete management CRUD.
-- Multiple roles per account.
 - Parent accounts or multiple athletes assigned to one ATHLETE account.
 - Forced password change after administrator password reset.
 - Audit log functionality, unless an existing mechanism already provides it.

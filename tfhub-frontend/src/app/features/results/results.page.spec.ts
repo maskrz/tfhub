@@ -2,6 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
+import { signal } from '@angular/core';
+import { UserRole } from '../../core/auth/auth.model';
+import { AuthService } from '../../core/auth/auth.service';
+import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestResponse } from '../tests/test.model';
@@ -11,9 +15,9 @@ import { ResultsApiService } from './results-api.service';
 import { ResultsPage } from './results.page';
 
 const athletes: AthleteResponse[] = [
-  { id: 1, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE', active: true },
-  { id: 2, firstName: 'Anna', lastName: 'Nowak', birthYear: 2011, gender: 'FEMALE', active: false },
-  { id: 3, firstName: 'Piotr', lastName: 'Zieliński', birthYear: 2009, gender: 'MALE', active: true },
+  { id: 1, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE', active: true, canTrain: true },
+  { id: 2, firstName: 'Anna', lastName: 'Nowak', birthYear: 2011, gender: 'FEMALE', active: false, canTrain: true },
+  { id: 3, firstName: 'Piotr', lastName: 'Zieliński', birthYear: 2009, gender: 'MALE', active: true, canTrain: true },
 ];
 
 const tests: TestResponse[] = [
@@ -49,6 +53,7 @@ describe('ResultsPage', () => {
     updateLoader: (id: number, request: object) => Observable<ResultResponse> = (id, request) =>
       of({ ...results[0], ...request, id }),
     deleteLoader: (id: number) => Observable<void> = () => of(void 0),
+    roles: UserRole[] = ['COACH'],
   ): Promise<void> {
     resultsApi = {
       getAll: vi.fn(resultLoader),
@@ -67,6 +72,8 @@ describe('ResultsPage', () => {
         { provide: ResultsApiService, useValue: resultsApi },
         { provide: AthletesApiService, useValue: athletesApi },
         { provide: TestsApiService, useValue: testsApi },
+        { provide: AuthService, useValue: { currentUser: signal({ roles }) } },
+        { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([{ id: 1, name: 'Sprint' }]) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ResultsPage);
@@ -306,6 +313,8 @@ describe('ResultsPage', () => {
         { provide: ResultsApiService, useValue: resultsApi },
         { provide: AthletesApiService, useValue: athletesApi },
         { provide: TestsApiService, useValue: testsApi },
+        { provide: AuthService, useValue: { currentUser: signal({ roles: ['COACH'] }) } },
+        { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([]) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ResultsPage);
@@ -670,7 +679,7 @@ describe('ResultsPage', () => {
       lastName: 'Testowy',
       birthYear: 2010,
       gender: 'MALE',
-      active: true,
+      active: true, canTrain: true,
     }));
     await createPage(() => of([]), () => of(manyAthletes));
     openMultipleCreateForm();
@@ -1009,5 +1018,15 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('app-delete-result-confirmation')).toBeNull();
     expect(fixture.componentInstance.allResults()).toHaveLength(2);
     expectSingleLoad();
+  });
+
+  it('shows results read-only to administrators and for athletes the user does not train', async () => {
+    const readOnly = athletes.map((athlete) => ({ ...athlete, canTrain: false }));
+    await createPage(undefined, () => of(readOnly), undefined, undefined, undefined, undefined, undefined, ['ADMIN']);
+    const host = fixture.nativeElement as HTMLElement;
+    expect(rowTexts().length).toBeGreaterThan(0);
+    expect(host.querySelector('.action-cell button')).toBeNull();
+    expect(host.textContent).not.toContain('Dodaj wynik');
+    expect(host.querySelector('[aria-controls="results-group-options"]')).not.toBeNull();
   });
 });

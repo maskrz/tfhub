@@ -49,7 +49,7 @@ describe('DashboardPage', () => {
     getDashboardOverview: ReturnType<typeof vi.fn>;
     getClubRecords: ReturnType<typeof vi.fn>;
   };
-  let athletesApi: { getAll: ReturnType<typeof vi.fn> };
+  let athletesApi: { getTrainable: ReturnType<typeof vi.fn> };
   let testsApi: { getAll: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -57,7 +57,7 @@ describe('DashboardPage', () => {
       getDashboardOverview: vi.fn(() => of(overview)),
       getClubRecords: vi.fn((testId: number) => of(records(testId))),
     };
-    athletesApi = { getAll: vi.fn(() => of([])) };
+    athletesApi = { getTrainable: vi.fn(() => of([])) };
     testsApi = { getAll: vi.fn(() => of([])) };
     TestBed.configureTestingModule({
       imports: [DashboardPage],
@@ -172,7 +172,7 @@ describe('DashboardPage', () => {
     fixture.componentInstance.openAthleteForm();
     fixture.detectChanges();
     expect(fixture.componentInstance.isAthleteFormOpen()).toBe(true);
-    expect(athletesApi.getAll).not.toHaveBeenCalled();
+    expect(athletesApi.getTrainable).not.toHaveBeenCalled();
     expect(testsApi.getAll).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
   });
@@ -183,14 +183,14 @@ describe('DashboardPage', () => {
 
     fixture.componentInstance.openResultForm();
     fixture.detectChanges();
-    expect(athletesApi.getAll).toHaveBeenCalledTimes(1);
+    expect(athletesApi.getTrainable).toHaveBeenCalledTimes(1);
     expect(testsApi.getAll).toHaveBeenCalledTimes(1);
     expect(fixture.componentInstance.isResultFormOpen()).toBe(true);
 
     fixture.componentInstance.closeResultForm();
     fixture.componentInstance.openMultipleResultForm();
     fixture.detectChanges();
-    expect(athletesApi.getAll).toHaveBeenCalledTimes(1);
+    expect(athletesApi.getTrainable).toHaveBeenCalledTimes(1);
     expect(testsApi.getAll).toHaveBeenCalledTimes(1);
     expect(fixture.componentInstance.isMultipleResultFormOpen()).toBe(true);
   });

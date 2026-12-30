@@ -23,7 +23,7 @@ describe('HeaderComponent', () => {
         authenticated: true,
         userId: 1,
         username: 'coach',
-        role: 'COACH',
+        firstName: null, lastName: null, roles: ['COACH'],
         athleteId: null,
       }),
       logout: vi.fn(() => of(undefined)),
@@ -136,7 +136,7 @@ describe('HeaderComponent', () => {
       authenticated: true,
       userId: 1,
       username: 'admin',
-      role: 'ADMIN',
+      firstName: null, lastName: null, roles: ['ADMIN'],
       athleteId: null,
     });
 
@@ -154,7 +154,7 @@ describe('HeaderComponent', () => {
       authenticated: true,
       userId: 1,
       username: 'coach',
-      role: 'COACH',
+      firstName: null, lastName: null, roles: ['COACH'],
       athleteId: null,
     });
     fixture.detectChanges();
@@ -170,7 +170,7 @@ describe('HeaderComponent', () => {
       authenticated: true,
       userId: 1,
       username: 'athlete',
-      role: 'ATHLETE',
+      firstName: null, lastName: null, roles: ['ATHLETE'],
       athleteId: 2,
     });
     fixture.detectChanges();
@@ -183,7 +183,7 @@ describe('HeaderComponent', () => {
     ).map((item) => item.textContent?.trim().replace(/\s*▾$/, ''));
 
     expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Sesje testowe', 'Wyniki']);
-    auth.currentUser.update((user) => user && { ...user, role: 'ADMIN' });
+    auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
     fixture.detectChanges();
     expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Sesje testowe', 'Wyniki', 'Konfiguracja']);
     expect(Array.from(fixture.nativeElement.querySelectorAll('.management-links a') as NodeListOf<HTMLAnchorElement>)
@@ -195,7 +195,7 @@ describe('HeaderComponent', () => {
       ['Kopia bazy danych', '/database-backups'],
     ]);
 
-    auth.currentUser.update((user) => user && { ...user, role: 'ATHLETE', athleteId: 2 });
+    auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ATHLETE'], athleteId: 2 });
     fixture.detectChanges();
     expect(navigationLabels()).toEqual(['Moje wyniki']);
     expect(fixture.nativeElement.querySelector('nav a').getAttribute('href')).toBe('/athletes/2');
@@ -205,7 +205,7 @@ describe('HeaderComponent', () => {
   it.each(['/tests', '/competition-events', '/accounts'])(
     'marks configuration and its current link active for %s',
     async (url) => {
-      auth.currentUser.update((user) => user && { ...user, role: 'ADMIN' });
+      auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
       fixture.detectChanges();
       await TestBed.inject(Router).navigateByUrl(url);
       fixture.detectChanges();
@@ -219,7 +219,7 @@ describe('HeaderComponent', () => {
   );
 
   it('closes the innermost open mobile navigation level on Escape and restores focus', () => {
-    auth.currentUser.update((user) => user && { ...user, role: 'ADMIN' });
+    auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
     fixture.detectChanges();
     const navigation = fixture.nativeElement.querySelector('.navigation-toggle') as HTMLButtonElement;
     const management = fixture.nativeElement.querySelector('.management-toggle') as HTMLButtonElement;
@@ -258,7 +258,7 @@ describe('HeaderComponent', () => {
       authenticated: true,
       userId: 1,
       username: 'admin',
-      role: 'ADMIN',
+      firstName: null, lastName: null, roles: ['ADMIN'],
       athleteId: null,
     });
     fixture.detectChanges();
@@ -288,7 +288,7 @@ describe('HeaderComponent', () => {
       authenticated: true,
       userId: 1,
       username: 'coach',
-      role: 'COACH',
+      firstName: null, lastName: null, roles: ['COACH'],
       athleteId: null,
     });
     fixture.detectChanges();
@@ -300,7 +300,7 @@ describe('HeaderComponent', () => {
   it.each(['/tests', '/competition-events', '/accounts', '/training-groups'])(
     'closes both navigation levels after selecting %s on mobile',
     (url) => {
-      auth.currentUser.update((user) => user && { ...user, role: 'ADMIN' });
+      auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
       fixture.detectChanges();
       const navigation = fixture.nativeElement.querySelector('.navigation-toggle') as HTMLButtonElement;
       const management = fixture.nativeElement.querySelector('.management-toggle') as HTMLButtonElement;

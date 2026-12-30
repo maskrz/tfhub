@@ -30,6 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.springframework.test.web.servlet.MockMvc;
 import jakarta.servlet.http.Cookie;
 import pl.tfhub.api.athlete.entity.Athlete;
+import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.athlete.enums.Gender;
 import pl.tfhub.api.athlete.exception.AthleteNotFoundException;
 import pl.tfhub.api.athlete.repository.AthleteRepository;
@@ -181,13 +182,13 @@ class TrainingDomainIntegrationTests {
     void resetDatabase() {
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(
-                        new AuthenticatedUser(1, "test-admin", "", UserRole.ADMIN, true), null, java.util.List.of()));
+                        TestData.headCoach(), null, java.util.List.of()));
         jdbcTemplate.execute("""
                 TRUNCATE TABLE training_segment_executions, training_athlete_participations, training_sections,
                     training_segments, training_definitions, training_sessions,
                     athletes, training_groups, users RESTART IDENTITY CASCADE
                 """);
-        jdbcTemplate.update("INSERT INTO training_groups (name) VALUES ('Group A')");
+        TestData.insertGroup(jdbcTemplate, "Group A");
         jdbcTemplate.update("""
                 INSERT INTO athletes (first_name, last_name, birth_year, gender, training_group_id)
                 VALUES ('Alex', 'Runner', 2000, 'MALE', 1), ('Sam', 'Runner', 2001, 'MALE', 1),
@@ -512,7 +513,7 @@ class TrainingDomainIntegrationTests {
 
         String password = "equipment-test-password";
         for (String role : List.of("ADMIN", "COACH", "ATHLETE")) {
-            jdbcTemplate.update("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+            TestData.insertUser(jdbcTemplate,
                     role.toLowerCase(), passwordEncoder.encode(password), role);
         }
         jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (2, 1)");
@@ -699,7 +700,8 @@ class TrainingDomainIntegrationTests {
                 group, individual);
         assertEquals(List.of(individual), trainingQueryService.listTrainings(true, null).stream()
                 .map(item -> item.id()).toList());
-        authenticate(1, UserRole.ADMIN, "admin");
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(TestData.headCoach(), null, List.of()));
         trainingDeletionService.deleteTraining(individual);
         authenticate(athlete, UserRole.ATHLETE, "athlete");
         assertEquals(List.of(group), trainingQueryService.listTrainings(true, null).stream()
@@ -906,8 +908,11 @@ class TrainingDomainIntegrationTests {
             try (var connection = DriverManager.getConnection(
                     POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
                     var statement = connection.createStatement();
+                    var userInsert = connection.prepareStatement("INSERT INTO " + schema
+                            + ".users (username, password_hash, role) VALUES ('admin', 'hash', 'ADMIN')");
                     var groupResult = statement.executeQuery(
                             "INSERT INTO " + schema + ".training_groups (name) VALUES ('Legacy group') RETURNING id")) {
+                userInsert.executeUpdate();
                 groupResult.next();
                 groupId = groupResult.getLong(1);
             }
@@ -961,9 +966,7 @@ class TrainingDomainIntegrationTests {
         long completedTraining = insertTraining("Completed", assignedGroup, LocalDate.parse("2026-07-01"));
         jdbcTemplate.update("UPDATE training_sessions SET status = 'COMPLETED' WHERE id = ?", completedTraining);
 
-        jdbcTemplate.update("""
-                INSERT INTO users (username, password_hash, role) VALUES ('coach-one', 'hash', 'COACH')
-                """);
+        TestData.insertUser(jdbcTemplate, "coach-one", "hash", "COACH");
         jdbcTemplate.update("""
                 INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, ?), (1, 1)
                 """, assignedGroup);
@@ -1044,9 +1047,7 @@ class TrainingDomainIntegrationTests {
 
     @Test
     void coachCanCreateForAssignedGroupButNotUnassignedGroup() {
-        jdbcTemplate.update("""
-                INSERT INTO users (username, password_hash, role) VALUES ('coach-create', 'hash', 'COACH')
-                """);
+        TestData.insertUser(jdbcTemplate, "coach-create", "hash", "COACH");
         jdbcTemplate.update("""
                 INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, 1)
                 """);
@@ -1192,9 +1193,7 @@ class TrainingDomainIntegrationTests {
         long unassignedTraining = insertTraining("Unassigned", unassignedGroupId, LocalDate.now());
         long completedTraining = insertTraining("Completed", 1, LocalDate.now());
         jdbcTemplate.update("UPDATE training_sessions SET status = 'COMPLETED' WHERE id = ?", completedTraining);
-        jdbcTemplate.update("""
-                INSERT INTO users (username, password_hash, role) VALUES ('coach-edit', 'hash', 'COACH')
-                """);
+        TestData.insertUser(jdbcTemplate, "coach-edit", "hash", "COACH");
         jdbcTemplate.update("""
                 INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, 1)
                 """);
@@ -1605,9 +1604,7 @@ class TrainingDomainIntegrationTests {
         long assignedTrainingId = insertTraining("Assigned");
         long otherGroupId = insertGroup("Other group");
         long hiddenTrainingId = insertTraining("Hidden", otherGroupId, LocalDate.now());
-        jdbcTemplate.update("""
-                INSERT INTO users (username, password_hash, role) VALUES ('coach-view', 'hash', 'COACH')
-                """);
+        TestData.insertUser(jdbcTemplate, "coach-view", "hash", "COACH");
         jdbcTemplate.update("""
                 INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, 1)
                 """);
@@ -1723,9 +1720,7 @@ class TrainingDomainIntegrationTests {
         long assignedTraining = insertTraining("Assigned");
         long otherGroupId = insertGroup("Other group");
         long unassignedTraining = insertTraining("Unassigned", otherGroupId, LocalDate.now());
-        jdbcTemplate.update("""
-                INSERT INTO users (username, password_hash, role) VALUES ('coach-deactivate', 'hash', 'COACH')
-                """);
+        TestData.insertUser(jdbcTemplate, "coach-deactivate", "hash", "COACH");
         jdbcTemplate.update("""
                 INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, 1)
                 """);
@@ -1809,7 +1804,7 @@ class TrainingDomainIntegrationTests {
         long newSegment = insertSegment(newDefinition, 1);
         long newParticipant = insertParticipation(currentTraining, newDefinition, 1);
         insertExecution(newParticipant, newSegment, newDefinition, "COMPLETED_WITHOUT_RESULT");
-        jdbcTemplate.update("INSERT INTO users (username, password_hash, role) VALUES ('history-coach', 'hash', 'COACH')");
+        TestData.insertUser(jdbcTemplate, "history-coach", "hash", "COACH");
         jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, ?)", newGroup);
         authenticate(1, UserRole.COACH, "history-coach");
 
@@ -1874,7 +1869,7 @@ class TrainingDomainIntegrationTests {
         insertExecution(rows.participationId(), rows.segmentId(), rows.definitionId(), "NOT_COMPLETED");
         String password = "history-test-password";
         for (String role : List.of("ADMIN", "COACH", "ATHLETE")) {
-            jdbcTemplate.update("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+            TestData.insertUser(jdbcTemplate,
                     role.toLowerCase(), passwordEncoder.encode(password), role);
         }
         jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (2, 1)");
@@ -1960,9 +1955,7 @@ class TrainingDomainIntegrationTests {
     }
 
     private long insertGroup(String name) {
-        return jdbcTemplate.queryForObject("""
-                INSERT INTO training_groups (name) VALUES (?) RETURNING id
-                """, Long.class, name);
+        return TestData.insertGroup(jdbcTemplate, name);
     }
 
     private long insertDefinition(long trainingId, String name, int sequenceNumber) {
@@ -2017,11 +2010,7 @@ class TrainingDomainIntegrationTests {
     }
 
     private long insertUser(String username, String role) {
-        return jdbcTemplate.queryForObject("""
-                INSERT INTO users (username, password_hash, role)
-                VALUES (?, 'test-hash', ?)
-                RETURNING id
-                """, Long.class, username, role);
+        return TestData.insertUser(jdbcTemplate, username, "test-hash", role);
     }
 
     private CreateTrainingRequest basicTrainingRequest(long groupId, List<Long> athleteIds) {

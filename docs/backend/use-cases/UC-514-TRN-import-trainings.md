@@ -8,9 +8,9 @@ This is separate from the OCR workflow in UC-506–UC-509. It does not create an
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – may import to any existing group and assign any active athletes.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – may import only to currently assigned groups and may select only active athletes whose current groups the coach is assigned to.
-- The requester is authenticated and has the ADMIN or COACH role.
+- The requester is authenticated and has the COACH role.
 
 ## 3. File Validation
 
@@ -53,7 +53,7 @@ Every row is checked by default. Users may deselect entries; only checked entrie
 
 ## 6. Authorization and Errors
 
-- Only ADMIN and COACH may validate or create an import; ATHLETE is denied by the backend.
+- Only COACH may validate or create an import; ADMIN and ATHLETE roles alone are denied by the backend.
 - Recheck each selected group and athlete against the authenticated user's current access at creation time. A coach's access to all assigned athletes must be validated by the existing FREE_TEXT creation rules.
 - Never rely on client-supplied user IDs, coach scopes or the prior validation response for authorization.
 - Validation or authorization errors are returned using standard API errors and must not be reported as success. Persistence errors roll back the batch.

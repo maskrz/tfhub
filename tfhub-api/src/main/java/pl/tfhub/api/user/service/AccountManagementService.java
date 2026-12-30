@@ -3,6 +3,7 @@ package pl.tfhub.api.user.service;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -32,14 +33,13 @@ import pl.tfhub.api.user.repository.UserRepository;
 @Service
 public class AccountManagementService {
 
-	private static final long ACCOUNT_MUTATION_LOCK = 402_001_001L;
-
 	private final UserRepository userRepository;
 	private final TrainingGroupService trainingGroupService;
 	private final AthleteService athleteService;
 	private final JdbcTemplate jdbcTemplate;
 	private final JdbcClient jdbcClient;
 	private final PasswordEncoder passwordEncoder;
+	private final AccountMutationLock accountMutationLock;
 
 	public AccountManagementService(
 			UserRepository userRepository,
@@ -47,20 +47,22 @@ public class AccountManagementService {
 			AthleteService athleteService,
 			JdbcTemplate jdbcTemplate,
 			JdbcClient jdbcClient,
-			PasswordEncoder passwordEncoder) {
+			PasswordEncoder passwordEncoder,
+			AccountMutationLock accountMutationLock) {
 		this.userRepository = userRepository;
 		this.trainingGroupService = trainingGroupService;
 		this.athleteService = athleteService;
 		this.jdbcTemplate = jdbcTemplate;
 		this.jdbcClient = jdbcClient;
 		this.passwordEncoder = passwordEncoder;
+		this.accountMutationLock = accountMutationLock;
 	}
 
 	@Transactional(readOnly = true)
 	public List<AccountResponse> listAccounts(String username, UserRole role, Boolean active) {
 		String filter = username == null || username.isBlank() ? null : username.trim();
 		StringBuilder query = new StringBuilder("""
-				SELECT id, username, role, active
+				SELECT id, username, first_name, last_name, active
 				FROM users
 				WHERE TRUE
 				""");
@@ -68,7 +70,7 @@ public class AccountManagementService {
 			query.append(" AND lower(trim(username)) LIKE '%' || lower(:username) || '%'");
 		}
 		if (role != null) {
-			query.append(" AND role = :role");
+			query.append(" AND EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = users.id AND r.role = :role)");
 		}
 		if (active != null) {
 			query.append(" AND active = :active");
@@ -88,7 +90,9 @@ public class AccountManagementService {
 				.query((resultSet, rowNumber) -> new AccountResponse(
 						resultSet.getLong("id"),
 						resultSet.getString("username"),
-						UserRole.valueOf(resultSet.getString("role")),
+						resultSet.getString("first_name"),
+						resultSet.getString("last_name"),
+						Set.of(),
 						resultSet.getBoolean("active"),
 						List.of(),
 						null))
@@ -98,9 +102,18 @@ public class AccountManagementService {
 		}
 
 		List<Long> accountIds = accounts.stream().map(AccountResponse::id).toList();
+		Map<Long, Set<UserRole>> roles = new HashMap<>();
+		jdbcClient.sql("SELECT user_id, role FROM user_roles WHERE user_id IN (:accountIds)")
+				.param("accountIds", accountIds)
+				.query((resultSet, rowNumber) -> Map.entry(
+						resultSet.getLong("user_id"), UserRole.valueOf(resultSet.getString("role"))))
+				.list()
+				.forEach(entry -> roles.computeIfAbsent(entry.getKey(), ignored -> EnumSet.noneOf(UserRole.class))
+						.add(entry.getValue()));
+
 		Map<Long, List<AccountResponse.TrainingGroupAssignment>> groups = new HashMap<>();
 		jdbcClient.sql("""
-						SELECT utg.user_id, tg.id, tg.name
+						SELECT utg.user_id, tg.id, tg.name, tg.main_trainer_id = utg.user_id AS main_trainer
 						FROM user_training_group utg
 						JOIN training_groups tg ON tg.id = utg.training_group_id
 						WHERE utg.user_id IN (:accountIds)
@@ -110,7 +123,9 @@ public class AccountManagementService {
 				.query((resultSet, rowNumber) -> Map.entry(
 						resultSet.getLong("user_id"),
 						new AccountResponse.TrainingGroupAssignment(
-								resultSet.getLong("id"), resultSet.getString("name"))))
+								resultSet.getLong("id"),
+								resultSet.getString("name"),
+								resultSet.getBoolean("main_trainer"))))
 				.list()
 				.forEach(entry -> groups.computeIfAbsent(entry.getKey(), ignored -> new ArrayList<>())
 						.add(entry.getValue()));
@@ -142,12 +157,12 @@ public class AccountManagementService {
 				.map(account -> new AccountResponse(
 						account.id(),
 						account.username(),
-						account.role(),
+						account.firstName(),
+						account.lastName(),
+						roles.getOrDefault(account.id(), Set.of()),
 						account.active(),
-						account.role() == UserRole.COACH
-								? List.copyOf(groups.getOrDefault(account.id(), List.of()))
-								: List.of(),
-						account.role() == UserRole.ATHLETE ? athletes.get(account.id()) : null))
+						List.copyOf(groups.getOrDefault(account.id(), List.of())),
+						athletes.get(account.id())))
 				.toList();
 	}
 
@@ -155,15 +170,16 @@ public class AccountManagementService {
 	public AccountResponse createAccount(CreateAccountRequest request) {
 		String username = normalizeUsername(request.username());
 		String passwordHash = passwordEncoder.encode(request.password());
-		lockAccountMutations();
+		accountMutationLock.acquire();
 		if (userRepository.existsByNormalizedUsername(username)) {
 			throw new DuplicateUsernameException();
 		}
 		Assignments assignments = validateAssignments(
-				request.role(), request.trainingGroupIds(), request.athleteId(), null);
+				request.roles(), request.trainingGroupIds(), request.athleteId(), null);
 
 		OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-		User user = userRepository.saveAndFlush(new User(username, passwordHash, request.role(), now));
+		User user = userRepository.saveAndFlush(new User(
+				username, passwordHash, request.firstName().trim(), request.lastName().trim(), request.roles(), now));
 		replaceAssignments(user.getId(), assignments);
 		ensureActiveAdministrator();
 		return listAccountsById(user.getId());
@@ -172,15 +188,16 @@ public class AccountManagementService {
 	@Transactional
 	public AccountResponse updateAccount(long id, UpdateAccountRequest request) {
 		String username = normalizeUsername(request.username());
-		lockAccountMutations();
+		accountMutationLock.acquire();
 		User user = getAccount(id);
 		if (userRepository.existsByNormalizedUsernameAndIdNot(username, id)) {
 			throw new DuplicateUsernameException();
 		}
 		Assignments assignments = validateAssignments(
-				request.role(), request.trainingGroupIds(), request.athleteId(), id);
+				request.roles(), request.trainingGroupIds(), request.athleteId(), id);
 
-		user.updateAccount(username, request.role());
+		trainingGroupService.requireReplacedAsMainTrainer(id, assignments.groupIds());
+		user.updateAccount(username, request.firstName().trim(), request.lastName().trim(), request.roles());
 		userRepository.flush();
 		replaceAssignments(id, assignments);
 		ensureActiveAdministrator();
@@ -189,8 +206,11 @@ public class AccountManagementService {
 
 	@Transactional
 	public AccountResponse changeStatus(long id, boolean active) {
-		lockAccountMutations();
+		accountMutationLock.acquire();
 		User user = getAccount(id);
+		if (!active) {
+			trainingGroupService.requireReplacedAsMainTrainer(id, List.of());
+		}
 		user.changeStatus(active);
 		userRepository.flush();
 		ensureActiveAdministrator();
@@ -200,7 +220,7 @@ public class AccountManagementService {
 	@Transactional
 	public void resetPassword(long id, ResetAccountPasswordRequest request) {
 		String passwordHash = passwordEncoder.encode(request.newPassword());
-		lockAccountMutations();
+		accountMutationLock.acquire();
 		User user = getAccount(id);
 		user.changePassword(passwordHash, OffsetDateTime.now(ZoneOffset.UTC));
 		userRepository.flush();
@@ -224,7 +244,7 @@ public class AccountManagementService {
 	}
 
 	private Assignments validateAssignments(
-			UserRole role,
+			Set<UserRole> roles,
 			List<Long> requestedGroupIds,
 			Long athleteId,
 			Long currentUserId) {
@@ -232,24 +252,12 @@ public class AccountManagementService {
 		if (new HashSet<>(groupIds).size() != groupIds.size()) {
 			throw new InvalidAccountAssignmentException("Training group IDs must be unique");
 		}
-		switch (role) {
-			case ADMIN -> {
-				if (!groupIds.isEmpty() || athleteId != null) {
-					throw new InvalidAccountAssignmentException("ADMIN accounts cannot have assignments");
-				}
-			}
-			case COACH -> {
-				if (groupIds.isEmpty() || athleteId != null) {
-					throw new InvalidAccountAssignmentException(
-							"COACH accounts require training groups and cannot have an athlete assignment");
-				}
-			}
-			case ATHLETE -> {
-				if (!groupIds.isEmpty() || athleteId == null) {
-					throw new InvalidAccountAssignmentException(
-							"ATHLETE accounts require exactly one athlete and cannot have training group assignments");
-				}
-			}
+		if (!groupIds.isEmpty() && !roles.contains(UserRole.COACH)) {
+			throw new InvalidAccountAssignmentException("Only COACH accounts can have training groups");
+		}
+		if ((athleteId != null) != roles.contains(UserRole.ATHLETE)) {
+			throw new InvalidAccountAssignmentException(
+					"An athlete assignment is required for ATHLETE accounts and not allowed for other accounts");
 		}
 
 		Set<Long> foundIds = trainingGroupService.findAccessibleGroups().stream()
@@ -303,13 +311,14 @@ public class AccountManagementService {
 		}
 	}
 
-	private void lockAccountMutations() {
-		jdbcTemplate.execute("SELECT pg_advisory_xact_lock(" + ACCOUNT_MUTATION_LOCK + ")");
-	}
-
 	private void ensureActiveAdministrator() {
 		Long activeAdministrators = jdbcTemplate.queryForObject(
-				"SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND active = TRUE",
+				"""
+						SELECT COUNT(*)
+						FROM users u
+						JOIN user_roles r ON r.user_id = u.id
+						WHERE r.role = 'ADMIN' AND u.active
+						""",
 				Long.class);
 		if (activeAdministrators == null || activeAdministrators == 0) {
 			throw new LastActiveAdministratorException();

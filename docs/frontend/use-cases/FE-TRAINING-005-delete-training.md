@@ -8,7 +8,7 @@ Deletion cannot be undone through the application and requires explicit confirma
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – can delete any accessible training.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can delete a group-assigned training only while currently assigned to its group, and an ATHLETES-mode FREE_TEXT training only while currently assigned to every selected athlete's group.
 - The user is authenticated.
 - Backend UC-505 is available.

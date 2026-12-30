@@ -25,12 +25,13 @@
   } @else {
     <div class="table-surface" role="region" aria-label="Lista grup treningowych" tabindex="0">
       <table>
-        <thead><tr><th scope="col">Nazwa grupy</th><th scope="col">Trener</th><th scope="col">Akcje</th></tr></thead>
+        <thead><tr><th scope="col">Nazwa grupy</th><th scope="col">Trener główny</th><th scope="col">Pozostali trenerzy</th><th scope="col">Akcje</th></tr></thead>
         <tbody>
           @for (group of visibleGroups(); track group.id) {
             <tr>
               <td><strong>{{ group.name }}</strong></td>
-              <td>{{ group.coachName || '—' }}</td>
+              <td>{{ mainTrainer(group) }}</td>
+              <td>{{ otherTrainers(group) }}</td>
               <td class="action-cell">
                 <button type="button" class="button button--secondary" (click)="openForm(group)">Edytuj</button>
                 <button type="button" class="button button--danger" (click)="askDelete(group)">Usuń</button>
@@ -59,14 +60,40 @@
           <span class="form-error">Podaj nazwę grupy o długości do 150 znaków.</span>
         }
       </label>
+      <div class="field">
+        <span>Trenerzy</span>
+        @if (trainersError(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+          <button type="button" class="button button--secondary" (click)="loadTrainers()">Spróbuj ponownie</button>
+        } @else if (trainerOptions.length === 0) {
+          <p class="field-hint">Brak aktywnych kont z rolą trenera. Najpierw utwórz takie konto.</p>
+        } @else {
+          <app-multi-select-dropdown
+            [options]="trainerOptions"
+            [selectedIds]="form.controls.trainerIds.value"
+            label="Trenerzy"
+            controlId="group-trainers"
+            emptySummary="Wybierz trenerów"
+            [searchable]="true"
+            searchLabel="Szukaj trenera"
+            (selectedIdsChange)="onTrainerIdsChange($event)"
+          />
+        }
+      </div>
       <label class="field">
-        <span>Trener (opcjonalnie)</span>
-        <input class="field-control" type="text" formControlName="coachName" maxlength="150" />
-        @if (form.controls.coachName.touched && form.controls.coachName.invalid) {
-          <span class="form-error">Nazwa trenera może mieć najwyżej 150 znaków.</span>
+        <span>Trener główny</span>
+        <select class="field-control select-with-arrow" formControlName="mainTrainerId" required
+          [attr.aria-invalid]="form.controls.mainTrainerId.touched && form.controls.mainTrainerId.invalid">
+          <option [ngValue]="null" disabled>Wybierz trenera głównego</option>
+          @for (trainer of mainTrainerOptions; track trainer.id) {
+            <option [ngValue]="trainer.id">{{ displayName(trainer) }}</option>
+          }
+        </select>
+        @if (form.controls.mainTrainerId.touched && form.controls.mainTrainerId.invalid) {
+          <span class="form-error">Wybierz trenera głównego spośród trenerów grupy.</span>
         }
       </label>
-      <p class="field-hint">Nazwa trenera jest informacyjna i nie przyznaje dostępu do grupy.</p>
+      <p class="field-hint">Wszyscy trenerzy grupy mają te same uprawnienia. Trener główny odpowiada za grupę.</p>
       <div class="form-actions">
         <button type="button" class="button button--secondary" [disabled]="saving()" (click)="closeForm()">Anuluj</button>
         <button type="submit" class="button button--primary" [disabled]="saving()">{{ saving() ? 'Zapisywanie...' : 'Zapisz' }}</button>

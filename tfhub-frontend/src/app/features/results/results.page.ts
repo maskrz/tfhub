@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, finalize, forkJoin, of } from 'rxjs';
+import { EMPTY, catchError, finalize, forkJoin } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestResponse } from '../tests/test.model';
@@ -13,6 +13,7 @@ import { ResultFormModalComponent } from './result-form-modal.component';
 import { MultipleResultsFormModalComponent } from './multiple-results-form-modal.component';
 import { DeleteResultConfirmationComponent } from './delete-result-confirmation.component';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 
@@ -48,7 +49,10 @@ export class ResultsPage implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly groups = signal<TrainingGroup[]>([]);
   readonly selectedGroupIds = signal<number[]>([]);
-  readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
+  readonly canAddResults = computed(() => hasRole(this.auth.currentUser(), 'COACH'));
+  /** Athletes whose results the current user may change. */
+  readonly trainableAthletes = computed(() => this.athletes().filter((athlete) => athlete.canTrain));
   readonly visibleResults = computed(() => {
     const terms = this.query().trim().toLocaleLowerCase('pl-PL').split(/\s+/).filter(Boolean);
     const athleteId = this.selectedAthleteId();
@@ -246,12 +250,11 @@ export class ResultsPage implements OnInit {
   private loadResults(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
-    const coach = this.auth.currentUser()?.role === 'COACH';
     forkJoin({
       results: this.api.getAll(this.selectedGroupIds()),
       athletes: this.athletesApi.getAll(),
       tests: this.testsApi.getAll(),
-      groups: coach ? this.groupsApi.getAccessible() : of([] as TrainingGroup[]),
+      groups: this.groupsApi.getAccessible(),
     })
       .pipe(
         catchError((error: unknown) => {
@@ -288,6 +291,7 @@ export class ResultsPage implements OnInit {
         athleteName: athlete ? `${athlete.firstName} ${athlete.lastName}` : `Zawodnik #${result.athleteId}`,
         testName: test?.name ?? `Test #${result.testId}`,
         unit: test?.unit ?? '',
+        canEdit: athlete?.canTrain ?? false,
       };
     });
   }

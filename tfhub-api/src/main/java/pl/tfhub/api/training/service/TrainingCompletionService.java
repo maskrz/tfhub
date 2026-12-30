@@ -77,7 +77,7 @@ public class TrainingCompletionService {
     }
 
     private void applyTrainingChanges(long trainingId, CompleteTrainingRequest request, boolean complete) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
         if (trainingId <= 0) {
             throw new InvalidTrainingIdException();
         }

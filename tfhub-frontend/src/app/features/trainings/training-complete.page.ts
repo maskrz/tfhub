@@ -279,6 +279,10 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
       finalize(() => this.loading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((training) => {
+      if (!training.canManage) {
+        this.loadError.set('Możesz tylko przeglądać ten trening. Uzupełniają go trenerzy grupy.');
+        return;
+      }
       if (training.trainingType !== 'TEMPO' || !training.trainingGroup) {
         this.loadError.set('Ten trening nie może być uzupełniony.');
         return;

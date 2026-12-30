@@ -73,7 +73,13 @@ public class TrainingDetailsService {
         var user = accessScopeService.currentUser();
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new TrainingNotFoundException(trainingId));
-        if (user.role() == UserRole.ATHLETE) {
+        boolean canManage = user.hasRole(UserRole.COACH)
+                && assignmentRepository.canCoachManage(trainingId, user.id());
+        boolean staffAccess = canManage || user.hasRole(UserRole.ADMIN);
+        if (!staffAccess) {
+            if (!user.hasRole(UserRole.ATHLETE)) {
+                throw new TrainingNotFoundException(trainingId);
+            }
             if (training.getTrainingType() != TrainingType.FREE_TEXT) {
                 throw new AccessDeniedException("Athlete accounts cannot access TEMPO training details");
             }
@@ -81,11 +87,6 @@ public class TrainingDetailsService {
                     trainingId, accessScopeService.currentAthleteId())) {
                 throw new TrainingNotFoundException(trainingId);
             }
-        } else if (user.role() == UserRole.COACH
-                && !assignmentRepository.canCoachManage(trainingId, user.id())) {
-            throw new TrainingNotFoundException(trainingId);
-        } else if (user.role() != UserRole.ADMIN && user.role() != UserRole.COACH) {
-            throw new AccessDeniedException("Training access is required");
         }
 
         List<TrainingDefinition> definitions = training.getTrainingType() == TrainingType.TEMPO
@@ -115,13 +116,14 @@ public class TrainingDetailsService {
                         section.getSequenceNumber()))
                 .toList();
 
-        return toResponse(training, trainingId, user.role(), definitions, segments, participations, executions, sections);
+        return toResponse(training, trainingId, staffAccess, canManage, definitions, segments, participations, executions, sections);
     }
 
     private TrainingDetailsResponse toResponse(
             Training training,
             long trainingId,
-            UserRole role,
+            boolean staffAccess,
+            boolean canManage,
             List<TrainingDefinition> definitions,
             List<TrainingSegment> segments,
             List<AthleteTrainingParticipation> participations,
@@ -186,9 +188,9 @@ public class TrainingDetailsService {
                 .toList();
 
         List<TrainingAssignedAthleteResponse> assignedAthletes =
-                role == UserRole.ATHLETE
-                        ? List.of()
-                        : assignmentRepository.findAssignedAthletes(trainingId);
+                staffAccess
+                        ? assignmentRepository.findAssignedAthletes(trainingId)
+                        : List.of();
         var trainingGroup = training.getTrainingGroup() == null
                 ? null
                 : new TrainingGroupResponse(
@@ -206,7 +208,8 @@ public class TrainingDetailsService {
                 definitionResponses,
                 training.getTrainingType(),
                 sections,
-                role != UserRole.ATHLETE && training.getTrainingType() == TrainingType.FREE_TEXT
-                        ? training.getEquipment() : null);
+                staffAccess && training.getTrainingType() == TrainingType.FREE_TEXT
+                        ? training.getEquipment() : null,
+                canManage);
     }
 }

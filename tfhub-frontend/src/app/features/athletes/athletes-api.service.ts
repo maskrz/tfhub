@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   AthleteResponse,
   ChangeAthleteStatusRequest,
@@ -20,8 +20,11 @@ export class AthletesApiService {
     return this.http.post<AthleteResponse[]>('/api/athletes/search', {});
   }
 
-  getActive(): Observable<AthleteResponse[]> {
-    return this.http.post<AthleteResponse[]>('/api/athletes/search', { active: true });
+  /** Active athletes from the groups the current user trains. */
+  getTrainable(): Observable<AthleteResponse[]> {
+    return this.http.post<AthleteResponse[]>('/api/athletes/search', { active: true }).pipe(
+      map((athletes) => athletes.filter((athlete) => athlete.canTrain)),
+    );
   }
 
   getById(id: number): Observable<AthleteResponse> {

@@ -1,9 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
 import { AthleteTrainingHistory } from './athlete-profile.model';
 import { AthleteTrainingHistoryComponent } from './athlete-training-history.component';
 import { AthletesApiService } from './athletes-api.service';
@@ -28,18 +26,15 @@ describe('AthleteTrainingHistoryComponent', () => {
   let fixture: ComponentFixture<AthleteTrainingHistoryComponent>;
   let component: AthleteTrainingHistoryComponent;
   const api = { getTrainingHistory: vi.fn() };
-  const user = signal({ authenticated: true as const, userId: 1, username: 'admin', role: 'ADMIN', athleteId: null });
 
   beforeEach(async () => {
     api.getTrainingHistory.mockReset();
     api.getTrainingHistory.mockReturnValue(of(history));
-    user.set({ authenticated: true, userId: 1, username: 'admin', role: 'ADMIN', athleteId: null });
     await TestBed.configureTestingModule({
       imports: [AthleteTrainingHistoryComponent],
       providers: [
         provideRouter([]),
         { provide: AthletesApiService, useValue: api },
-        { provide: AuthService, useValue: { currentUser: user } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(AthleteTrainingHistoryComponent);
@@ -110,9 +105,6 @@ describe('AthleteTrainingHistoryComponent', () => {
     expect(element.querySelectorAll('.segment-spikes')[0].textContent).toContain('K');
     expect(element.querySelectorAll('tbody a').length).toBe(1);
     expect(element.querySelector('tbody a')?.getAttribute('href')).toBe('/trainings/2');
-    user.set({ authenticated: true, userId: 1, username: 'athlete', role: 'ATHLETE', athleteId: null });
-    fixture.detectChanges();
-    expect(element.querySelectorAll('tbody a').length).toBe(0);
   });
 
   it('retains millisecond precision and formats zero and minute boundaries', () => {

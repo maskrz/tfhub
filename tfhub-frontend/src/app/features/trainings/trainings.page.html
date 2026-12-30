@@ -3,7 +3,7 @@
     <div>
       <h1 id="page-title">Treningi</h1>
     </div>
-    @if (auth.currentUser()?.role === 'ADMIN' || auth.currentUser()?.role === 'COACH') {
+    @if (canCreateTrainings) {
       <div class="page-actions">
         <button type="button" class="button button--secondary" (click)="openJsonImportDialog()">
           Importuj z pliku JSON
@@ -159,8 +159,10 @@
         @if (actionsOpen()) {
           <div>
             <button type="button" [disabled]="bulkPending()" (click)="printSelected()">Drukuj</button>
-            @if (canManageTrainings) {
+            @if (hasStaffView) {
               <button type="button" [disabled]="bulkPending()" (click)="exportSelected()">Eksportuj do JSON</button>
+            }
+            @if (canCreateTrainings) {
               <button type="button" [disabled]="!hasSelectedPlanned || bulkPending()" (click)="completeSelected()">Oznacz jako ukończony</button>
             }
           </div>
@@ -216,7 +218,7 @@
               </button>
             </th>
             <th scope="col">Status</th>
-            @if (canManageTrainings) {
+            @if (showActions) {
               <th scope="col" aria-label="Akcje"></th>
             }
           </tr>
@@ -249,7 +251,7 @@
               </td>
               <td data-label="Akcje" class="training-actions">
                 <div class="training-action-buttons">
-                  @if (item.status === 'FAILED') {
+                  @if (item.status === 'FAILED' && item.canManage) {
                     <button type="button" class="button button--secondary"
                       [disabled]="retryingImportIds().includes(item.id)"
                       (click)="retryImport(item)">
@@ -260,9 +262,9 @@
                     }
                   } @else if (item.status === 'REVIEW_REQUIRED') {
                     <a class="button button--secondary" [routerLink]="['/training-imports', item.id, 'review']">
-                      Zweryfikuj import
+                      {{ item.canManage ? 'Zweryfikuj import' : 'Podgląd importu' }}
                     </a>
-                  } @else {
+                  } @else if (item.status !== 'FAILED') {
                     <span class="import-detail">Przetwarzanie w toku.</span>
                   }
                 </div>
@@ -290,7 +292,7 @@
               <td data-label="Przypisanie">
                 @if (training.assignmentType === 'GROUP') {
                   {{ training.trainingGroup?.name ?? '—' }}
-                } @else if (canManageTrainings) {
+                } @else if (hasStaffView) {
                   Zawodnicy: {{ training.assignedAthleteCount }}
                 } @else {
                   Trening indywidualny
@@ -302,8 +304,9 @@
                   {{ training.status === 'COMPLETED' ? 'Zakończony' : 'Planowany' }}
                 </span>
               </td>
-              @if (canManageTrainings) {
+              @if (showActions) {
               <td data-label="Akcje" class="training-actions">
+                @if (training.canManage) {
                 <div class="training-action-buttons">
                   <a
                     class="button button--secondary edit-training-link"
@@ -327,6 +330,7 @@
                     </svg>
                   </button>
                 </div>
+                }
               </td>
               }
             </tr>

@@ -48,7 +48,7 @@ public class TrainingJsonImportService {
     public TrainingJsonImportResponse importFile(
             MultipartFile file,
             TrainingJsonImportRequest request) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
         TrainingJsonTransferService.ValidatedDocument document = transferService.parseFile(file);
         if (request.formatVersion() != TrainingJsonTransferService.FORMAT_VERSION
                 || document.trainings().size() != request.trainings().size()) {

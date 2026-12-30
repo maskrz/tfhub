@@ -31,7 +31,7 @@ class TrainingBulkServiceTests {
 
     @BeforeEach
     void setUp() {
-        when(access.currentUser()).thenReturn(new AuthenticatedUser(1, "admin", "", UserRole.ADMIN, true));
+        when(access.currentUser()).thenReturn(new AuthenticatedUser(1, "coach", "", UserRole.COACH, true));
     }
 
     @Test
@@ -42,6 +42,7 @@ class TrainingBulkServiceTests {
         Training free = training(4, TrainingType.FREE_TEXT, LocalDate.now(), false);
         for (Training t : List.of(tempo, undated, already, free)) {
             when(repository.findByIdForUpdate(t.getId())).thenReturn(Optional.of(t));
+            when(assignments.canCoachManage(t.getId(), 1)).thenReturn(true);
         }
         var result = service.complete(List.of(4L, 3L, 2L, 1L));
         assertEquals(List.of(1L, 4L), result.completedIds());

@@ -16,7 +16,7 @@ const activeAthlete: AthleteResponse = {
   lastName: 'Kowalski',
   birthYear: 2010,
   gender: 'MALE',
-  active: true,
+  active: true, canTrain: true,
   trainingGroupId: 1,
 };
 
@@ -26,7 +26,7 @@ const inactiveAthlete: AthleteResponse = {
   lastName: 'Nowak',
   birthYear: 2011,
   gender: 'FEMALE',
-  active: false,
+  active: false, canTrain: true,
   trainingGroupId: 2,
 };
 
@@ -37,7 +37,7 @@ const createdAthlete: AthleteResponse = {
   birthYear: 2008,
   gender: 'FEMALE',
   aliases: [],
-  active: true,
+  active: true, canTrain: true,
 };
 
 const updatedAthlete: AthleteResponse = {
@@ -80,7 +80,7 @@ describe('AthletesPage', () => {
         {
           provide: AuthService,
           useValue: {
-            currentUser: signal({ authenticated: true, userId: 1, username: 'admin', role: 'ADMIN', athleteId: null }),
+            currentUser: signal({ authenticated: true, userId: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], athleteId: null }),
           },
         },
       ],

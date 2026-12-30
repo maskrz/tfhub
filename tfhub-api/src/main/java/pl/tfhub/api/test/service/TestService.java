@@ -66,13 +66,13 @@ public class TestService {
 
 	@Transactional(readOnly = true)
 	public TestResponse getTest(long id) {
-		UserRole role = accessScopeService.currentUser().role();
-		if (role == UserRole.ATHLETE) {
+		var user = accessScopeService.currentUser();
+		if (!user.isStaff()) {
 			throw new org.springframework.security.access.AccessDeniedException("Athlete accounts cannot browse tests");
 		}
 		AthleticTest test = testRepository.findById(id)
 				.orElseThrow(() -> new TestNotFoundException(id));
-		if (role == UserRole.COACH && !test.isActive()) {
+		if (!user.hasRole(UserRole.ADMIN) && !test.isActive()) {
 			throw new TestNotFoundException(id);
 		}
 		return TestResponse.from(test);
@@ -178,8 +178,8 @@ public class TestService {
 
 	@Transactional(readOnly = true)
 	public List<TestResponse> searchTests(TestSearchRequest request) {
-		UserRole role = accessScopeService.currentUser().role();
-		if (role == UserRole.ATHLETE) {
+		var user = accessScopeService.currentUser();
+		if (!user.isStaff()) {
 			throw new org.springframework.security.access.AccessDeniedException("Athlete accounts cannot browse tests");
 		}
 		Specification<AthleticTest> specification = (root, query, criteriaBuilder) -> {
@@ -198,7 +198,7 @@ public class TestService {
 			if (request.higherIsBetter() != null) {
 				predicates.add(criteriaBuilder.equal(root.get("higherIsBetter"), request.higherIsBetter()));
 			}
-			if (role == UserRole.COACH) {
+			if (!user.hasRole(UserRole.ADMIN)) {
 				predicates.add(criteriaBuilder.isTrue(root.get("active")));
 			} else if (request.active() != null) {
 				predicates.add(criteriaBuilder.equal(root.get("active"), request.active()));

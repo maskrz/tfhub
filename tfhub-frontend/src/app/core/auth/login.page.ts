@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, catchError, finalize, map, of, switchMap, take } from 'rxjs';
+import { homeUrl } from './auth.model';
 import { AuthService } from './auth.service';
 
 @Component({
@@ -62,7 +63,7 @@ export class LoginPage implements OnInit {
       take(1),
       catchError(() => of(null)),
     ).subscribe((user) => {
-      if (user) void this.router.navigateByUrl(this.destination(user.role, user.athleteId));
+      if (user) void this.router.navigateByUrl(homeUrl(user));
     });
   }
 
@@ -86,12 +87,8 @@ export class LoginPage implements OnInit {
     ).subscribe((user) => {
       const requestedUrl = this.route.snapshot.queryParamMap.get('returnUrl');
       void this.router.navigateByUrl(
-        requestedUrl && requestedUrl.startsWith('/') ? requestedUrl : this.destination(user.role, user.athleteId),
+        requestedUrl && requestedUrl.startsWith('/') ? requestedUrl : homeUrl(user),
       );
     });
-  }
-
-  private destination(role: string, athleteId: number | null): string {
-    return role === 'ATHLETE' && athleteId !== null ? `/athletes/${athleteId}` : '/dashboard';
   }
 }

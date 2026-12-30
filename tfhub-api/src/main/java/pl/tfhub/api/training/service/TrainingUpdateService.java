@@ -57,7 +57,7 @@ public class TrainingUpdateService {
 
     @Transactional
     public UpdateTrainingResponse updateTraining(long trainingId, EditTrainingRequest request) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
         if (trainingId <= 0) {
             throw new InvalidTrainingIdException();
         }

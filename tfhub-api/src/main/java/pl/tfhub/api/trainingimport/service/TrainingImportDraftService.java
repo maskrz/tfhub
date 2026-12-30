@@ -402,7 +402,8 @@ public class TrainingImportDraftService {
 				trainingImport.getTrainingType() == TrainingType.FREE_TEXT
 						? TrainingImportRecognitionMetadata.isReviewed(equipmentMetadata(draft)) : null,
 				trainingImport.getAthlete() == null
-						? null : TrainingImportAthleteCandidateResponse.from(trainingImport.getAthlete()));
+						? null : TrainingImportAthleteCandidateResponse.from(trainingImport.getAthlete()),
+				accessService.canManage(trainingImport));
 	}
 
 	private Map<String, Object> equipmentMetadata(TrainingImportDraft draft) {

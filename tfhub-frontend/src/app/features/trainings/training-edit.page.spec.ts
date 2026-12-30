@@ -6,7 +6,7 @@ import { TrainingEditPage } from './training-edit.page';
 import { EditTrainingRequest, TrainingDetails, UpdateTrainingResponse } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 
-const training: TrainingDetails = {
+const training: TrainingDetails = { canManage: true,
   id: 12,
   name: 'Trening szybkościowy',
   trainingDate: '2026-11-11',

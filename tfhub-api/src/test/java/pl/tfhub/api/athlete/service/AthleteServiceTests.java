@@ -202,7 +202,7 @@ class AthleteServiceTests {
 		AthleteResponse response = athleteService.updateAthlete(
 				12L, new UpdateAthleteRequest("Jan", "Kowalski", 2010, Gender.MALE, 7L));
 
-		verify(accessScopeService).requireGroupAssignment(7L);
+		verify(accessScopeService).requireGroupManagement(7L);
 		assertEquals(7L, response.trainingGroupId());
 	}
 

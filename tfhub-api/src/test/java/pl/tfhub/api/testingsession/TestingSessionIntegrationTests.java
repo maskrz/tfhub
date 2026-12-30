@@ -16,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -25,6 +26,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.result.enums.ResultType;
+import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.testingsession.dto.TestingSessionDtos.*;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
 import pl.tfhub.api.testingsession.service.TestingSessionService;
@@ -67,7 +69,7 @@ class TestingSessionIntegrationTests {
 		coach = user("coach", "COACH");
 		other = user("other", "COACH");
 		admin = user("admin", "ADMIN");
-		group = jdbc.queryForObject("INSERT INTO training_groups(name) VALUES ('Group') RETURNING id", Long.class);
+		group = TestData.insertGroup(jdbc, "Group");
 		jdbc.update("INSERT INTO user_training_group(user_id, training_group_id) VALUES (?,?)", coach, group);
 		athlete = athlete("One", group);
 		athlete2 = athlete("Two", group);
@@ -87,7 +89,9 @@ class TestingSessionIntegrationTests {
 		assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.detail(session.id())).getStatusCode().value());
 		login(admin, UserRole.ADMIN);
 		assertEquals(session.id(), service.detail(session.id()).id());
-		assertNotNull(create(TestingProtocol.CMJ, test, List.of(outside)));
+		assertFalse(service.detail(session.id()).canManage());
+		assertEquals(1, service.list().size());
+		assertThrows(AccessDeniedException.class, () -> create(TestingProtocol.CMJ, test, List.of(outside)));
 	}
 
 	@Test void guestsAndRegisteredAthletesKeepAttemptsButOnlyRegisteredAthletesCreateResults() {
@@ -209,16 +213,17 @@ class TestingSessionIntegrationTests {
 		assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM tests", Integer.class));
 	}
 
-	@Test void ownerAndAdminCanDeleteIncludingUnresolvedAttemptsButOtherCoachesCannot() {
+	@Test void onlyOwnerCanDeleteIncludingUnresolvedAttempts() {
 		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
 		service.capture(session.id(), session.participants().getFirst().id(), new CaptureRequest(UUID.randomUUID(), "mat"));
 		login(other, UserRole.COACH);
 		assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.delete(session.id())).getStatusCode().value());
 		assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
 		login(admin, UserRole.ADMIN);
+		assertThrows(AccessDeniedException.class, () -> service.delete(session.id()));
+		login(coach, UserRole.COACH);
 		service.delete(session.id());
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
-		login(coach, UserRole.COACH);
 		Session draft = create(TestingProtocol.CMJ, test, List.of(athlete));
 		service.delete(draft.id());
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM testing_sessions", Integer.class));
@@ -241,7 +246,7 @@ class TestingSessionIntegrationTests {
 		assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM testing_participations", Integer.class));
 		assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
 		assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
-		login(admin, UserRole.ADMIN);
+		jdbc.update("UPDATE athletes SET training_group_id=? WHERE id=?", group, athlete2);
 		service.delete(session.id());
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
 	}
@@ -391,7 +396,7 @@ class TestingSessionIntegrationTests {
 		assertEquals("ACTIVE", service.detail(session.id()).status());
 	}
 
-	@Test void adminCanCompleteAfterCoachLosesAthleteScope() {
+	@Test void ownerCanCompleteOnlyWhileTrainingTheAthlete() {
 		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
 		UUID id = UUID.randomUUID();
 		service.capture(session.id(), session.participants().getFirst().id(), new CaptureRequest(id, "mat"));
@@ -402,8 +407,11 @@ class TestingSessionIntegrationTests {
 		assertThrows(RuntimeException.class, () -> service.end(session.id()));
 		assertEquals("ACTIVE", service.detail(session.id()).status());
 		login(admin, UserRole.ADMIN);
-		assertEquals("COMPLETED", service.end(session.id()).status());
+		assertThrows(AccessDeniedException.class, () -> service.end(session.id()));
 		login(coach, UserRole.COACH);
+		jdbc.update("UPDATE athletes SET training_group_id=? WHERE id=?", group, athlete);
+		assertEquals("COMPLETED", service.end(session.id()).status());
+		jdbc.update("UPDATE athletes SET training_group_id=NULL WHERE id=?", athlete);
 		assertNull(service.detail(session.id()).participants().getFirst().resultId());
 	}
 
@@ -423,7 +431,7 @@ class TestingSessionIntegrationTests {
 		assertEquals("0.124", service.end(pogo.id()).participants().getFirst().finalValue().toPlainString());
 	}
 
-	@Test void dateCanBeChangedByOwnerOrAdminOnlyBeforeCompletion() {
+	@Test void dateCanBeChangedByOwnerOnlyBeforeCompletion() {
 		Session session = create(TestingProtocol.CMJ, test, List.of(athlete));
 		LocalDate date = LocalDate.of(2026, 12, 22);
 		assertEquals(date, service.changeDate(session.id(), date).date());
@@ -431,6 +439,8 @@ class TestingSessionIntegrationTests {
 		login(other, UserRole.COACH);
 		assertThrows(ResponseStatusException.class, () -> service.changeDate(session.id(), date.plusDays(1)));
 		login(admin, UserRole.ADMIN);
+		assertThrows(AccessDeniedException.class, () -> service.changeDate(session.id(), date.plusDays(1)));
+		login(coach, UserRole.COACH);
 		assertEquals(date.plusDays(1), service.changeDate(session.id(), date.plusDays(1)).date());
 		service.end(session.id());
 		assertThrows(ResponseStatusException.class, () -> service.changeDate(session.id(), date));
@@ -501,7 +511,7 @@ class TestingSessionIntegrationTests {
 		return service.create(new CreateRequest(protocol, testId, LocalDate.of(2026, 12, 21), ResultType.TRAINING, 3, ids));
 	}
 	private long user(String name, String role) {
-		return jdbc.queryForObject("INSERT INTO users(username,password_hash,role) VALUES (?, 'hash', ?) RETURNING id", Long.class, name, role);
+		return TestData.insertUser(jdbc, name, "hash", role);
 	}
 	private long athlete(String name, Long groupId) {
 		return jdbc.queryForObject("INSERT INTO athletes(first_name,last_name,birth_year,gender,training_group_id) VALUES (?, 'Athlete', 2000, 'MALE', ?) RETURNING id", Long.class, name, groupId);

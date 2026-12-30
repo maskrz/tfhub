@@ -21,7 +21,8 @@ public class BackupExportRepository {
 				a.active AS athlete_active,
 				g.id AS training_group_id,
 				g.name AS training_group_name,
-				g.coach_name AS training_group_coach_name,
+				COALESCE(NULLIF(CONCAT_WS(' ', trainer.first_name, trainer.last_name), ''), trainer.username)
+					AS training_group_coach_name,
 				t.id AS test_id,
 				t.name AS test_name,
 				t.category AS test_category,
@@ -35,6 +36,7 @@ public class BackupExportRepository {
 			FROM test_results r
 			JOIN athletes a ON a.id = r.athlete_id
 			LEFT JOIN training_groups g ON g.id = a.training_group_id
+			LEFT JOIN users trainer ON trainer.id = g.main_trainer_id
 			JOIN tests t ON t.id = r.test_id
 			ORDER BY r.id
 			""";

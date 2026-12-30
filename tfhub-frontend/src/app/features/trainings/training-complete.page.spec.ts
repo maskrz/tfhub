@@ -8,7 +8,7 @@ import { CompleteTrainingRequest, TrainingDetails, UpdateTrainingResponse } from
 import { TrainingCompletePage } from './training-complete.page';
 import { TrainingsApiService } from './trainings-api.service';
 
-const training: TrainingDetails = {
+const training: TrainingDetails = { canManage: true,
   id: 12,
   name: 'Trening szybkościowy',
   trainingDate: '2026-11-11',
@@ -46,9 +46,9 @@ const training: TrainingDetails = {
 };
 
 const athletes: AthleteResponse[] = [
-  { id: 20, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE', active: true, trainingGroupId: 2 },
-  { id: 21, firstName: 'Anna', lastName: 'Nowak', birthYear: 2011, gender: 'FEMALE', active: true, trainingGroupId: 3 },
-  { id: 22, firstName: 'Piotr', lastName: 'Wiśniewski', birthYear: 2009, gender: 'MALE', active: true, trainingGroupId: 4 },
+  { id: 20, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE', active: true, canTrain: true, trainingGroupId: 2 },
+  { id: 21, firstName: 'Anna', lastName: 'Nowak', birthYear: 2011, gender: 'FEMALE', active: true, canTrain: true, trainingGroupId: 3 },
+  { id: 22, firstName: 'Piotr', lastName: 'Wiśniewski', birthYear: 2009, gender: 'MALE', active: true, canTrain: true, trainingGroupId: 4 },
 ];
 
 describe('TrainingCompletePage', () => {

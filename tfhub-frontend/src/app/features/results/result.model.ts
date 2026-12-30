@@ -42,4 +42,5 @@ export interface ResultRow extends ResultResponse {
   athleteName: string;
   testName: string;
   unit: string;
+  canEdit: boolean;
 }

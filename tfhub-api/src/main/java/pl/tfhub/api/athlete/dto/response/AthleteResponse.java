@@ -13,7 +13,8 @@ public record AthleteResponse(
 		boolean active,
 		Long trainingGroupId,
 		List<String> aliases,
-		String pzlaId) {
+		String pzlaId,
+		boolean canTrain) {
 
 	public AthleteResponse(
 			Long id,
@@ -22,24 +23,24 @@ public record AthleteResponse(
 			Integer birthYear,
 			Gender gender,
 			boolean active) {
-		this(id, firstName, lastName, birthYear, gender, active, null, List.of(), null);
+		this(id, firstName, lastName, birthYear, gender, active, null, List.of(), null, false);
 	}
 
 	public AthleteResponse(Long id, String firstName, String lastName, Integer birthYear, Gender gender,
 			boolean active, Long trainingGroupId) {
-		this(id, firstName, lastName, birthYear, gender, active, trainingGroupId, List.of(), null);
+		this(id, firstName, lastName, birthYear, gender, active, trainingGroupId, List.of(), null, false);
 	}
 
 	public AthleteResponse(Long id, String firstName, String lastName, Integer birthYear, Gender gender,
 			boolean active, Long trainingGroupId, List<String> aliases) {
-		this(id, firstName, lastName, birthYear, gender, active, trainingGroupId, aliases, null);
+		this(id, firstName, lastName, birthYear, gender, active, trainingGroupId, aliases, null, false);
 	}
 
 	public static AthleteResponse from(Athlete athlete) {
-		return from(athlete, List.of());
+		return from(athlete, List.of(), false);
 	}
 
-	public static AthleteResponse from(Athlete athlete, List<String> aliases) {
+	public static AthleteResponse from(Athlete athlete, List<String> aliases, boolean canTrain) {
 		return new AthleteResponse(
 				athlete.getId(),
 				athlete.getFirstName(),
@@ -49,6 +50,7 @@ public record AthleteResponse(
 				athlete.isActive(),
 				athlete.getTrainingGroup() == null ? null : athlete.getTrainingGroup().getId(),
 				List.copyOf(aliases),
-				athlete.getPzlaId());
+				athlete.getPzlaId(),
+				canTrain);
 	}
 }

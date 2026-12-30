@@ -3,7 +3,7 @@ import { Component, DestroyRef, EventEmitter, Input, Output, inject, signal } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
-import { UserRole } from '../../core/auth/auth.model';
+import { UserRole, roleLabel } from '../../core/auth/auth.model';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { AthleteResponse } from '../athletes/athlete.model';
@@ -43,6 +43,7 @@ export class AccountFormComponent {
   readonly groups = signal<TrainingGroup[]>([]);
   readonly athletes = signal<AthleteResponse[]>([]);
   readonly roles: UserRole[] = ['ADMIN', 'COACH', 'ATHLETE'];
+  readonly roleLabel = roleLabel;
   readonly form = new FormGroup({
     username: new FormControl('', {
       nonNullable: true,
@@ -52,7 +53,15 @@ export class AccountFormComponent {
       nonNullable: true,
       validators: [notBlank, Validators.maxLength(1024)],
     }),
-    role: new FormControl<UserRole>('ADMIN', { nonNullable: true, validators: [Validators.required] }),
+    firstName: new FormControl('', {
+      nonNullable: true,
+      validators: [notBlank, trimmedMaxLength(100)],
+    }),
+    lastName: new FormControl('', {
+      nonNullable: true,
+      validators: [notBlank, trimmedMaxLength(100)],
+    }),
+    roles: new FormControl<UserRole[]>([], { nonNullable: true, validators: [Validators.required] }),
     trainingGroupIds: new FormControl<number[]>([], { nonNullable: true }),
     athleteId: new FormControl<number | null>(null),
   });
@@ -68,25 +77,22 @@ export class AccountFormComponent {
       this.form.controls.password.updateValueAndValidity({ emitEvent: false });
       if (this.account) {
         this.form.controls.username.setValue(this.account.username);
-        this.form.controls.role.setValue(this.account.role, { emitEvent: false });
+        this.form.controls.firstName.setValue(this.account.firstName ?? '');
+        this.form.controls.lastName.setValue(this.account.lastName ?? '');
+        this.form.controls.roles.setValue(this.account.roles);
         this.form.controls.trainingGroupIds.setValue(this.account.trainingGroups.map((group) => group.id));
         this.form.controls.athleteId.setValue(this.account.athlete?.id ?? null);
       }
     }
-    this.updateAssignmentValidators();
-    this.form.controls.role.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((role) => {
-        this.form.controls.trainingGroupIds.setValue([]);
-        this.form.controls.athleteId.setValue(null);
-        this.serverFieldErrors.set({});
-        this.updateAssignmentValidators(role);
-      });
+    this.updateAthleteValidator();
     this.loadAssignmentOptions();
   }
 
   get groupOptions(): MultiSelectOption[] {
-    return this.groups().map((group) => ({ id: group.id, name: group.name }));
+    return this.groups().map((group) => ({
+      id: group.id,
+      name: this.isMainTrainer(group.id) ? `${group.name} (trener główny)` : group.name,
+    }));
   }
 
   get athleteOptions(): MultiSelectOption[] {
@@ -101,12 +107,25 @@ export class AccountFormComponent {
     this.form.controls.athleteId.markAsTouched();
   }
 
-  roleLabel(role: UserRole): string {
-    switch (role) {
-      case 'ADMIN': return 'Administrator';
-      case 'COACH': return 'Trener';
-      case 'ATHLETE': return 'Zawodnik';
+  hasRole(role: UserRole): boolean {
+    return this.form.controls.roles.value.includes(role);
+  }
+
+  toggleRole(role: UserRole): void {
+    const control = this.form.controls.roles;
+    const selected = this.hasRole(role);
+    control.setValue(this.roles.filter((item) => item === role ? !selected : control.value.includes(item)));
+    control.markAsTouched();
+    this.serverFieldErrors.set({});
+    if (role === 'COACH' && selected) this.form.controls.trainingGroupIds.setValue([]);
+    if (role === 'ATHLETE') {
+      if (selected) this.form.controls.athleteId.setValue(null);
+      this.updateAthleteValidator();
     }
+  }
+
+  private isMainTrainer(groupId: number): boolean {
+    return this.account?.trainingGroups.some((group) => group.id === groupId && group.mainTrainer) ?? false;
   }
 
   onGroupIdsChange(ids: number[]): void {
@@ -114,18 +133,20 @@ export class AccountFormComponent {
     this.form.controls.trainingGroupIds.markAsTouched();
   }
 
-  fieldError(field: 'username' | 'password' | 'trainingGroupIds' | 'athleteId'): string | null {
+  fieldError(
+    field: 'username' | 'password' | 'firstName' | 'lastName' | 'roles' | 'trainingGroupIds' | 'athleteId',
+  ): string | null {
     const control = this.form.controls[field];
     if (control.invalid && (control.touched || control.dirty)) {
       if (control.hasError('required')) {
-        if (field === 'trainingGroupIds') return 'Wybierz co najmniej jedną grupę treningową.';
+        if (field === 'roles') return 'Wybierz co najmniej jedną rolę.';
         if (field === 'athleteId') return 'Wybierz zawodnika.';
         return 'To pole jest wymagane.';
       }
       if (control.hasError('maxlength')) {
         return field === 'password'
           ? 'Hasło może mieć maksymalnie 1024 znaki.'
-          : 'Nazwa użytkownika może mieć maksymalnie 100 znaków.';
+          : 'Wpisz maksymalnie 100 znaków.';
       }
     }
     return this.serverFieldErrors()[field] ?? null;
@@ -142,30 +163,26 @@ export class AccountFormComponent {
       this.errorMessage.set('Nie można określić edytowanego konta.');
       return;
     }
-    const role = this.form.controls.role.value;
-    if ((role === 'COACH' && this.groupsLoading()) || (role === 'ATHLETE' && this.athletesLoading())) {
+    const roles = this.form.controls.roles.value;
+    const coach = roles.includes('COACH');
+    const athlete = roles.includes('ATHLETE');
+    if ((coach && this.groupsLoading()) || (athlete && this.athletesLoading())) {
       this.errorMessage.set('Poczekaj na załadowanie list przypisań.');
       return;
     }
-    if ((role === 'COACH' && this.groupsError()) || (role === 'ATHLETE' && this.athletesError())) {
+    if ((coach && this.groupsError()) || (athlete && this.athletesError())) {
       this.errorMessage.set('Nie udało się pobrać wymaganych opcji przypisań. Zamknij formularz i spróbuj ponownie.');
       return;
     }
 
     const request = {
       username: this.form.controls.username.value.trim(),
-      role,
-      trainingGroupIds: role === 'COACH' ? this.form.controls.trainingGroupIds.value : [],
-      athleteId: role === 'ATHLETE' ? this.form.controls.athleteId.value : null,
+      firstName: this.form.controls.firstName.value.trim(),
+      lastName: this.form.controls.lastName.value.trim(),
+      roles,
+      trainingGroupIds: coach ? this.form.controls.trainingGroupIds.value : [],
+      athleteId: athlete ? this.form.controls.athleteId.value : null,
     };
-    if (role === 'COACH' && request.trainingGroupIds.length === 0) {
-      this.form.controls.trainingGroupIds.markAsTouched();
-      return;
-    }
-    if (role === 'ATHLETE' && request.athleteId === null) {
-      this.form.controls.athleteId.markAsTouched();
-      return;
-    }
 
     const saveRequest = this.mode === 'CREATE'
       ? this.api.createAccount({
@@ -188,12 +205,9 @@ export class AccountFormComponent {
     });
   }
 
-  private updateAssignmentValidators(role = this.form.controls.role.value): void {
-    const groupControl = this.form.controls.trainingGroupIds;
+  private updateAthleteValidator(): void {
     const athleteControl = this.form.controls.athleteId;
-    groupControl.setValidators(role === 'COACH' ? Validators.required : null);
-    athleteControl.setValidators(role === 'ATHLETE' ? Validators.required : null);
-    groupControl.updateValueAndValidity({ emitEvent: false });
+    athleteControl.setValidators(this.hasRole('ATHLETE') ? Validators.required : null);
     athleteControl.updateValueAndValidity({ emitEvent: false });
   }
 
@@ -240,7 +254,9 @@ export class AccountFormComponent {
       if (field === 'password') fieldErrors['password'] = 'Wpisz hasło (maksymalnie 1024 znaki).';
       if (field === 'trainingGroupIds') fieldErrors['trainingGroupIds'] = 'Wybierz prawidłowe grupy treningowe.';
       if (field === 'athleteId') fieldErrors['athleteId'] = 'Wybierz prawidłowego zawodnika.';
-      if (field === 'role') fieldErrors['role'] = 'Wybierz prawidłową rolę.';
+      if (field === 'firstName') fieldErrors['firstName'] = 'Wpisz imię (maksymalnie 100 znaków).';
+      if (field === 'lastName') fieldErrors['lastName'] = 'Wpisz nazwisko (maksymalnie 100 znaków).';
+      if (field.startsWith('roles')) fieldErrors['roles'] = 'Wybierz co najmniej jedną rolę.';
     }
     this.serverFieldErrors.set(fieldErrors);
 
@@ -249,7 +265,10 @@ export class AccountFormComponent {
     } else if (error.status === 403) {
       this.errorMessage.set('Brak uprawnień do zarządzania kontami.');
     } else if (error.status === 409 && body?.title === 'Administrator required') {
-      this.errorMessage.set('Nie można zmienić roli ostatniego aktywnego administratora.');
+      this.errorMessage.set('Nie można odebrać roli ostatniemu aktywnemu administratorowi.');
+    } else if (error.status === 409 && body?.title === 'Main trainer required') {
+      this.errorMessage.set('To konto jest trenerem głównym grupy. '
+        + 'Najpierw wybierz innego trenera głównego na stronie „Grupy treningowe”.');
     } else if (error.status === 409 && body?.detail?.toLowerCase().includes('username')) {
       this.errorMessage.set('Ta nazwa użytkownika jest już zajęta.');
     } else if (error.status === 409 && body?.detail?.toLowerCase().includes('athlete')) {
@@ -267,15 +286,6 @@ export class AccountFormComponent {
 
   private translateAssignmentError(detail?: string): string | null {
     if (!detail) return null;
-    if (detail.includes('ADMIN accounts cannot have assignments')) {
-      return 'Konto administratora nie może mieć przypisanej grupy ani zawodnika.';
-    }
-    if (detail.includes('COACH accounts require training groups')) {
-      return 'Konto trenera wymaga co najmniej jednej grupy i nie może mieć przypisanego zawodnika.';
-    }
-    if (detail.includes('ATHLETE accounts require exactly one athlete')) {
-      return 'Konto zawodnika wymaga dokładnie jednego zawodnika i nie może mieć przypisanej grupy.';
-    }
     if (detail.includes('Training group IDs must be unique')) {
       return 'Każda grupa może być wybrana tylko raz.';
     }

@@ -26,8 +26,8 @@ or replace the protocol or redesign its measurement algorithms.
 
 The session list provides local search by test, protocol or coach, date and
 status filters, and sortable columns. Sessions can be opened from the list;
-the mobile layout presents the same information as cards. A creator or
-administrator can permanently delete a session after confirmation, including
+the mobile layout presents the same information as cards. Its creator
+can permanently delete a session after confirmation, including
 its participants, attempts and currently linked test results. Deletion is
 allowed in every status, including when an attempt is unresolved; it does not
 stop the mat or clear its pending result. The dialog warns about this for
@@ -135,12 +135,11 @@ unchanged. See [UC-201](use-cases/UC-201-add-result.md),
 
 ## 5. Ownership and authorization
 
-- The session belongs to its creator. A `COACH` or `ADMIN` acting as a coach
-  may create one.
-- Its creator and all `ADMIN` users can view and manage it. Other coaches
-  cannot access another coach's session.
-- At creation, a coach can select only athletes within their current access
-  scope; an administrator may select from all athletes.
+- The session belongs to its creator. Only a `COACH` may create one.
+- Only its creator can manage it, while holding the `COACH` role. All `ADMIN`
+  users can view it (`canManage: false`). Other coaches cannot access another
+  coach's session. Sharing sessions within a group is left for a later redesign.
+- A coach can select only athletes from the groups they currently train.
 - Later athlete training-group changes do not revoke the creator's or an
   administrator's access to the session and its retained history.
 - Do not change ordinary `TestResult` authorization or add a privileged bypass
@@ -149,7 +148,7 @@ unchanged. See [UC-201](use-cases/UC-201-add-result.md),
 The existing `ResultService.createResult` checks the acting user's current
 athlete access. Consequently, a session owner may retain access to a session
 while no longer being allowed to create a result for one of its participants.
-An administrator has access to all athletes and can manage the session.
+Such a session can be completed once the owner trains the participant again.
 
 ## 6. Implementation
 
@@ -174,9 +173,8 @@ guarantee recovery after reset or power loss.
 The implementation calculates final values, creates results through the result
 service and completes the session in one
 transaction. If a required result cannot be created, report the error and keep
-the session active; retain previously saved attempts. An authorized
-administrator can then end the session if the original coach has lost current
-access to a participant.
+the session active; retain previously saved attempts. The owner can end the
+session only while training every registered participant with a result.
 
 The Angular feature should follow existing feature-oriented organization,
 responsive UI and API-service conventions. Its navigation must distinguish
@@ -191,7 +189,7 @@ are used for final results. An unresolved attempt blocks session completion.
 Only active, currently accessible athletes can be added.
 Migration `V23__add_contact_mat_test_code.sql` adds the nullable unique code
 and leaves existing definitions unassigned. Administrators assign codes in
-test management. The date may be edited by the session owner or an administrator
+test management. The date may be edited by the session owner
 while a session is draft or active. New sessions and completion results use
 `TRAINING`; completion also uses `TRAINING` for older active sessions.
 Migration `V24__allow_guest_testing_participants.sql` makes the participant

@@ -37,7 +37,7 @@ All UI text must be in Polish.
 
 The **Wyniki sprawdzianów** and **Wyniki treningów biegowych** sections use the same card background, border, heading style and spacing. Both start collapsed and expand/collapse from a heading button with a visible chevron icon and correct `aria-expanded`/`aria-controls` state. Their contents are not shown while collapsed.
 
-After both sections, show a **Treningi ogólne** button linking to `/trainings` only when the authenticated user has the `ATHLETE` role. Do not show it to `COACH` or `ADMIN`.
+After both sections, show a **Treningi ogólne** button linking to `/trainings` only when the profile belongs to the authenticated user's own athlete.
 
 ## Running training history
 
@@ -284,7 +284,7 @@ Do not modify backend code as part of this frontend UC.
 - [ ] Loading, empty, and error states are handled.
 - [ ] The view is responsive and consistent with existing TFHUB UI guidelines.
 - [ ] Official competition results are displayed separately from test results.
-- [ ] ADMIN can manage competition results and trigger athlete or group synchronization.
+- [ ] ADMIN and the coaches of the athlete's group can manage competition results and trigger athlete or group synchronization.
 - [ ] PZLA synchronization status and last successful synchronization time are visible.
 - [ ] ATHLETE and COACH result reads are restricted to their existing athlete access scope.
 
@@ -298,9 +298,9 @@ Provide immediate, combinable filters for discipline and season (year together w
 
 The ADMIN competition-event catalog is accessible from the “Zarządzanie” menu. Its list follows the test-management layout, with local name search, an inactive filter, sorting, a status switch and an edit action.
 
-Only ADMIN can create, edit, or delete competition results and trigger PZLA synchronization. The administrator enters an optional digits-only PZLA athlete ID in the athlete edit form. Provide **Aktualny sezon** and **Pełna dostępna historia** synchronization modes, latest-attempt status/error, and last successful synchronization timestamp. ATHLETE can read only their own competition results; COACH reads only results for athletes in assigned groups.
+ADMIN and coaches of the athlete's group can create, edit, or delete competition results and trigger PZLA synchronization. They enter an optional digits-only PZLA athlete ID in the athlete edit form. Provide **Aktualny sezon** and **Pełna dostępna historia** synchronization modes, latest-attempt status/error, and last successful synchronization timestamp. ATHLETE can read only their own competition results; COACH reads only results for athletes in assigned groups.
 
-Display loading, empty, retryable failure, and synchronization-in-progress states. Do not overwrite or otherwise modify TFHub test results. Group-wide synchronization is available to ADMIN from the athlete list after selecting one group.
+Display loading, empty, retryable failure, and synchronization-in-progress states. Do not overwrite or otherwise modify TFHub test results. Group-wide synchronization is available to ADMIN and the group's coaches from the athlete list after selecting one group.
 
 ## Out of scope
 
@@ -312,3 +312,5 @@ Display loading, empty, retryable failure, and synchronization-in-progress state
 - Deleting TFHub test results from the profile.
 - Mathematical normalization or percentage-based comparison modes.
 - Exporting results to files.
+
+Editing the athlete record requires ADMIN or a coach of the athlete's group. Adding and editing TFHub test results requires `canTrain: true`, so ADMIN alone sees them read-only.

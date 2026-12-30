@@ -199,6 +199,10 @@ export class FreeTextTrainingEditPage implements OnInit {
       finalize(() => this.loading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((training) => {
+      if (!training.canManage) {
+        void this.router.navigate(['/trainings', training.id], { replaceUrl: true });
+        return;
+      }
       if (training.trainingType !== 'FREE_TEXT') {
         void this.router.navigate(['/trainings', training.id, 'edit'], { replaceUrl: true });
         return;
@@ -223,7 +227,7 @@ export class FreeTextTrainingEditPage implements OnInit {
   }
 
   private loadAssignmentOptions(): void {
-    this.groupsApi.getAccessible().pipe(
+    this.groupsApi.getAssigned().pipe(
       take(1),
       catchError((error: unknown) => {
         this.assignmentError.set(this.getErrorMessage(error));
@@ -232,7 +236,7 @@ export class FreeTextTrainingEditPage implements OnInit {
       finalize(() => this.groupsLoading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((groups) => this.groups.set(groups));
-    this.athletesApi.getActive().pipe(
+    this.athletesApi.getTrainable().pipe(
       take(1),
       catchError((error: unknown) => {
         this.assignmentError.set(this.getErrorMessage(error));

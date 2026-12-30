@@ -16,6 +16,7 @@ import { TestsApiService } from '../tests/tests-api.service';
 import { ClubRecords, DashboardOverview } from './statistics.model';
 import { StatisticsApiService } from './statistics-api.service';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 
@@ -59,7 +60,8 @@ export class DashboardPage implements OnInit {
   private readonly athletesApi = inject(AthletesApiService);
   private readonly testsApi = inject(TestsApiService);
   private readonly groupsApi = inject(TrainingGroupsApiService);
-  readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
+  readonly canAddResults = computed(() => hasRole(this.auth.currentUser(), 'COACH'));
   private readonly destroyRef = inject(DestroyRef);
   private athleteCache: AthleteResponse[] | null = null;
   private testCache: TestResponse[] | null = null;
@@ -67,7 +69,7 @@ export class DashboardPage implements OnInit {
   private recordsRequestId = 0;
 
   ngOnInit(): void {
-    if (this.auth.currentUser()?.role === 'COACH') {
+    if (isStaff(this.auth.currentUser())) {
       this.groupsApi.getAccessible().pipe(
         take(1),
         catchError((error: unknown) => {
@@ -255,7 +257,7 @@ export class DashboardPage implements OnInit {
     this.lookupLoading.set(true);
     this.lookupError.set(null);
     forkJoin({
-      athletes: this.athletesApi.getAll(),
+      athletes: this.athletesApi.getTrainable(),
       tests: this.testsApi.getAll(),
     })
       .pipe(

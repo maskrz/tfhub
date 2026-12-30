@@ -16,7 +16,7 @@ The application data model consists of athlete, test, test-result, official comp
 - `CompetitionEvent` – a managed athletics discipline used for official competition results.
 - `CompetitionResult` – a competition result stored separately from TFHub test results, with source and source metadata.
 - `CompetitionSyncRun` – the status and outcome of an administrator-triggered PZLA synchronization.
-- `User` – login account, role, and active status.
+- `User` – login account, display name, roles, and active status.
 - `TrainingGroup` – current athlete group and coach access scope.
 - `Training` – a persisted session with TEMPO group assignment or FREE_TEXT group/individual-athlete assignment, plus type-specific training data.
 
@@ -30,7 +30,8 @@ erDiagram
         bigint id PK
         varchar username UK
         varchar password_hash
-        varchar role
+        varchar first_name
+        varchar last_name
         boolean active
         timestamptz created_at
         timestamptz password_changed_at
@@ -39,7 +40,12 @@ erDiagram
     TRAINING_GROUPS {
         bigint id PK
         varchar name
-        varchar coach_name
+        bigint main_trainer_id FK
+    }
+
+    USER_ROLES {
+        bigint user_id PK, FK
+        varchar role PK
     }
 
     TRAINING_SESSIONS {
@@ -69,7 +75,9 @@ erDiagram
     TRAINING_GROUPS o|--o{ TRAINING_SESSIONS : group_assignment
     TRAINING_SESSIONS ||--o{ TRAINING_SESSION_ATHLETES : targets
     ATHLETES ||--o{ TRAINING_SESSION_ATHLETES : selected_for
+    USERS ||--|{ USER_ROLES : has
     USERS }o--o{ TRAINING_GROUPS : coaches
+    USERS ||--o{ TRAINING_GROUPS : main_trainer
     USERS }o--o{ ATHLETES : athlete_access
     ATHLETES ||--o{ TEST_RESULTS : has
     TESTS ||--o{ TEST_RESULTS : measures
@@ -141,14 +149,15 @@ erDiagram
 
 ## 3. Authentication Account
 
-The `users` table stores application login accounts. `User` is distinct from `Athlete`; role belongs to the account.
+The `users` table stores application login accounts. `User` is distinct from `Athlete`; roles belong to the account and are stored in `user_roles` (`user_id`, `role`), one row per role.
 
 | Field | Database type | Required | Description |
 |---|---|---|---|
 | id | BIGINT | Yes | Primary key, generated automatically |
 | username | VARCHAR | Yes | Unique login name |
 | password_hash | VARCHAR | Yes | Argon2id password hash; never a plaintext password |
-| role | VARCHAR | Yes | `ADMIN`, `COACH`, or `ATHLETE` |
+| first_name | VARCHAR(100) | No | Required when an account is saved; null for accounts not edited since V25 |
+| last_name | VARCHAR(100) | No | As `first_name` |
 | active | BOOLEAN | Yes | Inactive accounts cannot authenticate or continue using an existing session |
 | created_at | TIMESTAMP WITH TIME ZONE | Yes | Account creation time |
 | password_changed_at | TIMESTAMP WITH TIME ZONE | Yes | Time the password was last changed |
@@ -159,11 +168,13 @@ The username's maximum length and case-normalization rules must be enforced cons
 
 ## 3.1 TrainingGroup and memberships
 
-`training_groups` contains an identity, required name, and optional descriptive `coach_name`. The descriptive field does not confer access. `user_training_group` is a many-to-many join for coaches and groups; each pair is unique. `user_athlete_access` is a many-to-many association between accounts and athletes, also with unique pairs. An ATHLETE account must have exactly one linked athlete in this release, and an athlete may be assigned to at most one ATHLETE account. The existing relationship schema is retained; account-management service validation and serialized transactional updates enforce role/membership compatibility and these cardinality rules.
+`training_groups` contains an identity, required name, and required `main_trainer_id`. A deferred composite foreign key to `user_training_group` guarantees that the main trainer is one of the group's trainers; the role grants no extra access. `user_training_group` is a many-to-many join for coaches and groups; each pair is unique. `user_athlete_access` is a many-to-many association between accounts and athletes, also with unique pairs. An ATHLETE account must have exactly one linked athlete in this release, and an athlete may be assigned to at most one ATHLETE account. The existing relationship schema is retained; account-management service validation and serialized transactional updates enforce role/membership compatibility and these cardinality rules.
 
-Administrators can create and edit groups, and delete a group only when no records reference it. Group names are not required to be unique. Deletion never removes or changes associated athletes, memberships, trainings, or imports.
+Administrators can create and edit groups, and delete a group only when no records reference it. Group names are not required to be unique. Deletion removes only the group's trainer memberships; it never removes or changes athletes, trainings, or imports.
 
-Account-management writes acquire a PostgreSQL transaction-scoped advisory lock before validating assignments or changing account role/status. Under that lock, the service verifies that the committed result still contains at least one active ADMIN. This serializes competing administrator updates without changing the existing schema.
+V25 introduced multiple roles and main trainers. Existing administrators also received the COACH role. The first active administrator became the trainer of each group without an active trainer, and the active trainer with the lowest ID became the main trainer. The descriptive `coach_name` was dropped.
+
+Account-management writes acquire a PostgreSQL transaction-scoped advisory lock before validating assignments or changing account roles/status or group trainers. Under that lock, the service verifies that the committed result still contains at least one active ADMIN. This serializes competing administrator updates without changing the existing schema.
 
 ## 4. Athlete
 
@@ -210,7 +221,7 @@ Allowed Java enum values:
 - Inactive athletes remain available when viewing historical results.
 - Inactive athletes should be excluded from active athlete lists by default.
 
-The optional `pzla_id` is entered by an administrator. The database enforces digits-only formatting and uniqueness for non-null values. Clearing the identifier disables PZLA synchronization but does not delete already imported historical results.
+The optional `pzla_id` is entered by an administrator or a coach of the athlete's group. The database enforces digits-only formatting and uniqueness for non-null values. Clearing the identifier disables PZLA synchronization but does not delete already imported historical results.
 
 Birth year is used instead of a full date of birth. Age-related statistics are based on the athlete's birth year.
 
@@ -362,7 +373,7 @@ TLS handshake failures are not retried. A `PZLA_TLS_CERTIFICATE_INVALID` status 
 
 The PZLA HTTP client additionally trusts Certum Trusted Root CA and supplies the Certum DV TLS G2 R39 intermediate locally because the PZLA server omitted it during inspection. These public CA certificates are bundled under `src/main/resources/pzla/`; this does not change the JVM-wide truststore. The root SHA-256 fingerprint is `FE7696573855773E37A95E7AD4D9CC96C30157C15D31765BA9B15704E1AE78FD` and the intermediate fingerprint is `83C0A5A76844C840DFAF820FFD02ADF6573A26823EF6AF758A3384A0AC044083`. Review and update the certificates when the server chain changes, or remove this workaround when the server supplies a complete chain and the JVM trusts its root.
 
-Only administrators can start individual or group synchronization and manage events/results. Result reads use the existing athlete access scope: administrators have unrestricted access, coaches are limited to assigned groups, and athlete accounts can read only their own results.
+Only administrators manage events. Administrators and coaches of the athlete's group can start synchronization and manage competition results. Result reads use the existing athlete access scope: administrators have unrestricted access, coaches are limited to assigned groups, and athlete accounts can read only their own results.
 
 ## 8 Training Session Status
 
@@ -374,7 +385,7 @@ Training assignment is stored separately from type. TEMPO sessions always use `a
 
 V21 permits photo imports of FREE_TEXT training to target one individual athlete instead of a group. `training_imports.athlete_id` and `training_group_id` are mutually exclusive restrictive foreign keys; TEMPO imports still require a group. The chosen target is immutable and acceptance creates an ATHLETES-mode session for that athlete. Coach access follows the athlete's current group, and the athlete must be active at upload and acceptance.
 
-GROUP-mode FREE_TEXT visibility follows the athlete's current `athletes.training_group_id`, so changing group membership changes visibility immediately. ATHLETES-mode visibility is limited to the explicit `training_session_athletes` rows and does not change when those athletes move groups. Coaches can manage an athlete-assigned FREE_TEXT session only while currently assigned to every selected athlete's current group; administrators retain their existing access. Athlete accounts can list and retrieve only FREE_TEXT trainings visible through one of these assignment rules. TEMPO visibility is unchanged.
+GROUP-mode FREE_TEXT visibility follows the athlete's current `athletes.training_group_id`, so changing group membership changes visibility immediately. ATHLETES-mode visibility is limited to the explicit `training_session_athletes` rows and does not change when those athletes move groups. Coaches can manage an athlete-assigned FREE_TEXT session only while currently assigned to every selected athlete's current group; administrators may view all sessions but not change them. Athlete accounts can list and retrieve only FREE_TEXT trainings visible through one of these assignment rules. TEMPO visibility is unchanged.
 
 In the athlete's training list, a dated ATHLETES-mode FREE_TEXT session hides GROUP-mode FREE_TEXT sessions on the same date for that athlete, regardless of either session's status. Undated sessions do not override one another. This is a list selection rule, not an access restriction: authorized direct details remain available, and staff lists are unchanged.
 

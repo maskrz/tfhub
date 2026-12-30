@@ -22,7 +22,7 @@ const athlete: AthleteResponse = {
   lastName: 'Kowalski',
   birthYear: 2010,
   gender: 'MALE',
-  active: true,
+  active: true, canTrain: true,
 };
 
 const inactiveAthlete: AthleteResponse = { ...athlete, active: false };
@@ -92,7 +92,9 @@ describe('AthleteProfilePage', () => {
     paramMap: Observable<ParamMap> = of(convertToParamMap({ id: '8' })),
   ): Promise<void> {
     athletesApi = {
-      getById: vi.fn(() => of(requestedAthlete)),
+      getById: vi.fn(() => of({
+        ...requestedAthlete, canTrain: requestedAthlete.canTrain && role !== 'ATHLETE',
+      })),
       getTestsWithResults: vi.fn(() => of(tests)),
       getResultHistory: vi.fn(historyRequest),
       getAll: vi.fn(() => of([athlete])),
@@ -105,8 +107,8 @@ describe('AthleteProfilePage', () => {
       getAthleteSyncStatus: vi.fn(() => of(syncStatus)),
       startAthleteSync: vi.fn(() => of(syncStatus)),
     };
-    const currentUser = signal({ authenticated: true, userId: 1, username: 'user', role, athleteId: null });
-    setUserRole = (nextRole) => currentUser.update((user) => ({ ...user, role: nextRole }));
+    const currentUser = signal({ authenticated: true, userId: 1, username: 'user', roles: [role], athleteId: role === 'ATHLETE' ? 8 : null });
+    setUserRole = (nextRole) => currentUser.update((user) => ({ ...user, roles: [nextRole] }));
     await TestBed.configureTestingModule({
       imports: [AthleteProfilePage],
       providers: [
@@ -317,14 +319,29 @@ describe('AthleteProfilePage', () => {
     expect(fixture.nativeElement.querySelector('.general-trainings-link')).toBeNull();
   });
 
-  it('hides athlete aliases from ATHLETE accounts but shows them to staff', async () => {
+  it('hides athlete aliases and editing from ATHLETE accounts but shows them to staff', async () => {
     const athleteWithAlias = { ...athlete, aliases: ['Biegacz 8'] };
     await createPage(athleteWithAlias, () => of(results), 'ATHLETE');
     expect(fixture.nativeElement.textContent).not.toContain('Aliasy:');
+    expect(fixture.nativeElement.querySelector('.athlete-actions')).toBeNull();
 
-    setUserRole('COACH');
+    setUserRole('ADMIN');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Aliasy: Biegacz 8');
+  });
+
+  it('lets administrators edit the athlete but only the trainers add results', async () => {
+    await createPage({ ...athlete, canTrain: false });
+    const actions = () => fixture.nativeElement.querySelector('.athlete-actions')?.textContent ?? '';
+    expect(actions()).toContain('Edytuj');
+    expect(actions()).not.toContain('Dodaj wynik');
+    expect(fixture.componentInstance.canManageAthlete()).toBe(true);
+
+    setUserRole('COACH');
+    fixture.componentInstance.athlete.update((current) => current && { ...current, canTrain: true });
+    fixture.detectChanges();
+    expect(actions()).toContain('Dodaj wynik');
+    expect(fixture.componentInstance.canManageAthlete()).toBe(true);
   });
 
   it('shows results and chart only after the first request succeeds', async () => {
@@ -616,7 +633,7 @@ describe('AthleteProfilePage', () => {
       lastName: 'Kowalski',
       birthYear: 2010,
       gender: 'MALE',
-      active: true,
+      active: true, canTrain: true,
     });
     expect(fixture.nativeElement.textContent).not.toContain('hibernateLazyInitializer');
   });

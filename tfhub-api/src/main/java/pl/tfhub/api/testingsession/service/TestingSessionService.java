@@ -9,6 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import pl.tfhub.api.user.enums.UserRole;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -53,7 +55,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session create(CreateRequest request) {
-		access.requireCoachOrAdmin();
+		access.requireCoach();
 		TestResponse test = requireCompatibleTest(request.testId(), request.protocol());
 		if (!request.protocol().name().equals(test.contactMatCode())) {
 			throw conflict("Test contact mat code must match the session protocol");
@@ -88,11 +90,11 @@ public class TestingSessionService {
 	}
 
 	@Transactional(readOnly = true)
-	public Session detail(long id) { return response(authorized(id, false)); }
+	public Session detail(long id) { return response(readable(id)); }
 
 	@Transactional
 	public void delete(long id) {
-		authorized(id, true);
+		manageable(id);
 		List<Long> resultIds = repository.participants(id).stream()
 				.map(ParticipantRow::resultId).filter(java.util.Objects::nonNull).toList();
 		for (Long resultId : resultIds) results.deleteResult(resultId);
@@ -103,27 +105,27 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session start(long id) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		if ("ACTIVE".equals(session.status())) return response(session);
 		requireStatus(session, "DRAFT");
 		requireCompatibleTest(session.testId(), session.protocol());
 		if (repository.participants(id).isEmpty()) throw conflict("Add at least one athlete");
 		repository.status(id, "ACTIVE");
-		return response(authorized(id, false));
+		return response(readable(id));
 	}
 
 	@Transactional
 	public Session changeDate(long id, java.time.LocalDate date) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
 		if (date == null) throw bad("Date is required");
 		repository.date(id, date);
-		return response(authorized(id, false));
+		return response(readable(id));
 	}
 
 	@Transactional
 	public Session addParticipant(long id, AddParticipantRequest request) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
 		if (!request.isParticipantValid()) throw bad("Specify either athleteId or guestName");
 		List<ParticipantRow> current = repository.participants(id);
@@ -139,7 +141,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session reorder(long id, List<Long> order) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		if ("COMPLETED".equals(session.status())) throw conflict("Session is completed");
 		List<ParticipantRow> participants = repository.participants(id);
 		Set<Long> expected = new HashSet<>(participants.stream().map(ParticipantRow::id).toList());
@@ -152,7 +154,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session participantStatus(long id, long participantId, String status) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		ParticipantRow participant = participant(id, participantId);
 		if (!Set.of("PENDING", "SKIPPED", "FINISHED").contains(status)) throw bad("Invalid participant status");
@@ -163,7 +165,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session capture(long id, long participantId, CaptureRequest request) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		ParticipantRow participant = participant(id, participantId);
 		AttemptRow existing = repository.attempt(request.attemptId()).orElse(null);
@@ -184,7 +186,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session measurement(long id, UUID attemptId, String raw) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		LOGGER.info("Contact mat result received: sessionId={} attemptId={} payload={}",
 				id, attemptId, LOG_JSON.writeValueAsString(raw));
 		requireStatus(session, "ACTIVE");
@@ -216,7 +218,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session acknowledge(long id, UUID attemptId) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
 		if (attempt.abandoned() || attempt.rawJson() == null) throw conflict("No measurement received");
@@ -226,7 +228,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session decision(long id, UUID attemptId, String decision) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
 		if (attempt.abandoned()) throw conflict("Attempt has been abandoned");
@@ -245,7 +247,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session abandon(long id, UUID attemptId) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		requireStatus(session, "ACTIVE");
 		AttemptRow attempt = attempt(id, attemptId);
 		if (attempt.rawJson() != null) throw conflict("A received measurement cannot be abandoned");
@@ -255,7 +257,7 @@ public class TestingSessionService {
 
 	@Transactional
 	public Session end(long id) {
-		SessionRow session = authorized(id, true);
+		SessionRow session = manageable(id);
 		if ("COMPLETED".equals(session.status())) return response(session);
 		requireStatus(session, "ACTIVE");
 		List<ParticipantRow> participants = repository.participants(id);
@@ -283,14 +285,26 @@ public class TestingSessionService {
 		}
 		repository.trainingResultType(id);
 		repository.status(id, "COMPLETED");
-		return response(authorized(id, false));
+		return response(readable(id));
 	}
 
-	private SessionRow authorized(long id, boolean lock) {
+	private SessionRow readable(long id) {
 		access.requireCoachOrAdmin();
-		SessionRow row = repository.session(id, lock).orElseThrow(() -> notFound());
-		if (!access.isAdmin() && row.ownerId() != access.currentUser().id()) throw notFound();
+		return requireVisible(repository.session(id, false).orElseThrow(TestingSessionService::notFound));
+	}
+	private SessionRow manageable(long id) {
+		access.requireCoach();
+		SessionRow row = requireVisible(repository.session(id, true).orElseThrow(TestingSessionService::notFound));
+		if (!canManage(row)) throw new AccessDeniedException("Only the session's creator can change it");
 		return row;
+	}
+	private SessionRow requireVisible(SessionRow row) {
+		if (!access.isAdmin() && !canManage(row)) throw notFound();
+		return row;
+	}
+	private boolean canManage(SessionRow row) {
+		var user = access.currentUser();
+		return user.hasRole(UserRole.COACH) && row.ownerId() == user.id();
 	}
 	private ParticipantRow participant(long sessionId, long participantId) {
 		return repository.participants(sessionId).stream().filter(p -> p.id() == participantId)
@@ -336,7 +350,7 @@ public class TestingSessionService {
 					visibleResultId, attempts));
 		}
 		return new Session(row.id(), row.ownerId(), row.ownerName(), row.protocol(), row.testId(), row.date(),
-				row.resultType(), row.target(), row.status(), row.createdAt(), row.completedAt(), participants);
+				row.resultType(), row.target(), row.status(), row.createdAt(), row.completedAt(), participants, canManage(row));
 	}
 	private static ResponseStatusException bad(String detail) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, detail); }
 	private static ResponseStatusException conflict(String detail) { return new ResponseStatusException(HttpStatus.CONFLICT, detail); }

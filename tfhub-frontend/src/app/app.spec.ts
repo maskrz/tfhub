@@ -19,7 +19,7 @@ describe('App', () => {
       authenticated: true,
       userId: 1,
       username: 'admin',
-      role: 'ADMIN',
+      firstName: null, lastName: null, roles: ['ADMIN'],
       athleteId: null,
     });
     await TestBed.configureTestingModule({
@@ -47,7 +47,7 @@ describe('App', () => {
               lastName: 'Kowalski',
               birthYear: 2010,
               gender: 'MALE',
-              active: true,
+              active: true, canTrain: true,
             }),
             getTestsWithResults: () => of([]),
             getResultHistory: () => of([]),
@@ -124,7 +124,7 @@ describe('App', () => {
       authenticated: true,
       userId: 4,
       username: 'athlete1',
-      role: 'ATHLETE',
+      firstName: null, lastName: null, roles: ['ATHLETE'],
       athleteId: 1,
     });
     const fixture = TestBed.createComponent(App);

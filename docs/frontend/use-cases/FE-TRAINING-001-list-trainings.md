@@ -8,7 +8,7 @@ The view must follow the existing TFHUB visual design and interaction patterns.
 
 ## 2. Actors
 
-- **ADMIN** – can view all planned trainings and may include completed trainings.
+- **ADMIN** – can view, print and export all trainings; cannot create, edit, complete, delete or import.
 - **COACH** – can view trainings belonging to groups assigned to that coach and may include completed trainings.
 - **ATHLETE** – can view only FREE_TEXT trainings assigned to their current group or directly to them.
 - For athletes, the backend omits group trainings on a date with an individual training assigned to that athlete, irrespective of status. Undated trainings are unaffected.
@@ -80,7 +80,7 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 
 - Selecting a training opens its details view (FE-TRAINING-004).
 - Provide an action to create a new training (FE-TRAINING-002) for authorized users.
-- Provide **Importuj ze zdjęcia** to start FE-TRAINING-006 for ADMIN and COACH users.
+- Provide **Importuj ze zdjęcia** to start FE-TRAINING-006 for COACH users.
 - Provide **Edytuj trening** and **Uzupełnij trening** only for TEMPO records; FREE_TEXT records navigate to their section editor and expose completion only while planned. Authorization remains backend-enforced.
 - Display the planned/completed state as a read-only status label.
 - Provide selection and **Akcje** above the list; deletion is available through each training's trash icon and requires explicit confirmation (FE-TRAINING-005).
@@ -123,7 +123,7 @@ The view must be mobile-first and consistent with the existing TFHUB application
 
 ## 10. Authorization
 
-- The frontend must respect the authenticated user's role and available actions.
+- The frontend must respect the user's roles and show edit actions only for trainings and imports returned with `canManage: true`.
 - Do not rely on frontend authorization as a security mechanism. The backend remains authoritative.
 - Do not display trainings that the backend did not return.
 - The frontend must not infer visibility from group membership or locally broaden the backend result.

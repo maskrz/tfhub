@@ -3,6 +3,7 @@ package pl.tfhub.api.training.service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.common.authorization.AccessScopeService;
@@ -78,14 +79,16 @@ public class TrainingBulkService {
     }
 
     private List<Training> lockAndAuthorize(List<Long> ids) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
         var user = accessScopeService.currentUser();
         List<Training> trainings = new ArrayList<>();
         for (Long id : validatedIds(ids)) {
             Training training = trainingRepository.findByIdForUpdate(id)
                     .orElseThrow(() -> new TrainingNotFoundException(id));
-            if (user.role() == UserRole.COACH && !assignmentRepository.canCoachManage(id, user.id())) {
-                throw new TrainingNotFoundException(id);
+            if (!assignmentRepository.canCoachManage(id, user.id())) {
+                throw user.hasRole(UserRole.ADMIN)
+                        ? new AccessDeniedException("Only the training's coaches can change it")
+                        : new TrainingNotFoundException(id);
             }
             trainings.add(training);
         }

@@ -192,7 +192,7 @@ class TrainingJsonTransferServiceTests {
 
     @Test
     void coachAndAdminCanValidateButAthleteCannot() {
-        doNothing().when(access).requireCoachOrAdmin();
+        doNothing().when(access).requireCoach();
         service.validateFile(file("""
                 {"formatVersion":1,"trainings":[
                   {"name":"x","trainingType":"TEMPO","definitions":[
@@ -200,7 +200,7 @@ class TrainingJsonTransferServiceTests {
                   ]}
                 ]}
                 """));
-        verify(access).requireCoachOrAdmin();
+        verify(access).requireCoach();
     }
 
     private MockMultipartFile file(String content) {

@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import pl.tfhub.api.support.TestData;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -47,7 +48,8 @@ class BackupExportIntegrationTests {
 	void resetBusinessData() {
 		jdbcTemplate.execute(
 				"TRUNCATE TABLE test_results, athletes, tests, training_groups RESTART IDENTITY CASCADE");
-		jdbcTemplate.update("INSERT INTO training_groups (name, coach_name) VALUES ('Group A', 'Coach A')");
+		TestData.insertGroup(jdbcTemplate, "Group A");
+		jdbcTemplate.update("UPDATE users SET first_name = 'Coach', last_name = 'A' WHERE id = ?", TestData.HEAD_COACH_ID);
 		jdbcTemplate.update("""
 				INSERT INTO athletes (first_name, last_name, birth_year, gender, active, training_group_id)
 				VALUES ('Inactive', 'Athlete', 2001, 'MALE', FALSE, 1),

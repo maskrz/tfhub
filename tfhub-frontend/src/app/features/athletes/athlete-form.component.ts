@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { EMPTY, catchError, finalize, of, switchMap, take } from 'rxjs';
 import {
@@ -10,6 +10,7 @@ import {
   UpdateAthleteRequest,
 } from './athlete.model';
 import { AthletesApiService } from './athletes-api.service';
+import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 
@@ -75,10 +76,12 @@ export class AthleteFormComponent {
 
   private readonly api = inject(AthletesApiService);
   private readonly groupsApi = inject(TrainingGroupsApiService);
-  readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
+  /** Trainers must keep athletes in one of their own groups. */
+  readonly isAdmin = computed(() => hasRole(this.auth.currentUser(), 'ADMIN'));
 
   ngOnInit(): void {
-    if (this.auth.currentUser()?.role === 'COACH') {
+    if (!this.isAdmin()) {
       this.form.controls.trainingGroupId.addValidators(Validators.required);
     }
     this.groupsLoading.set(true);
@@ -93,7 +96,7 @@ export class AthleteFormComponent {
       finalize(() => this.groupsLoading.set(false)),
     ).subscribe((groups) => {
       this.groups.set(groups);
-      if (this.auth.currentUser()?.role === 'COACH' && groups.length === 0) {
+      if (!this.isAdmin() && groups.length === 0) {
         this.errorMessage.set('Nie masz przypisanej grupy. Skontaktuj się z administratorem.');
       }
     });
@@ -202,7 +205,7 @@ export class AthleteFormComponent {
       this.mode === 'CREATE'
         ? this.api.createAthlete(request satisfies CreateAthleteRequest)
         : this.api.updateAthlete(this.athlete!.id, request satisfies UpdateAthleteRequest);
-    const saveRequest = this.mode === 'EDIT' && this.auth.currentUser()?.role === 'ADMIN'
+    const saveRequest = this.mode === 'EDIT'
       ? athleteSaveRequest.pipe(switchMap((savedAthlete) => {
         const pzlaId = this.form.controls.pzlaId.value.trim();
         if (pzlaId === (this.athlete?.pzlaId ?? '')) return of(savedAthlete);

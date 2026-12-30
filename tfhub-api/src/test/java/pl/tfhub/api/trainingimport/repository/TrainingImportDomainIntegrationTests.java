@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -37,6 +38,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import javax.imageio.ImageIO;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.athlete.entity.Athlete;
 import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.athlete.service.AthleteService;
@@ -235,13 +237,12 @@ class TrainingImportDomainIntegrationTests {
 					training_segments, training_definitions, training_sessions,
 					athletes, training_groups, users RESTART IDENTITY CASCADE
 				""");
-		jdbcTemplate.update("INSERT INTO training_groups (name) VALUES ('Group A'), ('Group B')");
-		jdbcTemplate.update("""
-				INSERT INTO users (username, password_hash, role)
-				VALUES ('test-admin', 'not-used', 'ADMIN'),
-					('test-coach', 'not-used', 'COACH'),
-					('test-athlete', 'not-used', 'ATHLETE')
-				""");
+		TestData.insertGroup(jdbcTemplate, "Group A");
+		TestData.insertGroup(jdbcTemplate, "Group B");
+		TestData.insertUser(jdbcTemplate, "test-admin", "not-used", "ADMIN", "COACH");
+		TestData.insertUser(jdbcTemplate, "test-coach", "not-used", "COACH");
+		TestData.insertUser(jdbcTemplate, "test-athlete", "not-used", "ATHLETE");
+		jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (1, 1), (1, 2)");
 		jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (2, 1)");
 		jdbcTemplate.update("""
 				INSERT INTO athletes (first_name, last_name, birth_year, gender, training_group_id)
@@ -472,9 +473,13 @@ class TrainingImportDomainIntegrationTests {
 	}
 
 	@Test
-	void adminCanImportForAnUngroupedActiveAthlete() throws IOException {
-		jdbcTemplate.update("UPDATE athletes SET training_group_id = NULL WHERE id = 1");
+	void onlyAdminSeesImportWhenAthleteLeavesGroupAndNobodyCanUploadForUngroupedAthlete() throws IOException {
 		var upload = uploadService.upload(null, 1L, TrainingType.FREE_TEXT, createUpload("ungrouped.png"));
+		assertTrue(importListService.listActive().getFirst().canManage());
+		jdbcTemplate.update("UPDATE athletes SET training_group_id = NULL WHERE id = 1");
+		assertThrows(AccessDeniedException.class,
+				() -> uploadService.upload(null, 1L, TrainingType.FREE_TEXT, createUpload("ungrouped-2.png")));
+		assertFalse(importListService.listActive().getFirst().canManage());
 		assertEquals("Ada Lovelace", importListService.listActive().getFirst().athleteName());
 		setAuthenticatedUser(2, UserRole.COACH);
 		assertTrue(importListService.listActive().isEmpty());
@@ -1714,7 +1719,8 @@ class TrainingImportDomainIntegrationTests {
 	private void setAuthenticatedUser(long userId, UserRole role) {
 		SecurityContextHolder.getContext().setAuthentication(
 				UsernamePasswordAuthenticationToken.authenticated(
-						new AuthenticatedUser(userId, "test-user", "", role, true), null, List.of()));
+						new AuthenticatedUser(userId, "test-user", "",
+								role == UserRole.ADMIN ? Set.of(UserRole.ADMIN, UserRole.COACH) : Set.of(role), true), null, List.of()));
 	}
 
 	private long count(String tableName) {

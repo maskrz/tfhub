@@ -24,7 +24,7 @@ describe('AthletesApiService', () => {
     lastName: 'Kowalski',
     birthYear: 2010,
     gender: 'MALE',
-    active: true,
+    active: true, canTrain: true,
   };
 
   it('retrieves all athletes, including inactive ones, with an unfiltered search request', () => {

@@ -37,30 +37,66 @@
   }
 
   <div class="field">
-    <label for="account-role">Rola <span aria-hidden="true">*</span></label>
-    <select id="account-role" class="field-control select-with-arrow" formControlName="role">
-      @for (role of roles; track role) {
-        <option [value]="role">{{ roleLabel(role) }}</option>
-      }
-    </select>
+    <label for="account-first-name">Imię <span aria-hidden="true">*</span></label>
+    <input
+      id="account-first-name"
+      class="field-control"
+      type="text"
+      autocomplete="off"
+      formControlName="firstName"
+      [attr.aria-invalid]="fieldError('firstName') ? 'true' : null"
+      aria-describedby="account-first-name-error"
+    />
+    @if (fieldError('firstName'); as message) {
+      <span class="field-error" id="account-first-name-error">{{ message }}</span>
+    }
   </div>
 
-  @if (form.controls.role.value === 'COACH') {
+  <div class="field">
+    <label for="account-last-name">Nazwisko <span aria-hidden="true">*</span></label>
+    <input
+      id="account-last-name"
+      class="field-control"
+      type="text"
+      autocomplete="off"
+      formControlName="lastName"
+      [attr.aria-invalid]="fieldError('lastName') ? 'true' : null"
+      aria-describedby="account-last-name-error"
+    />
+    @if (fieldError('lastName'); as message) {
+      <span class="field-error" id="account-last-name-error">{{ message }}</span>
+    }
+  </div>
+
+  <fieldset class="field role-options" [attr.aria-describedby]="fieldError('roles') ? 'account-roles-error' : null">
+    <legend>Role <span aria-hidden="true">*</span></legend>
+    @for (role of roles; track role) {
+      <label class="role-option">
+        <input type="checkbox" [checked]="hasRole(role)" (change)="toggleRole(role)" />
+        {{ roleLabel(role) }}
+      </label>
+    }
+    @if (fieldError('roles'); as message) {
+      <span class="field-error" id="account-roles-error">{{ message }}</span>
+    }
+  </fieldset>
+
+  @if (hasRole('COACH')) {
     <div class="field">
-      <span id="account-groups-label">Grupy treningowe <span aria-hidden="true">*</span></span>
+      <span id="account-groups-label">Grupy treningowe</span>
       @if (groupsError(); as message) {
         <p class="field-error" role="alert">{{ message }}</p>
       } @else if (groupsLoading()) {
         <p class="field-hint" role="status">Ładowanie grup treningowych...</p>
       } @else if (groups().length === 0) {
-        <p class="field-error" role="alert">Brak dostępnych grup treningowych.</p>
+        <p class="field-hint">Brak grup treningowych. Trenera można przypisać do grupy później.</p>
       } @else {
         <app-multi-select-dropdown
           [options]="groupOptions"
           [selectedIds]="form.controls.trainingGroupIds.value"
           [label]="'Grupy treningowe'"
           [controlId]="'account-training-groups'"
-          [emptySummary]="'Wybierz co najmniej jedną grupę'"
+          [emptySummary]="'Bez przypisanej grupy'"
           (selectedIdsChange)="onGroupIdsChange($event)"
         />
       }
@@ -70,7 +106,7 @@
     </div>
   }
 
-  @if (form.controls.role.value === 'ATHLETE') {
+  @if (hasRole('ATHLETE')) {
     <div class="field">
       <span>Zawodnik <span aria-hidden="true">*</span></span>
       @if (athletesError(); as message) {

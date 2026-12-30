@@ -34,8 +34,12 @@
       }
     </details>
 
+    @if (!current.canManage) {
+      <p class="feedback" role="status">Możesz tylko przeglądać ten import. Weryfikują go trenerzy przypisanej grupy.</p>
+    }
+
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <fieldset [disabled]="busy()">
+      <fieldset [disabled]="busy() || !current.canManage">
         <section class="details-card training-summary" aria-label="Dane treningu">
           <div class="summary-heading">
             <div class="summary-fields">
@@ -297,6 +301,7 @@
             </section>
           }
         }
+        @if (current.canManage) {
         <div class="actions">
           @if (current.trainingType === 'TEMPO') {
             <button type="button" class="button button--secondary" (click)="addDefinition()">Dodaj podgrupę</button>
@@ -309,6 +314,7 @@
             <button type="button" class="button button--primary" [disabled]="form.dirty" (click)="confirmAccept()">Zaakceptuj trening</button>
           }
         </div>
+        }
         @if (form.dirty && current.validation.readyForAcceptance) { <p class="hint">Przed akceptacją zapisz zmiany.</p> }
       </fieldset>
     </form>

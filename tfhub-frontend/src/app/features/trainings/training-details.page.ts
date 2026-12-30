@@ -3,6 +3,7 @@ import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
+import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   TrainingDetails,
@@ -42,8 +43,12 @@ export class TrainingDetailsPage implements OnInit {
   }
 
   get canManageTraining(): boolean {
-    const role = this.auth.currentUser()?.role;
-    return role === 'ADMIN' || role === 'COACH';
+    return this.training()?.canManage ?? false;
+  }
+
+  /** Staff see assignments and equipment; athletes see only their own training plan. */
+  get hasStaffView(): boolean {
+    return this.canManageTraining || hasRole(this.auth.currentUser(), 'ADMIN');
   }
 
   ngOnInit(): void {
@@ -63,7 +68,7 @@ export class TrainingDetailsPage implements OnInit {
 
   completeFreeTextTraining(): void {
     const training = this.training();
-    if (!training || !training.trainingDate || training.trainingType !== 'FREE_TEXT' || training.status !== 'PLANNED' || this.completing()) return;
+    if (!training?.canManage || !training.trainingDate || training.trainingType !== 'FREE_TEXT' || training.status !== 'PLANNED' || this.completing()) return;
     this.completing.set(true);
     this.actionError.set(null);
     this.trainingsApi.completeFreeText(training.id).pipe(
@@ -83,13 +88,13 @@ export class TrainingDetailsPage implements OnInit {
 
   copyFreeTextTraining(): void {
     const training = this.training();
-    if (!this.canManageTraining || !training || training.trainingType !== 'FREE_TEXT') return;
+    if (!this.hasStaffView || !training || training.trainingType !== 'FREE_TEXT') return;
     void this.copyText(formatFreeTextTraining(training), 'training');
   }
 
   copyTempoDefinition(definition: TrainingDefinitionDetails): void {
     const training = this.training();
-    if (!this.canManageTraining || !training || training.trainingType !== 'TEMPO') return;
+    if (!this.hasStaffView || !training || training.trainingType !== 'TEMPO') return;
     void this.copyText(formatTempoTraining(training, definition), definition.id);
   }
 

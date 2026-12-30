@@ -81,7 +81,7 @@ public class ResultService {
 
 	@Transactional
 	public ResultResponse createResult(CreateResultRequest request) {
-		accessScopeService.requireCoachOrAdmin();
+		accessScopeService.requireCoach();
 		accessScopeService.requireAthleteWriteAccess(request.athleteId());
 		requireActiveAthlete(request.athleteId());
 		requireActiveTest(request.testId());
@@ -112,7 +112,7 @@ public class ResultService {
 
 	@Transactional
 	public ResultResponse updateResult(long id, UpdateResultRequest request) {
-		accessScopeService.requireCoachOrAdmin();
+		accessScopeService.requireCoach();
 		TestResult result = resultRepository.findById(id)
 				.orElseThrow(() -> new ResultNotFoundException(id));
 		accessScopeService.requireResultReadAccess(id, result.getAthleteId());
@@ -136,7 +136,7 @@ public class ResultService {
 
 	@Transactional
 	public void deleteResult(long id) {
-		accessScopeService.requireCoachOrAdmin();
+		accessScopeService.requireCoach();
 		TestResult result = resultRepository.findById(id)
 				.orElseThrow(() -> new ResultNotFoundException(id));
 		accessScopeService.requireResultReadAccess(id, result.getAthleteId());
@@ -165,14 +165,14 @@ public class ResultService {
 		if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
 			throw new InvalidResultSearchException();
 		}
-		UserRole role = accessScopeService.currentUser().role();
-		if (role == UserRole.ATHLETE) {
+		var user = accessScopeService.currentUser();
+		if (!user.isStaff()) {
 			throw new org.springframework.security.access.AccessDeniedException(
 					"Athlete accounts cannot access the global results list");
 		}
-		List<Long> groupIds = role == UserRole.COACH
-				? accessScopeService.effectiveGroupIds(requestedGroupIds)
-				: requestedGroupIds;
+		List<Long> groupIds = user.hasRole(UserRole.ADMIN)
+				? requestedGroupIds
+				: accessScopeService.effectiveGroupIds(requestedGroupIds);
 
 		Specification<TestResult> specification = (root, query, criteriaBuilder) -> {
 			List<Predicate> predicates = new ArrayList<>();
@@ -211,7 +211,7 @@ public class ResultService {
 
 	@Transactional
 	public CreateMultipleResultsResponse createMultipleResults(CreateMultipleResultsRequest request) {
-		accessScopeService.requireCoachOrAdmin();
+		accessScopeService.requireCoach();
 		requireActiveTest(request.testId());
 
 		Set<Long> athleteIds = new HashSet<>();

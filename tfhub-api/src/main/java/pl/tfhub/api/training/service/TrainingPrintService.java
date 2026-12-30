@@ -1,6 +1,8 @@
 package pl.tfhub.api.training.service;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import org.springframework.security.access.AccessDeniedException;
@@ -47,19 +49,20 @@ public class TrainingPrintService {
         var user = access.currentUser();
         Map<Long, Training> byId = new HashMap<>();
         trainingRepository.findAllByIdIn(ids).forEach(training -> byId.put(training.getId(), training));
-        long athleteId = user.role() == UserRole.ATHLETE ? access.currentAthleteId() : 0;
+        Set<Long> staffVisibleIds = new HashSet<>();
         for (Long id : ids) {
             Training training = byId.get(id);
             if (training == null) throw new TrainingNotFoundException(id);
-            if (user.role() == UserRole.ATHLETE) {
+            if (user.hasRole(UserRole.ADMIN)
+                    || (user.hasRole(UserRole.COACH) && assignments.canCoachManage(id, user.id()))) {
+                staffVisibleIds.add(id);
+            } else if (user.hasRole(UserRole.ATHLETE)) {
                 if (training.getTrainingType() != TrainingType.FREE_TEXT) {
                     throw new AccessDeniedException("Athlete accounts cannot access TEMPO training details");
                 }
-                if (!assignments.isVisibleToAthlete(id, athleteId)) throw new TrainingNotFoundException(id);
-            } else if (user.role() == UserRole.COACH) {
-                if (!assignments.canCoachManage(id, user.id())) throw new TrainingNotFoundException(id);
-            } else if (user.role() != UserRole.ADMIN) {
-                throw new AccessDeniedException("Training access is required");
+                if (!assignments.isVisibleToAthlete(id, access.currentAthleteId())) throw new TrainingNotFoundException(id);
+            } else {
+                throw new TrainingNotFoundException(id);
             }
         }
         var allDefinitions = definitions.findAllByTraining_IdInOrderByTraining_IdAscSequenceNumberAsc(ids);
@@ -67,8 +70,8 @@ public class TrainingPrintService {
         var allSegments = definitionIds.isEmpty() ? List.<pl.tfhub.api.training.entity.TrainingSegment>of()
                 : segments.findAllByTrainingDefinition_IdInOrderByTrainingDefinition_IdAscSequenceNumberAsc(definitionIds);
         var allSections = sections.findAllByTraining_IdInOrderByTraining_IdAscSequenceNumberAsc(ids);
-        var athletes = user.role() == UserRole.ATHLETE ? Map.<Long, List<pl.tfhub.api.training.dto.response.TrainingAssignedAthleteResponse>>of()
-                : assignments.findAssignedAthletesForTrainings(ids);
+        var athletes = staffVisibleIds.isEmpty() ? Map.<Long, List<pl.tfhub.api.training.dto.response.TrainingAssignedAthleteResponse>>of()
+                : assignments.findAssignedAthletesForTrainings(List.copyOf(staffVisibleIds));
         return new TrainingPrintResponse(ids.stream().map(id -> {
             Training training = byId.get(id);
             var group = training.getTrainingGroup() == null ? null
@@ -85,7 +88,7 @@ public class TrainingPrintService {
                     .map(a -> new TrainingPrintResponse.Athlete(a.firstName(), a.lastName())).toList();
             return new TrainingPrintResponse.Item(id, training.getName(), training.getTrainingDate(),
                     training.getTrainingType(), training.getAssignmentType(), group, itemAthletes,
-                    itemDefinitions, itemSections, user.role() == UserRole.ATHLETE ? null : training.getEquipment());
+                    itemDefinitions, itemSections, staffVisibleIds.contains(id) ? training.getEquipment() : null);
         }).toList());
     }
 }

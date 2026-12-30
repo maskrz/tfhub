@@ -8,7 +8,7 @@ function training(
   trainingDate: string | null,
   status: TrainingListItem['status'] = 'PLANNED',
 ): TrainingListItem {
-  return {
+  return { canManage: true,
     id,
     name: `Trening ${id}`,
     trainingDate,

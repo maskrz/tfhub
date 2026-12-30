@@ -1,7 +1,7 @@
 import { formatFreeTextTraining, formatTempoTraining } from './training-copy';
 import { TrainingDetails } from './training.model';
 
-const training: TrainingDetails = {
+const training: TrainingDetails = { canManage: true,
   id: 901,
   name: 'Szybkość',
   trainingDate: '2026-01-02',

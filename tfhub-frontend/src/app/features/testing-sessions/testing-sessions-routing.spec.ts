@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { routes } from '../../app.routes';
+import { UserRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestsApiService } from '../tests/tests-api.service';
@@ -19,7 +20,7 @@ import { TestingSessionsPage } from './testing-sessions.page';
 class LoginStub {}
 
 describe('testing session routing', () => {
-  const session: TestingSession = {
+  const session: TestingSession = { canManage: true,
     id: 8, ownerId: 1, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
     resultType: 'TRAINING', attemptTarget: 3, status: 'ACTIVE', participants: [{
       id: 4, athleteId: 5, athleteName: 'Athlete', sequenceNumber: 1, status: 'PENDING',
@@ -29,8 +30,8 @@ describe('testing session routing', () => {
   const list = vi.fn(() => of([session]));
   const get = vi.fn((id: number) => of({ ...session, id }));
   const create = vi.fn(() => of(session));
-  const ensureSession = vi.fn(() => of<{ role: string; athleteId: number | null } | null>(
-    { role: 'COACH', athleteId: null }));
+  const ensureSession = vi.fn(() => of<{ roles: UserRole[]; athleteId: number | null } | null>(
+    { roles: ['COACH'], athleteId: null }));
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -39,9 +40,9 @@ describe('testing session routing', () => {
       provideRouter([...routes.filter(route => route.path?.startsWith('testing-sessions')),
         { path: 'login', component: LoginStub }]),
       provideLocationMocks(),
-      { provide: AuthService, useValue: { ensureSession } },
+      { provide: AuthService, useValue: { ensureSession, currentUser: signal({ roles: ['COACH'], athleteId: null }) } },
       { provide: TestingSessionsApiService, useValue: { list, get, create } },
-      { provide: AthletesApiService, useValue: { getActive: () => of([]) } },
+      { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
       { provide: TestsApiService, useValue: { getAll: () => of([{ id: 1, name: 'Skok', unit: 'm',
         category: 'DISTANCE', higherIsBetter: true, active: true, contactMatCode: 'CMJ' }]) } },
       { provide: ContactMatService, useValue: { connected: signal(false), status: signal(null),

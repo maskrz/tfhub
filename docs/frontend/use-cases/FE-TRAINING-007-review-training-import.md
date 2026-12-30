@@ -6,7 +6,7 @@ Allow an authorized user to inspect and correct the current OCR draft before the
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – may review imports for any group or athlete.
+- **ADMIN** – may view imports for any group or athlete; the form is disabled when `canManage` is false.
 - **COACH** – may review imports only while assigned to the selected group's or selected athlete's current group.
 - The user is authenticated and backend UC-508 is available.
 - The import is in `REVIEW_REQUIRED` state and has a current draft.

@@ -2,13 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TrainingDetails } from './training.model';
 import { TrainingDetailsPage } from './training-details.page';
 import { TrainingsApiService } from './trainings-api.service';
 
-const training: TrainingDetails = {
+const training: TrainingDetails = { canManage: true,
   id: 12,
   name: 'Trening szybkościowy',
   trainingDate: '2026-11-11',
@@ -79,7 +79,9 @@ describe('TrainingDetailsPage', () => {
     role: 'ADMIN' | 'COACH' | 'ATHLETE' = 'ADMIN',
   ): Promise<void> {
     api = {
-      getById: vi.fn(loader),
+      getById: vi.fn(() => loader().pipe(
+        map((loaded) => ({ ...loaded, canManage: loaded.canManage && role !== 'ATHLETE' })),
+      )),
       deleteTraining: vi.fn(() => of(void 0)),
       completeFreeText: vi.fn(() => of({ id: 12 })),
     };
@@ -90,7 +92,7 @@ describe('TrainingDetailsPage', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => id } } } },
         { provide: TrainingsApiService, useValue: api },
         { provide: AuthService, useValue: { currentUser: signal({
-          authenticated: true, userId: 1, username: role.toLowerCase(), role,
+          authenticated: true, userId: 1, username: role.toLowerCase(), firstName: null, lastName: null, roles: [role],
           athleteId: role === 'ATHLETE' ? 1 : null,
         }) } },
       ],
@@ -311,7 +313,7 @@ describe('TrainingDetailsPage', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } } },
         { provide: TrainingsApiService, useValue: api },
         { provide: AuthService, useValue: { currentUser: signal({
-          authenticated: true, userId: 1, username: 'admin', role: 'ADMIN', athleteId: null,
+          authenticated: true, userId: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], athleteId: null,
         }) } },
       ],
     }).compileComponents();
@@ -466,5 +468,13 @@ describe('TrainingDetailsPage', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('lets administrators view and copy but not edit trainings of other trainers', async () => {
+    await createPage(() => of({ ...training, canManage: false }));
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).not.toContain('Edytuj trening');
+    expect(host.textContent).not.toContain('Uzupełnij trening');
+    expect(fixture.componentInstance.hasStaffView).toBe(true);
   });
 });

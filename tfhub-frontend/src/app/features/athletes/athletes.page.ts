@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { AthleteFormMode, AthleteResponse, Gender } from './athlete.model';
 import { AthletesApiService } from './athletes-api.service';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
+import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
@@ -94,18 +95,16 @@ export class AthletesPage implements OnInit {
   private readonly api = inject(AthletesApiService);
   private readonly groupsApi = inject(TrainingGroupsApiService);
   private readonly competitionApi = inject(CompetitionApiService);
-  readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   readonly groupOptions = computed<MultiSelectOption[]>(() => [
     ...this.groups().map((group) => ({ id: group.id, name: group.name })),
-    ...(this.auth.currentUser()?.role === 'ADMIN' ? [{ id: 0, name: 'Bez grupy' }] : []),
+    ...(hasRole(this.auth.currentUser(), 'ADMIN') ? [{ id: 0, name: 'Bez grupy' }] : []),
   ]);
 
   ngOnInit(): void {
     this.loadAthletes();
-    if (this.auth.currentUser()?.role === 'ADMIN' || this.auth.currentUser()?.role === 'COACH') {
-      this.loadGroups();
-    }
+    this.loadGroups();
   }
 
   onSearchInput(event: Event): void {
@@ -146,7 +145,7 @@ export class AthletesPage implements OnInit {
 
   startGroupSync(): void {
     const [groupId] = this.selectedGroupIds();
-    if (this.auth.currentUser()?.role !== 'ADMIN' || !groupId || groupId <= 0 || this.groupSyncLoading()) return;
+    if (!groupId || groupId <= 0 || this.groupSyncLoading()) return;
     this.groupSyncError.set(null);
     this.groupSyncStatuses.set([]);
     this.groupSyncSkipped.set([]);

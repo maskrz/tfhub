@@ -32,10 +32,10 @@ Create an account management view containing a list of application accounts.
 
 Display the following information:
 
-- Username.
-- Role.
+- Username, first name and last name.
+- Roles.
 - Account status (active/inactive).
-- Assigned training groups for COACH accounts.
+- Assigned training groups for COACH accounts, marking groups where they are the main trainer.
 - Assigned athlete for ATHLETE accounts.
 
 Provide filters for:
@@ -59,17 +59,20 @@ Provide a popup for creating an account.
 Fields:
 - Username.
 - Initial password.
-- Role.
+- First name and last name.
+- One or more roles.
 - Role-specific assignments.
 
 ### Role-dependent fields
+
+Fields of all selected roles are shown together.
 
 **ADMIN**
 - No assignment fields.
 
 **COACH**
 - Multi-select training groups.
-- At least one group must be selected.
+- Groups are optional.
 
 **ATHLETE**
 - Single-select athlete.
@@ -92,8 +95,8 @@ New accounts are active by default. Do not add an active-status field to the cre
 Use the same popup/component as account creation, adapted for editing.
 
 Allow editing:
-- Username.
-- Role.
+- Username, first name and last name.
+- Roles.
 - Role-specific assignments.
 
 Display the current account status.
@@ -119,7 +122,7 @@ Requirements:
 - Ask for confirmation before deactivation.
 - Provide appropriate feedback after successful activation/deactivation.
 - Refresh account data after the operation.
-- Display backend errors, including the last-active-ADMIN protection error.
+- Display backend errors, including the last-active-ADMIN and main-trainer protection errors.
 - Do not implement physical account deletion.
 
 ## 8. Reset password

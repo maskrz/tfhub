@@ -3,7 +3,6 @@ import { Component, DestroyRef, Input, OnChanges, computed, inject, signal } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
 import { formatResult } from '../trainings/training-time';
 import { AthleteTrainingHistory, AthleteTrainingHistoryFilters, AthleteTrainingHistorySegment } from './athlete-profile.model';
 import { AthletesApiService } from './athletes-api.service';
@@ -31,7 +30,6 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
   )].sort((a, b) => a - b));
   readonly allSelected = computed(() =>
     this.distances().length > 0 && this.distances().every((distance) => this.selectedDistances().includes(distance)));
-  readonly auth = inject(AuthService);
   private readonly api = inject(AthletesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private requestId = 0;

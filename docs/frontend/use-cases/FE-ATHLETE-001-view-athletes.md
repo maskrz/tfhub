@@ -57,7 +57,7 @@ The name, birth-year, and gender headers are sortable. The initial order is athl
 - The gender dropdown supports all athletes, men, or women.
 - Birth year can be constrained by optional "Od" and "Do" inclusive bounds.
 - Search, gender, birth-year range, and inactive filtering are combined.
-- Group filtering supports multiple groups and is combined with all other filters. Administrators can include unassigned athletes; coaches only see groups assigned to them.
+- Group filtering supports multiple groups and is combined with all other filters. Administrators can include unassigned athletes; coaches only see groups assigned to them. Users holding both roles see all groups.
 - Sorting is local and can be used with every filter. Name sorting compares surname first and first name as a tie-breaker.
 - Default view displays active athletes only.
 - Search, gender, group, birth-year range, status filtering, and sorting are performed locally; changing them does not send additional requests.

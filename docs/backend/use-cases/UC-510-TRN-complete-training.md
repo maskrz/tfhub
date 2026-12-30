@@ -9,9 +9,9 @@ This operation applies only to `TEMPO` trainings; `FREE_TEXT` trainings do not h
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – can complete any training.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can complete a training only while currently assigned to its group.
-- The requester is authenticated and has the ADMIN or COACH role.
+- The requester is authenticated and has the COACH role.
 - The training exists.
 - The training has a date.
 
@@ -19,7 +19,6 @@ This operation applies only to `TEMPO` trainings; `FREE_TEXT` trainings do not h
 
 ### 3.1 Authorization and Group
 
-- ADMIN can manage participation and execution data for any training.
 - COACH can do so only while assigned to the training's group.
 - All assigned coaches have identical permissions; creator ownership is not used.
 - The training group is immutable and is never accepted as a request field.
@@ -69,7 +68,7 @@ The backend validates the complete combined result of all requested operations b
 
 ## 5. Validation and Error Scenarios
 
-- Reject unauthenticated users and users without ADMIN or COACH role.
+- Reject unauthenticated users and users without COACH role.
 - Reject a missing training; do not reveal an inaccessible training to an unassigned coach.
 - Reject a FREE_TEXT training because it has no tempo participation or execution data.
 - Reject nonexistent athletes, new athletes not currently assigned to the training's group, duplicate athletes, invalid definition or segment references, duplicate IDs, and IDs belonging to another training.
@@ -90,7 +89,7 @@ All additions, removals, reassignments and execution updates for one request are
 
 ## 8. Acceptance Criteria
 
-1. ADMIN can complete any training; COACH can complete only a training in a currently assigned group.
+1. ADMIN alone cannot complete a training; COACH can complete only a training in a currently assigned group.
 2. Authorized users can add, remove and reassign athletes and edit their execution data.
 3. New athletes must currently belong to the training's group; existing historical participants remain editable after group changes.
 4. An athlete cannot be assigned to more than one definition in the training.

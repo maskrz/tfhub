@@ -32,7 +32,7 @@ public class AccessScopeService {
 	}
 
 	public boolean isAdmin() {
-		return currentUser().role() == UserRole.ADMIN;
+		return currentUser().hasRole(UserRole.ADMIN);
 	}
 
 	public void requireAdmin() {
@@ -41,16 +41,24 @@ public class AccessScopeService {
 		}
 	}
 
+	/** Guards viewing sports data and managing athlete records. */
 	public void requireCoachOrAdmin() {
-		UserRole role = currentUser().role();
-		if (role != UserRole.ADMIN && role != UserRole.COACH) {
+		if (!currentUser().isStaff()) {
 			throw new AccessDeniedException("Coach or administrator access is required");
 		}
 	}
 
+	/** Guards changes to sports data, which administrators may only view. */
+	public void requireCoach() {
+		if (!currentUser().hasRole(UserRole.COACH)) {
+			throw new AccessDeniedException("Coach access is required");
+		}
+	}
+
+	/** Groups the current user trains; empty for users without the coach role. */
 	public List<Long> assignedGroupIds() {
 		AuthenticatedUser user = currentUser();
-		if (user.role() != UserRole.COACH) {
+		if (!user.hasRole(UserRole.COACH)) {
 			return List.of();
 		}
 		return jdbcClient.sql("""
@@ -66,13 +74,13 @@ public class AccessScopeService {
 
 	public List<Long> effectiveGroupIds(List<Long> requestedGroupIds) {
 		AuthenticatedUser user = currentUser();
-		if (user.role() == UserRole.ADMIN) {
+		if (user.hasRole(UserRole.ADMIN)) {
 			if (requestedGroupIds == null || requestedGroupIds.isEmpty()) {
 				return null;
 			}
 			return requestedGroupIds;
 		}
-		if (user.role() != UserRole.COACH) {
+		if (!user.hasRole(UserRole.COACH)) {
 			return List.of(-1L);
 		}
 
@@ -88,25 +96,36 @@ public class AccessScopeService {
 
 	public boolean canAccessAthlete(long athleteId) {
 		AuthenticatedUser user = currentUser();
-		if (user.role() == UserRole.ADMIN) {
+		if (user.hasRole(UserRole.ADMIN)) {
 			return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM athletes WHERE id = :athleteId)")
 					.param("athleteId", athleteId).query(Boolean.class).single();
 		}
-		String query = user.role() == UserRole.COACH
-				? """
-					SELECT EXISTS (
-						SELECT 1
-						FROM athletes a
-						JOIN user_training_group ug ON ug.training_group_id = a.training_group_id
-						WHERE a.id = :athleteId AND ug.user_id = :userId
-					)
-					"""
-				: """
-					SELECT COUNT(*) = 1 AND COALESCE(BOOL_OR(athlete_id = :athleteId), FALSE)
+		return trainsAthlete(athleteId) || isOwnAthlete(user, athleteId);
+	}
+
+	/** Whether the current user is a coach of the athlete's training group. */
+	public boolean trainsAthlete(long athleteId) {
+		AuthenticatedUser user = currentUser();
+		return user.hasRole(UserRole.COACH) && jdbcClient.sql("""
+						SELECT EXISTS (
+							SELECT 1
+							FROM athletes a
+							JOIN user_training_group ug ON ug.training_group_id = a.training_group_id
+							WHERE a.id = :athleteId AND ug.user_id = :userId
+						)
+						""")
+				.param("athleteId", athleteId)
+				.param("userId", user.id())
+				.query(Boolean.class)
+				.single();
+	}
+
+	private boolean isOwnAthlete(AuthenticatedUser user, long athleteId) {
+		return user.hasRole(UserRole.ATHLETE) && jdbcClient.sql("""
+						SELECT COUNT(*) = 1 AND COALESCE(BOOL_OR(athlete_id = :athleteId), FALSE)
 						FROM user_athlete_access
 						WHERE user_id = :userId
-					""";
-		return jdbcClient.sql(query)
+						""")
 				.param("athleteId", athleteId)
 				.param("userId", user.id())
 				.query(Boolean.class)
@@ -121,7 +140,7 @@ public class AccessScopeService {
 
 	public long currentAthleteId() {
 		AuthenticatedUser user = currentUser();
-		if (user.role() != UserRole.ATHLETE) {
+		if (!user.hasRole(UserRole.ATHLETE)) {
 			throw new AccessDeniedException("Athlete account access is required");
 		}
 		List<Long> athleteIds = jdbcClient.sql("""
@@ -139,31 +158,55 @@ public class AccessScopeService {
 		return athleteIds.getFirst();
 	}
 
+	/** Allows changing an athlete's training data: only coaches of the athlete's group. */
 	public void requireAthleteWriteAccess(long athleteId) {
-		UserRole role = currentUser().role();
-		if (role == UserRole.ATHLETE) {
-			throw new AccessDeniedException("Athlete accounts are read-only");
+		requireCoach();
+		if (!trainsAthlete(athleteId)) {
+			requireAthleteAccess(athleteId);
+			throw new AccessDeniedException("Only the athlete's coaches can change this data");
 		}
-		requireAthleteAccess(athleteId);
 	}
 
+	/** Allows changing the athlete record itself: administrators and coaches of the athlete's group. */
+	public void requireAthleteManagement(long athleteId) {
+		requireCoachOrAdmin();
+		if (isAdmin()) {
+			requireAthleteAccess(athleteId);
+		} else {
+			requireAthleteWriteAccess(athleteId);
+		}
+	}
+
+	/** Allows changing a group's training data: only the group's coaches. */
 	public void requireGroupAssignment(long groupId) {
-		AuthenticatedUser user = currentUser();
-		if (user.role() == UserRole.ADMIN) {
-			boolean exists = jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM training_groups WHERE id = :groupId)")
-					.param("groupId", groupId).query(Boolean.class).single();
-			if (!exists) {
-				throw new TrainingGroupNotFoundException(groupId);
-			}
+		if (assignedGroupIds().contains(groupId)) {
 			return;
 		}
-		if (user.role() != UserRole.COACH || !assignedGroupIds().contains(groupId)) {
-			throw new AccessDeniedException("Training group is outside the authenticated coach's assignments");
+		if (isAdmin()) {
+			requireExistingGroup(groupId);
+		}
+		throw new AccessDeniedException("Training group is outside the authenticated coach's assignments");
+	}
+
+	/** Allows managing a group's athletes: administrators and the group's coaches. */
+	public void requireGroupManagement(long groupId) {
+		if (isAdmin()) {
+			requireExistingGroup(groupId);
+		} else {
+			requireGroupAssignment(groupId);
+		}
+	}
+
+	private void requireExistingGroup(long groupId) {
+		boolean exists = jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM training_groups WHERE id = :groupId)")
+				.param("groupId", groupId).query(Boolean.class).single();
+		if (!exists) {
+			throw new TrainingGroupNotFoundException(groupId);
 		}
 	}
 
 	public void requireGroupWhenMissing(boolean groupPresent) {
-		if (!groupPresent && currentUser().role() == UserRole.COACH) {
+		if (!groupPresent && !isAdmin()) {
 			throw new InvalidAthleteGroupException();
 		}
 	}

@@ -8,6 +8,8 @@ import { AthletesApiService } from '../athletes/athletes-api.service';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { TestsApiService } from '../tests/tests-api.service';
 import { TestResponse } from '../tests/test.model';
+import { hasRole } from '../../core/auth/auth.model';
+import { AuthService } from '../../core/auth/auth.service';
 import { ContactMatService } from './contact-mat.service';
 import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
@@ -25,6 +27,7 @@ export class TestingSessionsPage implements OnInit {
   private readonly api = inject(TestingSessionsApiService);
   private readonly athletesApi = inject(AthletesApiService);
   private readonly testsApi = inject(TestsApiService);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -91,7 +94,7 @@ export class TestingSessionsPage implements OnInit {
       const session = this.session();
       const attempt = this.unresolved;
       const status = this.mat.status();
-      if (!session || session.status !== 'ACTIVE' || !attempt || !this.mat.connected() ||
+      if (!session?.canManage || session.status !== 'ACTIVE' || !attempt || !this.mat.connected() ||
           this.busy() || this.retryRequired() || this.mat.deviceId !== attempt.deviceId) return;
       if ((status?.pendingId && !attempt.rawJson) || (attempt.rawJson && !attempt.acknowledged)) {
         untracked(() => this.retrieve());
@@ -111,7 +114,7 @@ export class TestingSessionsPage implements OnInit {
           ? throwError(() => new Error('Nieprawidłowy identyfikator sesji testowej.'))
           : forkJoin({
             sessions: id === null ? this.api.list() : this.api.get(Number(id)).pipe(map(session => [session])),
-            athletes: this.athletesApi.getActive(),
+            athletes: this.athletesApi.getTrainable(),
             tests: this.testsApi.getAll(),
           });
         return request.pipe(
@@ -128,6 +131,7 @@ export class TestingSessionsPage implements OnInit {
       this.loaded.set(true);
     });
   }
+  get canCreate(): boolean { return hasRole(this.auth.currentUser(), 'COACH'); }
   retryLoad(): void { this.reload.next(); }
   get workspace(): boolean { return this.route.snapshot.paramMap.has('id'); }
   sessionTestName(session: TestingSession): string {
@@ -192,7 +196,7 @@ export class TestingSessionsPage implements OnInit {
   }
   get canStart(): boolean {
     const p = this.current, attempt = this.unresolved, status = this.mat.status();
-    return !!p && this.session()?.status === 'ACTIVE' && p.status === 'PENDING' && !this.busy()
+    return !!p && !!this.session()?.canManage && this.session()?.status === 'ACTIVE' && p.status === 'PENDING' && !this.busy()
       && this.mat.connected() && !!status && status.state === 0 && !status.pendingId
       && (!attempt || (!!this.currentAttempt && !attempt.rawJson && attempt.deviceId === this.mat.deviceId));
   }

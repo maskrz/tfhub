@@ -11,7 +11,7 @@ describe('FreeTextTrainingEditPage equipment', () => {
   it('loads, edits and clears the private multiline note', async () => {
     const api = {
       getById: vi.fn(() => of({
-        id: 12, name: 'Training', trainingDate: null, status: 'PLANNED',
+        id: 12, canManage: true, name: 'Training', trainingDate: null, status: 'PLANNED',
         trainingType: 'FREE_TEXT', assignmentType: 'GROUP', trainingGroup: { id: 1, name: 'Group' },
         assignedAthletes: [], definitions: [], equipment: 'Piłka\nGumy',
         sections: [{ id: 2, title: 'Warmup', content: 'Run', sequenceNumber: 1 }],
@@ -24,8 +24,8 @@ describe('FreeTextTrainingEditPage equipment', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } } },
         { provide: TrainingsApiService, useValue: api },
-        { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([{ id: 1, name: 'Group' }]) } },
-        { provide: AthletesApiService, useValue: { getActive: () => of([]) } },
+        { provide: TrainingGroupsApiService, useValue: { getAssigned: () => of([{ id: 1, name: 'Group' }]) } },
+        { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
       ],
     }).compileComponents();
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

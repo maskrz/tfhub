@@ -8,7 +8,7 @@ The view must follow the existing TFHUB visual design and interaction patterns.
 
 ## 2. Actors
 
-- **ADMIN** – can create a training for any existing training group.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can create a training only for groups assigned to that coach.
 
 ## 3. Preconditions
@@ -48,7 +48,7 @@ Rules:
 - FREE_TEXT/GROUP requires exactly one group and no athlete targets.
 - FREE_TEXT/ATHLETES requires one or more explicitly selected active athletes and no group.
 - Group and athlete targets are mutually exclusive.
-- ADMIN can select any existing group.
+- Only groups returned by `GET /api/training-groups/assigned` can be selected.
 - COACH can select only groups assigned to them. For ATHLETES mode, the coach can select only athletes whose current groups are all assigned to that coach.
 - Use the actual group data and existing group-selection mechanisms available in the application.
 - Use the existing athlete selection patterns to select multiple active athletes; other members of their groups are not implicitly assigned.
@@ -150,7 +150,7 @@ All user-facing text must be in Polish.
 ## 10. Acceptance Criteria
 
 - Authorized users can open the training creation form.
-- ADMIN can select any existing group.
+- Only groups returned by `GET /api/training-groups/assigned` can be selected.
 - COACH can select only assigned groups.
 - User can create multiple definitions.
 - User can configure and reorder segments within each definition.

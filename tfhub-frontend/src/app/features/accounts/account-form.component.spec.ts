@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
@@ -16,14 +17,16 @@ describe('AccountFormComponent', () => {
   const savedAccount: AccountResponse = {
     id: 8,
     username: 'nowe-konto',
-    role: 'ADMIN',
+    firstName: 'Jan',
+    lastName: 'Nowak',
+    roles: ['ADMIN'],
     active: true,
     trainingGroups: [],
     athlete: null,
   };
   const athletes: AthleteResponse[] = [
-    { id: 5, firstName: 'Anna', lastName: 'Nowak', birthYear: 2005, gender: 'FEMALE', active: true },
-    { id: 6, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2004, gender: 'MALE', active: true },
+    { id: 5, firstName: 'Anna', lastName: 'Nowak', birthYear: 2005, gender: 'FEMALE', active: true, canTrain: true },
+    { id: 6, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2004, gender: 'MALE', active: true, canTrain: true },
   ];
 
   beforeEach(async () => {
@@ -50,13 +53,18 @@ describe('AccountFormComponent', () => {
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
     fixture.componentInstance.form.controls.username.setValue(' admin ');
+    fixture.componentInstance.form.controls.firstName.setValue(' Jan ');
+    fixture.componentInstance.form.controls.lastName.setValue('Nowak');
     fixture.componentInstance.form.controls.password.setValue('initial');
+    fixture.componentInstance.toggleRole('ADMIN');
     fixture.componentInstance.submit();
 
     expect(api.createAccount).toHaveBeenCalledWith({
       username: 'admin',
       password: 'initial',
-      role: 'ADMIN',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['ADMIN'],
       trainingGroupIds: [],
       athleteId: null,
     });
@@ -68,8 +76,10 @@ describe('AccountFormComponent', () => {
   it('shows role-dependent fields and creates a COACH with multiple groups', () => {
     const component = fixture.componentInstance;
     component.form.controls.username.setValue('coach');
+    component.form.controls.firstName.setValue(' Jan ');
+    component.form.controls.lastName.setValue('Nowak');
     component.form.controls.password.setValue('initial');
-    component.form.controls.role.setValue('COACH');
+    component.toggleRole('COACH');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#account-groups-label')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#account-athlete')).toBeNull();
@@ -79,7 +89,9 @@ describe('AccountFormComponent', () => {
     expect(api.createAccount).toHaveBeenCalledWith({
       username: 'coach',
       password: 'initial',
-      role: 'COACH',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['COACH'],
       trainingGroupIds: [2, 3],
       athleteId: null,
     });
@@ -88,10 +100,13 @@ describe('AccountFormComponent', () => {
   it('creates an ATHLETE account with one athlete and clears stale group assignments', () => {
     const component = fixture.componentInstance;
     component.form.controls.username.setValue('athlete');
+    component.form.controls.firstName.setValue(' Jan ');
+    component.form.controls.lastName.setValue('Nowak');
     component.form.controls.password.setValue('initial');
-    component.form.controls.role.setValue('COACH');
+    component.toggleRole('COACH');
     component.onGroupIdsChange([2]);
-    component.form.controls.role.setValue('ATHLETE');
+    component.toggleRole('COACH');
+    component.toggleRole('ATHLETE');
     fixture.detectChanges();
 
     expect(component.form.controls.trainingGroupIds.value).toEqual([]);
@@ -103,7 +118,9 @@ describe('AccountFormComponent', () => {
     expect(api.createAccount).toHaveBeenCalledWith({
       username: 'athlete',
       password: 'initial',
-      role: 'ATHLETE',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['ATHLETE'],
       trainingGroupIds: [],
       athleteId: 5,
     });
@@ -111,7 +128,7 @@ describe('AccountFormComponent', () => {
 
   it('filters athlete assignment options and selects one athlete in the searchable dropdown', () => {
     const component = fixture.componentInstance;
-    component.form.controls.role.setValue('ATHLETE');
+    component.toggleRole('ATHLETE');
     fixture.detectChanges();
 
     const dropdown = fixture.nativeElement.querySelector('#account-athlete') as HTMLElement;
@@ -136,9 +153,11 @@ describe('AccountFormComponent', () => {
     const existing: AccountResponse = {
       id: 12,
       username: 'old-coach',
-      role: 'COACH',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['COACH'],
       active: false,
-      trainingGroups: [{ id: 2, name: 'Sprint' }],
+      trainingGroups: [{ id: 2, name: 'Sprint', mainTrainer: true }],
       athlete: null,
     };
     fixture.destroy();
@@ -149,12 +168,15 @@ describe('AccountFormComponent', () => {
     const component = fixture.componentInstance;
     expect(component.form.controls.username.value).toBe('old-coach');
     expect(component.form.controls.trainingGroupIds.value).toEqual([2]);
-    component.form.controls.role.setValue('ADMIN');
+    component.toggleRole('COACH');
+    component.toggleRole('ADMIN');
     component.submit();
 
     expect(api.updateAccount).toHaveBeenCalledWith(12, {
       username: 'old-coach',
-      role: 'ADMIN',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+      roles: ['ADMIN'],
       trainingGroupIds: [],
       athleteId: null,
     });
@@ -164,15 +186,20 @@ describe('AccountFormComponent', () => {
   it('does not submit invalid assignment data or send duplicate requests', () => {
     const component = fixture.componentInstance;
     component.form.controls.username.setValue('coach');
+    component.form.controls.firstName.setValue(' Jan ');
+    component.form.controls.lastName.setValue('Nowak');
     component.form.controls.password.setValue('initial');
-    component.form.controls.role.setValue('COACH');
+    component.submit();
+    expect(component.fieldError('roles')).toContain('co najmniej jedną');
+    component.toggleRole('ATHLETE');
     component.submit();
     expect(api.createAccount).not.toHaveBeenCalled();
-    expect(component.fieldError('trainingGroupIds')).toContain('co najmniej jedną');
+    expect(component.fieldError('athleteId')).toContain('Wybierz zawodnika');
 
     const pending = new Subject<AccountResponse>();
     api.createAccount.mockReturnValue(pending);
-    component.form.controls.role.setValue('ADMIN');
+    component.toggleRole('ATHLETE');
+    component.toggleRole('ADMIN');
     component.submit();
     component.submit();
     expect(api.createAccount).toHaveBeenCalledOnce();
@@ -180,5 +207,29 @@ describe('AccountFormComponent', () => {
     pending.next(savedAccount);
     pending.complete();
     expect(component.saving()).toBe(false);
+  });
+
+  it('combines roles and allows a trainer without groups', () => {
+    const component = fixture.componentInstance;
+    component.form.patchValue({ username: 'all', password: 'initial', firstName: 'Jan', lastName: 'Nowak' });
+    component.toggleRole('ATHLETE');
+    component.toggleRole('COACH');
+    component.toggleRole('ADMIN');
+    component.onAthleteIdChange(5);
+    component.submit();
+    expect(api.createAccount).toHaveBeenCalledWith(expect.objectContaining({
+      roles: ['ADMIN', 'COACH', 'ATHLETE'], trainingGroupIds: [], athleteId: 5,
+    }));
+  });
+
+  it('explains that a main trainer must be replaced first', () => {
+    api.createAccount.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 409, error: { title: 'Main trainer required' },
+    })));
+    const component = fixture.componentInstance;
+    component.form.patchValue({ username: 'a', password: 'initial', firstName: 'Jan', lastName: 'Nowak' });
+    component.toggleRole('ADMIN');
+    component.submit();
+    expect(component.errorMessage()).toContain('Najpierw wybierz innego trenera głównego');
   });
 });

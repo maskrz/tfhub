@@ -10,11 +10,11 @@
 
   <div class="filters">
     <label class="filter-field username-filter">
-      <span>Nazwa użytkownika</span>
+      <span>Użytkownik</span>
       <input
         class="field-control"
         type="search"
-        aria-label="Filtruj według nazwy użytkownika"
+        aria-label="Filtruj według nazwy użytkownika, imienia lub nazwiska"
         placeholder="Szukaj konta..."
         [value]="usernameFilter()"
         (input)="onUsernameInput($event)"
@@ -82,14 +82,18 @@
         <tbody>
           @for (account of visibleAccounts(); track account.id) {
             <tr [class.inactive-row]="!account.active">
-              <td data-label="Nazwa użytkownika"><strong>{{ account.username }}</strong></td>
-              <td data-label="Rola">{{ roleLabel(account.role) }}</td>
+              <td data-label="Nazwa użytkownika"><strong>{{ account.username }}</strong>
+                @if (fullName(account); as name) { <div class="muted">{{ name }}</div> }
+              </td>
+              <td data-label="Rola">{{ roleLabels(account) }}</td>
               <td data-label="Przypisania">
-                @if (account.role === 'COACH') {
-                  {{ trainingGroupNames(account) }}
-                } @else if (account.role === 'ATHLETE') {
-                  {{ athleteName(account) }}
-                } @else {
+                @if (account.roles.includes('COACH')) {
+                  <div>{{ trainingGroupNames(account) }}</div>
+                }
+                @if (account.roles.includes('ATHLETE')) {
+                  <div>{{ athleteName(account) }}</div>
+                }
+                @if (!account.roles.includes('COACH') && !account.roles.includes('ATHLETE')) {
                   <span class="muted">—</span>
                 }
               </td>

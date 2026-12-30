@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Provide ADMIN and COACH users with JSON training transfer actions on the training list, following UC-513 and UC-514.
+Provide JSON training transfer actions (export for ADMIN and COACH, import for COACH) on the training list, following UC-513 and UC-514.
 
 ## 2. Export
 
@@ -26,7 +26,7 @@ Provide ADMIN and COACH users with JSON training transfer actions on the trainin
 
 ## 4. Authorization and Errors
 
-- Show JSON export/import actions only to ADMIN and COACH users. Never rely on client-side role checks for security.
+- Show JSON export to ADMIN and COACH users and JSON import only to COACH users. Never rely on client-side role checks for security.
 - Handle authentication, forbidden access, validation, size-limit, network and transactional errors without losing dialog selections or implying partial success.
 
 ## 5. Tests

@@ -35,7 +35,7 @@ final class ActiveSessionFilter extends OncePerRequestFilter {
 			boolean valid = userSessionService.isRegistered(session, user.id())
 					&& userRepository.findById(user.id())
 					.map(account -> account.isActive()
-							&& account.getRole() == user.role())
+							&& account.getRoles().equals(user.roles()))
 					.orElse(false);
 			if (!valid) {
 				if (session != null) {

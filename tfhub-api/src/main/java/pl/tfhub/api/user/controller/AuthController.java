@@ -193,7 +193,7 @@ public class AuthController {
 
 	private AuthenticatedUserResponse toResponse(AuthenticatedUser user) {
 		Long athleteId = null;
-		if (user.role() == UserRole.ATHLETE) {
+		if (user.hasRole(UserRole.ATHLETE)) {
 			List<Long> athleteIds = jdbcClient.sql("""
 							SELECT athlete_id
 							FROM user_athlete_access
@@ -208,7 +208,12 @@ public class AuthController {
 			}
 			athleteId = athleteIds.getFirst();
 		}
-		return new AuthenticatedUserResponse(true, user.id(), user.username(), user.role(), athleteId);
+		Long linkedAthleteId = athleteId;
+		return jdbcClient.sql("SELECT first_name, last_name FROM users WHERE id = :userId")
+				.param("userId", user.id())
+				.query((resultSet, rowNumber) -> new AuthenticatedUserResponse(true, user.id(), user.username(),
+						resultSet.getString("first_name"), resultSet.getString("last_name"), user.roles(), linkedAthleteId))
+				.single();
 	}
 
 	private record LoginError(String title) {

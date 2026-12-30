@@ -18,19 +18,19 @@ public class TrainingGroup {
 	@Column(nullable = false, length = 150)
 	private String name;
 
-	@Column(name = "coach_name", length = 150)
-	private String coachName;
+	@Column(name = "main_trainer_id", nullable = false)
+	private Long mainTrainerId;
 
 	protected TrainingGroup() {
 	}
 
-	public TrainingGroup(String name, String coachName) {
-		update(name, coachName);
+	public TrainingGroup(String name, Long mainTrainerId) {
+		update(name, mainTrainerId);
 	}
 
-	public void update(String name, String coachName) {
+	public void update(String name, Long mainTrainerId) {
 		this.name = name;
-		this.coachName = coachName;
+		this.mainTrainerId = mainTrainerId;
 	}
 
 	public Long getId() {
@@ -41,7 +41,7 @@ public class TrainingGroup {
 		return name;
 	}
 
-	public String getCoachName() {
-		return coachName;
+	public Long getMainTrainerId() {
+		return mainTrainerId;
 	}
 }

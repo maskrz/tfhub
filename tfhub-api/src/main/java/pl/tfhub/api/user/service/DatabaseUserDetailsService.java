@@ -21,6 +21,6 @@ public class DatabaseUserDetailsService implements UserDetailsService {
 		User user = userRepository.findByNormalizedUsername(username)
 				.orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
 		return new AuthenticatedUser(user.getId(), user.getUsername(), user.getPasswordHash(),
-				user.getRole(), user.isActive());
+				user.getRoles(), user.isActive());
 	}
 }

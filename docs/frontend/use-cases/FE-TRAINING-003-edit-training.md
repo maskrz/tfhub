@@ -10,7 +10,7 @@ The FREE_TEXT editor loads and allows correction or clearing of the private mult
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – can edit any training.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can edit group-assigned trainings in groups assigned to that coach; ATHLETES-mode FREE_TEXT only when all selected athletes currently belong to groups assigned to that coach.
 - The user is authenticated, the training exists, and backend UC-503 is available.
 
@@ -37,7 +37,7 @@ Athlete assignments, execution status, results and spike usage are not editable 
 - GROUP mode selects exactly one group and clears athlete targets.
 - ATHLETES mode selects one or more active athletes and clears the group.
 - The UI must never submit both targets or allow an empty assignment.
-- ADMIN can select any active target. COACH can select only groups assigned to them or athletes whose current groups are all assigned to them.
+- COACH can select only groups assigned to them or athletes whose current groups are all assigned to them.
 - Existing FREE_TEXT assignment is loaded into the form; changing mode replaces the previous target set on successful save.
 - Athlete selection does not create TEMPO participation or execution records. Other athletes in a selected athlete's group do not gain visibility.
 

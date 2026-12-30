@@ -90,7 +90,7 @@ class TrainingImportControllerTests {
 				.andExpect(content().json("""
 						[{"id":42,"trainingGroupId":7,"trainingGroupName":"Group A","trainingType":"TEMPO","status":"FAILED",
 						  "nextRetryAt":null,"createdAt":"2026-11-12T10:00:00Z","possibleDuplicate":true,
-						  "name":null,"trainingDate":null,"failureMessage":"Safe error"}]
+						  "name":null,"trainingDate":null,"failureMessage":"Safe error","canManage":false}]
 						""", true));
 		verify(listService).listActive();
 	}
@@ -168,7 +168,8 @@ class TrainingImportControllerTests {
 						  "recognitionReviewed": true,
 						  "definitions": [],
 						  "sections": [],
-						  "validation": {"readyForAcceptance": true, "issues": []}
+						  "validation": {"readyForAcceptance": true, "issues": []},
+						  "canManage": false
 						}
 						""", true));
 	}

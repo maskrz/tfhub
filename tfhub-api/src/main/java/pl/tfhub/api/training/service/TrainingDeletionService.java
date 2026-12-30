@@ -1,6 +1,7 @@
 package pl.tfhub.api.training.service;
 
 import java.util.List;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.common.authorization.AccessScopeService;
@@ -56,16 +57,18 @@ public class TrainingDeletionService {
 
     @Transactional
     public void deleteTraining(long trainingId) {
-        accessScopeService.requireCoachOrAdmin();
+        accessScopeService.requireCoach();
         if (trainingId <= 0) {
             throw new InvalidTrainingIdException();
         }
 
         Training training = trainingRepository.findByIdForUpdate(trainingId)
                 .orElseThrow(() -> new TrainingNotFoundException(trainingId));
-        if (accessScopeService.currentUser().role() == UserRole.COACH
-                && !assignmentRepository.canCoachManage(trainingId, accessScopeService.currentUser().id())) {
-            throw new TrainingNotFoundException(trainingId);
+        var user = accessScopeService.currentUser();
+        if (!assignmentRepository.canCoachManage(trainingId, user.id())) {
+            throw user.hasRole(UserRole.ADMIN)
+                    ? new AccessDeniedException("Only the training's coaches can change it")
+                    : new TrainingNotFoundException(trainingId);
         }
 
         List<TrainingDefinition> definitions =

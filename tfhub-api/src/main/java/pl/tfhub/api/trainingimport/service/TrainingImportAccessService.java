@@ -1,5 +1,6 @@
 package pl.tfhub.api.trainingimport.service;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.common.authorization.AccessScopeService;
@@ -7,7 +8,6 @@ import pl.tfhub.api.trainingimport.entity.TrainingImport;
 import pl.tfhub.api.trainingimport.exception.InvalidTrainingImportIdException;
 import pl.tfhub.api.trainingimport.exception.TrainingImportNotFoundException;
 import pl.tfhub.api.trainingimport.repository.TrainingImportRepository;
-import pl.tfhub.api.user.enums.UserRole;
 
 @Service
 public class TrainingImportAccessService {
@@ -32,21 +32,34 @@ public class TrainingImportAccessService {
 		return findAccessibleImport(importId, true);
 	}
 
-	private TrainingImport findAccessibleImport(long importId, boolean lock) {
+	private TrainingImport findAccessibleImport(long importId, boolean forUpdate) {
 		if (importId <= 0) {
 			throw new InvalidTrainingImportIdException();
 		}
-		accessScopeService.requireCoachOrAdmin();
-		TrainingImport trainingImport = (lock
+		if (forUpdate) {
+			accessScopeService.requireCoach();
+		} else {
+			accessScopeService.requireCoachOrAdmin();
+		}
+		TrainingImport trainingImport = (forUpdate
 				? importRepository.findByIdForUpdate(importId)
 				: importRepository.findById(importId))
 				.orElseThrow(() -> new TrainingImportNotFoundException(importId));
-		if (accessScopeService.currentUser().role() == UserRole.COACH
-				&& (trainingImport.getTrainingGroup() != null
-						? !accessScopeService.assignedGroupIds().contains(trainingImport.getTrainingGroup().getId())
-						: !accessScopeService.canAccessAthlete(trainingImport.getAthlete().getId()))) {
-			throw new TrainingImportNotFoundException(importId);
+		if (!canManage(trainingImport)) {
+			if (!accessScopeService.isAdmin()) {
+				throw new TrainingImportNotFoundException(importId);
+			}
+			if (forUpdate) {
+				throw new AccessDeniedException("Only the group's coaches can change this import");
+			}
 		}
 		return trainingImport;
+	}
+
+	/** Whether the current user coaches the group or athlete the import is for. */
+	public boolean canManage(TrainingImport trainingImport) {
+		return trainingImport.getTrainingGroup() != null
+				? accessScopeService.assignedGroupIds().contains(trainingImport.getTrainingGroup().getId())
+				: accessScopeService.trainsAthlete(trainingImport.getAthlete().getId());
 	}
 }

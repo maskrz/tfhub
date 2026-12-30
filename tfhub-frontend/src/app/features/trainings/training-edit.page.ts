@@ -202,6 +202,10 @@ export class TrainingEditPage implements OnInit {
       finalize(() => this.loading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((training) => {
+      if (!training.canManage) {
+        void this.router.navigate(['/trainings', training.id], { replaceUrl: true });
+        return;
+      }
       if (training.trainingType === 'FREE_TEXT') {
         void this.router.navigate(['/trainings', training.id, 'free-text', 'edit'], { replaceUrl: true });
         return;

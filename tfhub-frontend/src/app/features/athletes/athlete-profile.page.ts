@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EMPTY, Subscription, catchError, finalize, forkJoin, interval, switchMap, take, takeWhile } from 'rxjs';
+import { EMPTY, Subscription, catchError, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { AthleteResponse, Gender } from './athlete.model';
 import { AthleteProfileResult, AthleteResultHistoryFilters } from './athlete-profile.model';
@@ -11,6 +11,7 @@ import { TestCategory, TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
 import { ResultFormModalComponent } from '../results/result-form-modal.component';
 import { ResultResponse } from '../results/result.model';
+import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { AthleteTrainingHistoryComponent } from './athlete-training-history.component';
 import { CompetitionApiService } from '../competition/competition-api.service';
@@ -149,14 +150,17 @@ export class AthleteProfilePage implements OnInit {
   readonly competitionResultFormOpen = signal(false);
   readonly selectedCompetitionResult = signal<CompetitionResult | null>(null);
   readonly deletingCompetitionResultId = signal<number | null>(null);
-  readonly canManageCompetition = computed(() => this.auth.currentUser()?.role === 'ADMIN');
+  /** The athlete's record, PZLA ID and competition results: administrators and the group's trainers. */
+  readonly canManageAthlete = computed(() =>
+    hasRole(this.auth.currentUser(), 'ADMIN') || (this.athlete()?.canTrain ?? false));
+  /** Test results: only the group's trainers. */
+  readonly canEditResults = computed(() => this.athlete()?.canTrain ?? false);
   readonly scaleGroupByTestId = signal<Map<number, number>>(new Map());
   readonly chart = computed(() => this.buildChart());
-  readonly canEdit = computed(() => {
-    const role = this.auth.currentUser()?.role;
-    return role === 'ADMIN' || role === 'COACH';
+  readonly canOpenGeneralTrainings = computed(() => {
+    const user = this.auth.currentUser();
+    return hasRole(user, 'ATHLETE') && user?.athleteId === this.athlete()?.id;
   });
-  readonly canOpenGeneralTrainings = computed(() => this.auth.currentUser()?.role === 'ATHLETE');
   readonly matrixRows = computed(() => {
     const rows = new Map<string, Map<number, MatrixCell[]>>();
     for (const result of this.history()) {
@@ -319,7 +323,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   openAthleteEdit(): void {
-    if (this.canEdit() && this.athlete()) this.isAthleteFormOpen.set(true);
+    if (this.canManageAthlete() && this.athlete()) this.isAthleteFormOpen.set(true);
   }
 
   closeAthleteForm(): void {
@@ -342,7 +346,7 @@ export class AthleteProfilePage implements OnInit {
 
   startCompetitionSync(): void {
     const athlete = this.athlete();
-    if (!this.canManageCompetition() || !athlete?.pzlaId || this.competitionSyncLoading()) return;
+    if (!this.canManageAthlete() || !athlete?.pzlaId || this.competitionSyncLoading()) return;
     this.competitionSyncError.set(null);
     this.competitionSyncLoading.set(true);
     this.competitionApi.startAthleteSync(this.athleteId, this.competitionSyncMode()).pipe(
@@ -366,7 +370,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   openCompetitionResultForm(result: CompetitionResult | null = null): void {
-    if (!this.canManageCompetition()) return;
+    if (!this.canManageAthlete()) return;
     this.selectedCompetitionResult.set(result);
     this.competitionResultFormOpen.set(true);
   }
@@ -383,7 +387,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   deleteCompetitionResult(result: CompetitionResult): void {
-    if (!this.canManageCompetition() || this.deletingCompetitionResultId() !== null) return;
+    if (!this.canManageAthlete() || this.deletingCompetitionResultId() !== null) return;
     if (!globalThis.confirm(`Czy na pewno usunąć wynik zawodów „${result.originalMark}” z dnia ${this.formatDate(result.resultDate)}?`)) {
       return;
     }
@@ -466,7 +470,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   openAddResult(): void {
-    if (!this.canEdit()) return;
+    if (!this.canEditResults()) return;
     if (!this.athlete()?.active) {
       this.lookupError.set('Nie można dodać wyniku zawodnikowi nieaktywnemu.');
       return;
@@ -479,7 +483,9 @@ export class AthleteProfilePage implements OnInit {
 
     this.lookupLoading.set(true);
     forkJoin({
-      athletes: this.athletesApi.getAll(),
+      athletes: this.athletesApi.getAll().pipe(
+        map((athletes) => athletes.filter((athlete) => athlete.canTrain)),
+      ),
       tests: this.testsApi.getAll(),
     })
       .pipe(
@@ -506,7 +512,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   openResultEdit(result: AthleteProfileResult): void {
-    if (!this.canEdit()) return;
+    if (!this.canEditResults()) return;
     this.selectedResult.set({
       id: result.id,
       athleteId: this.athleteId,
@@ -519,11 +525,11 @@ export class AthleteProfilePage implements OnInit {
   }
 
   onResultClick(event: MouseEvent, result: AthleteProfileResult): void {
-    if (this.canEdit() && event.detail === 0) this.openResultEdit(result);
+    if (this.canEditResults() && event.detail === 0) this.openResultEdit(result);
   }
 
   onResultPointerUp(event: PointerEvent, result: AthleteProfileResult): void {
-    if (this.canEdit() && event.pointerType === 'touch') this.openResultEdit(result);
+    if (this.canEditResults() && event.pointerType === 'touch') this.openResultEdit(result);
   }
 
   onResultSaved(_result: ResultResponse): void {
@@ -774,7 +780,9 @@ export class AthleteProfilePage implements OnInit {
     }
     this.lookupLoading.set(true);
     forkJoin({
-      athletes: this.athletesApi.getAll(),
+      athletes: this.athletesApi.getAll().pipe(
+        map((athletes) => athletes.filter((athlete) => athlete.canTrain)),
+      ),
       tests: this.testsApi.getAll(),
     })
       .pipe(

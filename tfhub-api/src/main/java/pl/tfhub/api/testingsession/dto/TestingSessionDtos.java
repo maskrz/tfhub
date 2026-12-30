@@ -52,5 +52,5 @@ public final class TestingSessionDtos {
 			BigDecimal finalValue, Long resultId, List<Attempt> attempts) {}
 	public record Session(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int attemptTarget, String status, Instant createdAt,
-			Instant completedAt, List<Participant> participants) {}
+			Instant completedAt, List<Participant> participants, boolean canManage) {}
 }

@@ -1,6 +1,7 @@
 package pl.tfhub.api.user.controller;
 
 import jakarta.servlet.http.Cookie;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -21,6 +22,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.user.exception.LastActiveAdministratorException;
+import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.user.service.AccountManagementService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -67,7 +69,8 @@ class AccountManagementControllerTests {
 	@BeforeEach
 	void resetDatabase() {
 		jdbcTemplate.execute("TRUNCATE TABLE users, athletes, training_groups RESTART IDENTITY CASCADE");
-		jdbcTemplate.update("INSERT INTO training_groups (name) VALUES ('Group A'), ('Group B')");
+		TestData.insertGroup(jdbcTemplate, "Group A");
+		TestData.insertGroup(jdbcTemplate, "Group B");
 		jdbcTemplate.update("""
 				INSERT INTO athletes (first_name, last_name, birth_year, gender)
 				VALUES ('Alex', 'Runner', 2000, 'MALE')
@@ -85,7 +88,7 @@ class AccountManagementControllerTests {
 		String allAccounts = mockMvc.perform(get("/api/accounts").session(admin))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].username").value("admin"))
-				.andExpect(jsonPath("$[0].role").value("ADMIN"))
+				.andExpect(jsonPath("$[0].roles[0]").value("ADMIN"))
 				.andExpect(jsonPath("$[0].active").value(true))
 				.andExpect(jsonPath("$[1].trainingGroups[0].name").value("Group A"))
 				.andReturn().getResponse().getContentAsString();
@@ -112,36 +115,36 @@ class AccountManagementControllerTests {
 		Csrf csrf = csrfToken(admin);
 
 		postAccount(admin, csrf, """
-				{"username":"second-admin","password":"initial-password","role":"ADMIN"}
+				{"username":"second-admin","password":"initial-password","firstName":"Test","lastName":"User","roles":["ADMIN"]}
 				""").andExpect(status().isCreated())
 				.andExpect(jsonPath("$.trainingGroups").isEmpty())
 				.andExpect(jsonPath("$.athlete").doesNotExist());
 
 		postAccount(admin, csrf, """
-				{"username":"multi-coach","password":"initial-password","role":"COACH","trainingGroupIds":[1,2]}
+				{"username":"multi-coach","password":"initial-password","firstName":"Test","lastName":"User","roles":["COACH"],"trainingGroupIds":[1,2]}
 				""").andExpect(status().isCreated())
 				.andExpect(jsonPath("$.trainingGroups.length()").value(2));
 
 		postAccount(admin, csrf, """
-				{"username":"athlete-user","password":"initial-password","role":"ATHLETE","athleteId":1}
+				{"username":"athlete-user","password":"initial-password","firstName":"Test","lastName":"User","roles":["ATHLETE"],"athleteId":1}
 				""").andExpect(status().isCreated())
 				.andExpect(jsonPath("$.athlete.id").value(1))
 				.andExpect(jsonPath("$.athlete.trainingGroupId").isEmpty());
 
 		postAccount(admin, csrf, """
-				{"username":"coach-without-groups","password":"initial-password","role":"COACH"}
+				{"username":"coach-without-groups","password":"initial-password","firstName":"Test","lastName":"User","roles":["COACH"]}
+				""").andExpect(status().isCreated());
+		postAccount(admin, csrf, """
+				{"username":"admin-with-group","password":"initial-password","firstName":"Test","lastName":"User","roles":["ADMIN"],"trainingGroupIds":[1]}
 				""").andExpect(status().isBadRequest());
 		postAccount(admin, csrf, """
-				{"username":"admin-with-group","password":"initial-password","role":"ADMIN","trainingGroupIds":[1]}
-				""").andExpect(status().isBadRequest());
-		postAccount(admin, csrf, """
-				{"username":"unknown-group","password":"initial-password","role":"COACH","trainingGroupIds":[99]}
+				{"username":"unknown-group","password":"initial-password","firstName":"Test","lastName":"User","roles":["COACH"],"trainingGroupIds":[99]}
 				""").andExpect(status().isNotFound());
 		postAccount(admin, csrf, """
-				{"username":"duplicate-athlete","password":"initial-password","role":"ATHLETE","athleteId":1}
+				{"username":"duplicate-athlete","password":"initial-password","firstName":"Test","lastName":"User","roles":["ATHLETE"],"athleteId":1}
 				""").andExpect(status().isConflict());
 		postAccount(admin, csrf, """
-				{"username":" ADMIN ","password":"initial-password","role":"ADMIN"}
+				{"username":" ADMIN ","password":"initial-password","firstName":"Test","lastName":"User","roles":["ADMIN"]}
 				""").andExpect(status().isConflict());
 	}
 
@@ -156,11 +159,11 @@ class AccountManagementControllerTests {
 						.header("X-XSRF-TOKEN", csrf.value())
 						.contentType("application/json")
 						.content("""
-								{"username":"updated-athlete","role":"ATHLETE","athleteId":1}
+								{"username":"updated-athlete","firstName":"Test","lastName":"User","roles":["ATHLETE"],"athleteId":1}
 								"""))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.username").value("updated-athlete"))
-				.andExpect(jsonPath("$.role").value("ATHLETE"))
+				.andExpect(jsonPath("$.roles[0]").value("ATHLETE"))
 				.andExpect(jsonPath("$.trainingGroups").isEmpty())
 				.andExpect(jsonPath("$.athlete.id").value(1));
 		assertEquals(0, count("SELECT COUNT(*) FROM user_training_group WHERE user_id = 2"));
@@ -173,10 +176,10 @@ class AccountManagementControllerTests {
 						.header("X-XSRF-TOKEN", nextCsrf.value())
 						.contentType("application/json")
 						.content("""
-								{"username":"updated-admin","role":"ADMIN"}
+								{"username":"updated-admin","firstName":"Test","lastName":"User","roles":["ADMIN"]}
 								"""))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.role").value("ADMIN"))
+				.andExpect(jsonPath("$.roles[0]").value("ADMIN"))
 				.andExpect(jsonPath("$.athlete").doesNotExist());
 		assertEquals(0, count("SELECT COUNT(*) FROM user_athlete_access WHERE user_id = 2"));
 	}
@@ -243,7 +246,7 @@ class AccountManagementControllerTests {
 						.header("X-XSRF-TOKEN", nextCsrf.value())
 						.contentType("application/json")
 						.content("""
-								{"username":"coach","role":"ATHLETE","athleteId":1}
+								{"username":"coach","firstName":"Test","lastName":"User","roles":["ATHLETE"],"athleteId":1}
 								"""))
 				.andExpect(status().isOk());
 		assertEquals(401, mockMvc.perform(get("/api/auth/session").session(staleRoleSession))
@@ -258,7 +261,7 @@ class AccountManagementControllerTests {
 						.session(admin)
 						.contentType("application/json")
 						.content("""
-								{"username":"csrf-check","password":"initial-password","role":"ADMIN"}
+								{"username":"csrf-check","password":"initial-password","firstName":"Test","lastName":"User","roles":["ADMIN"]}
 								"""))
 				.andExpect(status().isForbidden());
 
@@ -280,11 +283,62 @@ class AccountManagementControllerTests {
 						.header("X-XSRF-TOKEN", nextCsrf.value())
 						.contentType("application/json")
 						.content("""
-								{"username":"admin","role":"COACH","trainingGroupIds":[1]}
+								{"username":"admin","firstName":"Test","lastName":"User","roles":["COACH"],"trainingGroupIds":[1]}
 								"""))
 				.andExpect(status().isConflict());
 		assertEquals("ADMIN", jdbcTemplate.queryForObject(
-				"SELECT role FROM users WHERE id = 1", String.class));
+				"SELECT role FROM user_roles WHERE user_id = 1", String.class));
+	}
+
+	@Test
+	void accountCanCombineRolesAndTheirAssignments() throws Exception {
+		MockHttpSession admin = authenticate("admin", ADMIN_PASSWORD);
+		Csrf csrf = csrfToken(admin);
+
+		postAccount(admin, csrf, """
+				{"username":"everything","password":"initial-password","firstName":" Anna ","lastName":"Nowak",
+				 "roles":["ADMIN","COACH","ATHLETE"],"trainingGroupIds":[2],"athleteId":1}
+				""").andExpect(status().isCreated())
+				.andExpect(jsonPath("$.firstName").value("Anna"))
+				.andExpect(jsonPath("$.roles.length()").value(3))
+				.andExpect(jsonPath("$.trainingGroups[0].mainTrainer").value(false))
+				.andExpect(jsonPath("$.athlete.id").value(1));
+		postAccount(admin, csrf, """
+				{"username":"no-roles","password":"initial-password","firstName":"A","lastName":"B","roles":[]}
+				""").andExpect(status().isBadRequest());
+
+		MockHttpSession combined = authenticate("everything", "initial-password");
+		mockMvc.perform(get("/api/auth/session").session(combined))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.roles.length()").value(3))
+				.andExpect(jsonPath("$.lastName").value("Nowak"))
+				.andExpect(jsonPath("$.athleteId").value(1));
+		mockMvc.perform(get("/api/accounts").session(combined)).andExpect(status().isOk());
+	}
+
+	@Test
+	void mainTrainerMustBeReplacedBeforeLosingTheGroup() throws Exception {
+		long group = TestData.insertGroup(jdbcTemplate, "Led by coach", 2);
+		MockHttpSession admin = authenticate("admin", ADMIN_PASSWORD);
+		Csrf csrf = csrfToken(admin);
+		String account = """
+				{"username":"coach","firstName":"Test","lastName":"User","roles":["%s"],"trainingGroupIds":[%s]}
+				""";
+
+		for (var change : List.of(
+				patch("/api/accounts/2/status").content("{\"active\":false}"),
+				put("/api/accounts/2").content(account.formatted("ADMIN", "")),
+				put("/api/accounts/2").content(account.formatted("COACH", "1")))) {
+			mockMvc.perform(change.session(admin).cookie(csrf.cookie()).header("X-XSRF-TOKEN", csrf.value())
+							.contentType("application/json"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.title").value("Main trainer required"));
+		}
+		mockMvc.perform(put("/api/accounts/2").content(account.formatted("COACH", group))
+						.session(admin).cookie(csrf.cookie()).header("X-XSRF-TOKEN", csrf.value())
+						.contentType("application/json"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.trainingGroups[0].mainTrainer").value(true));
 	}
 
 	@Test
@@ -299,7 +353,7 @@ class AccountManagementControllerTests {
 			ready.await();
 			start.countDown();
 			assertTrue(first.get() ^ second.get());
-			assertEquals(1, count("SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND active = TRUE"));
+			assertEquals(1, count("SELECT COUNT(*) FROM users u JOIN user_roles r ON r.user_id = u.id WHERE r.role = 'ADMIN' AND u.active"));
 		} finally {
 			executor.shutdownNow();
 		}
@@ -355,8 +409,7 @@ class AccountManagementControllerTests {
 	}
 
 	private void insertUser(String username, String password, String role) {
-		jdbcTemplate.update(
-				"INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+		TestData.insertUser(jdbcTemplate,
 				username, passwordEncoder.encode(password), role);
 	}
 

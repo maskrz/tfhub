@@ -5,7 +5,7 @@ import { TrainingImportDraft } from './training-import.model';
 import { TrainingImportReviewPage } from './training-import-review.page';
 import { TrainingImportsApiService } from './training-imports-api.service';
 
-const draft: TrainingImportDraft = {
+const draft: TrainingImportDraft = { canManage: true,
   importId: 21,
   status: 'REVIEW_REQUIRED',
   trainingType: 'TEMPO',
@@ -666,5 +666,14 @@ describe('TrainingImportReviewPage', () => {
     await createPage();
     expect(fixture.nativeElement.textContent).toContain('Wariant 1, odcinek 1');
     expect(fixture.nativeElement.textContent).toContain('Uzupełnij dodatni dystans odcinka');
+  });
+
+  it('shows a read-only draft to staff who cannot manage it', async () => {
+    await createPage({ ...draft, canManage: false });
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Możesz tylko przeglądać ten import');
+    expect(host.querySelector('fieldset')?.disabled).toBe(true);
+    expect(host.textContent).not.toContain('Odrzuć import');
+    expect(host.textContent).not.toContain('Zapisz zmiany');
   });
 });

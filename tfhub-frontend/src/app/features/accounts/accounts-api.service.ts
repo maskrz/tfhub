@@ -17,6 +17,10 @@ export class AccountsApiService {
     return this.http.get<AccountResponse[]>('/api/accounts');
   }
 
+  getTrainers(): Observable<AccountResponse[]> {
+    return this.http.get<AccountResponse[]>('/api/accounts', { params: { role: 'COACH' } });
+  }
+
   createAccount(request: CreateAccountRequest): Observable<AccountResponse> {
     return this.http.post<AccountResponse>('/api/accounts', request);
   }

@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { UserRole } from '../../core/auth/auth.model';
+import { UserRole, roleLabel } from '../../core/auth/auth.model';
 import { AccountResponse } from './account.model';
 import { AccountsApiService } from './accounts-api.service';
 import { AccountFormModalComponent } from './account-form-modal.component';
@@ -38,8 +38,9 @@ export class AccountsPage implements OnInit {
     const active = this.activeFilter();
 
     return this.accounts().filter((account) => {
-      if (username && !account.username.toLocaleLowerCase('pl').includes(username)) return false;
-      if (role && account.role !== role) return false;
+      if (username && !`${account.username} ${account.firstName ?? ''} ${account.lastName ?? ''}`
+        .toLocaleLowerCase('pl').includes(username)) return false;
+      if (role && !account.roles.includes(role)) return false;
       if (active && account.active !== (active === 'true')) return false;
       return true;
     });
@@ -140,12 +141,12 @@ export class AccountsPage implements OnInit {
     this.loadAccounts();
   }
 
-  roleLabel(role: UserRole): string {
-    switch (role) {
-      case 'ADMIN': return 'Administrator';
-      case 'COACH': return 'Trener';
-      case 'ATHLETE': return 'Zawodnik';
-    }
+  roleLabels(account: AccountResponse): string {
+    return account.roles.map(roleLabel).join(', ');
+  }
+
+  fullName(account: AccountResponse): string {
+    return [account.firstName, account.lastName].filter(Boolean).join(' ');
   }
 
   athleteName(account: AccountResponse): string {
@@ -155,7 +156,8 @@ export class AccountsPage implements OnInit {
 
   trainingGroupNames(account: AccountResponse): string {
     return account.trainingGroups.length
-      ? account.trainingGroups.map((group) => group.name).join(', ')
+      ? account.trainingGroups
+        .map((group) => group.mainTrainer ? `${group.name} (trener główny)` : group.name).join(', ')
       : 'Brak grup';
   }
 
@@ -201,6 +203,9 @@ export class AccountsPage implements OnInit {
     if (operation === 'status' && error.status === 409
       && body?.title === 'Administrator required') {
       return 'Nie można dezaktywować ostatniego aktywnego administratora.';
+    }
+    if (operation === 'status' && error.status === 409 && body?.title === 'Main trainer required') {
+      return 'To konto jest trenerem głównym grupy. Najpierw wybierz innego trenera głównego na stronie „Grupy treningowe”.';
     }
     if (error.status === 404) return 'Nie znaleziono konta.';
     return operation === 'list'

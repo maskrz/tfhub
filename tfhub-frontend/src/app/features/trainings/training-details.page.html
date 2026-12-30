@@ -27,7 +27,7 @@
               · Trening indywidualny
             }
           </p>
-          @if (currentTraining.assignmentType === 'ATHLETES' && canManageTraining) {
+          @if (currentTraining.assignmentType === 'ATHLETES' && hasStaffView) {
             <p>Przypisani zawodnicy:
               @for (athlete of currentTraining.assignedAthletes; track athlete.id; let last = $last) {
                 <a class="athlete-profile-link" [routerLink]="['/athletes', athlete.id]">{{ athlete.firstName }} {{ athlete.lastName }}</a>@if (!last) {<span>, </span>}
@@ -44,7 +44,7 @@
           <span class="status-badge" [class.status-badge--completed]="currentTraining.status === 'COMPLETED'">
             {{ currentTraining.status === 'COMPLETED' ? 'Zakończony' : 'Planowany' }}
           </span>
-          @if (canManageTraining && currentTraining.trainingType === 'FREE_TEXT') {
+          @if (hasStaffView && currentTraining.trainingType === 'FREE_TEXT') {
             <div class="copy-control">
               <button type="button" class="copy-button copy-training-button" aria-label="Kopiuj trening"
                 title="Kopiuj trening" [disabled]="copying()" (click)="copyFreeTextTraining()">
@@ -103,7 +103,7 @@
           </section>
         }
       }
-      @if (canManageTraining && currentTraining.equipment; as equipment) {
+      @if (hasStaffView && currentTraining.equipment; as equipment) {
         <section class="details-card definition-card" aria-labelledby="equipment-heading">
           <h2 id="equipment-heading">Sprzęt</h2>
           <p class="training-section-content">{{ equipment }}</p>
@@ -116,7 +116,7 @@
         <section class="details-card definition-card" [attr.aria-labelledby]="'definition-' + definition.id">
           <div class="section-heading">
             <h2 [id]="'definition-' + definition.id">{{ definition.sequenceNumber }}. {{ definition.name }}</h2>
-            @if (canManageTraining) {
+            @if (hasStaffView) {
               <div class="copy-control">
                 <button type="button" class="copy-button copy-definition-button"
                   [attr.aria-label]="'Kopiuj podgrupę: ' + definition.name" title="Kopiuj podgrupę"

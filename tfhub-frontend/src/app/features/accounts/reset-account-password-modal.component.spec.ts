@@ -8,7 +8,7 @@ describe('ResetAccountPasswordModalComponent', () => {
   let fixture: ComponentFixture<ResetAccountPasswordModalComponent>;
   let api: { resetPassword: ReturnType<typeof vi.fn> };
   const account: AccountResponse = {
-    id: 7, username: 'zawodnik', role: 'ATHLETE', active: true, trainingGroups: [], athlete: null,
+    id: 7, username: 'zawodnik', firstName: null, lastName: null, roles: ['ATHLETE'], active: true, trainingGroups: [], athlete: null,
   };
 
   beforeEach(async () => {

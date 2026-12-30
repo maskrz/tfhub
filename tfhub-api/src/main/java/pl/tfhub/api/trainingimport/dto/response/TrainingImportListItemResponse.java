@@ -19,7 +19,32 @@ public record TrainingImportListItemResponse(
 		LocalDate trainingDate,
 		String failureMessage,
 		@JsonInclude(JsonInclude.Include.NON_NULL) Long athleteId,
-		@JsonInclude(JsonInclude.Include.NON_NULL) String athleteName) {
+		@JsonInclude(JsonInclude.Include.NON_NULL) String athleteName,
+		boolean canManage) {
+
+	public TrainingImportListItemResponse(
+			long id,
+			Long trainingGroupId,
+			String trainingGroupName,
+			TrainingType trainingType,
+			TrainingImportStatus status,
+			OffsetDateTime nextRetryAt,
+			OffsetDateTime createdAt,
+			boolean possibleDuplicate,
+			String name,
+			LocalDate trainingDate,
+			String failureMessage,
+			Long athleteId,
+			String athleteName) {
+		this(id, trainingGroupId, trainingGroupName, trainingType, status, nextRetryAt, createdAt,
+				possibleDuplicate, name, trainingDate, failureMessage, athleteId, athleteName, false);
+	}
+
+	public TrainingImportListItemResponse withCanManage(boolean manageable) {
+		return new TrainingImportListItemResponse(id, trainingGroupId, trainingGroupName, trainingType, status,
+				nextRetryAt, createdAt, possibleDuplicate, name, trainingDate, failureMessage, athleteId, athleteName,
+				manageable);
+	}
 
 	public TrainingImportListItemResponse(
 			long id,

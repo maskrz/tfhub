@@ -357,7 +357,8 @@ class TrainingControllerTests {
                           "assignedAthletes": [],
                           "definitions": [],
                           "trainingType": "TEMPO",
-                          "sections": []
+                          "sections": [],
+                          "canManage": false
                         }
                         """, true));
 
@@ -393,7 +394,8 @@ class TrainingControllerTests {
                           "status": "PLANNED",
                           "trainingType": "TEMPO",
                           "assignmentType": "GROUP",
-                          "assignedAthleteCount": 0
+                          "assignedAthleteCount": 0,
+                          "canManage": false
                         }]
                         """, true));
 
@@ -420,7 +422,8 @@ class TrainingControllerTests {
                           "status": "COMPLETED",
                           "trainingType": "TEMPO",
                           "assignmentType": "GROUP",
-                          "assignedAthleteCount": 0
+                          "assignedAthleteCount": 0,
+                          "canManage": false
                         }]
                         """, true));
 
@@ -463,7 +466,8 @@ class TrainingControllerTests {
                           "status": "PLANNED",
                           "trainingType": "FREE_TEXT",
                           "assignmentType": "GROUP",
-                          "assignedAthleteCount": 0
+                          "assignedAthleteCount": 0,
+                          "canManage": false
                         }]
                         """, true));
 

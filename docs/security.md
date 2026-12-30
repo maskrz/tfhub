@@ -20,11 +20,11 @@ The requirements below are architectural direction, not a statement that the mec
 
 ## 3. Authentication and Account Scope
 
-Use Spring Security for backend-enforced authentication. Accounts are persisted in the PostgreSQL `users` table with a unique username, Argon2id password hash, role (`ADMIN`, `COACH`, or `ATHLETE`), active status, account creation time, and password-change time. Password hashes are never plaintext and must not be stored in configuration or environment variables.
+Use Spring Security for backend-enforced authentication. Accounts are persisted in the PostgreSQL `users` table with a unique username, Argon2id password hash, first and last name, active status, account creation time, and password-change time. An account holds one or more roles (`ADMIN`, `COACH`, `ATHLETE`) in `user_roles`. Password hashes are never plaintext and must not be stored in configuration or environment variables.
 
-The application has no public registration, account-management UI, or email-based password recovery. Administrators manage accounts through the ADMIN-only `/api/accounts` API; it validates roles and assignments and uses the existing relationship tables. `PasswordHashGenerator` remains available for local provisioning. Never commit production credentials or seed a default password.
+The application has no public registration or email-based password recovery. Administrators manage accounts through the ADMIN-only `/api/accounts` API; it validates roles and assignments and uses the existing relationship tables. `PasswordHashGenerator` remains available for local provisioning. Never commit production credentials or seed a default password.
 
-`User` is an application login account, not an `Athlete`. An athlete account is linked through `user_athlete_access`; exactly one athlete must be linked to an `ATHLETE` account for this release. The relationship remains many-to-many for future flexibility. Coaches are linked to multiple training groups through `user_training_group`; a coach's group membership, not descriptive `coach_name`, grants access. Athletes optionally belong to one current training group; group reassignment changes current access but does not alter historical results.
+`User` is an application login account, not an `Athlete`. An athlete account is linked through `user_athlete_access`; exactly one athlete must be linked to an `ATHLETE` account for this release. The relationship remains many-to-many for future flexibility. Coaches are linked to multiple training groups through `user_training_group`; this membership grants access. Every group has exactly one main trainer, chosen from its coaches, with no additional permissions. Athletes optionally belong to one current training group; group reassignment changes current access but does not alter historical results.
 
 ## 4. Session Management
 
@@ -42,7 +42,7 @@ The session lifecycle must:
 - Apply revocation immediately so the revoked session cannot make another authenticated request.
 - Reject requests using missing, invalid, expired, or logged-out sessions.
 - Reject and invalidate sessions for inactive users. Check current account activity on authenticated requests so direct database deactivation takes effect on the next request.
-- Reject sessions whose role no longer matches the account's current role.
+- Reject sessions whose roles no longer match the account's current roles.
 
 Use in-memory sessions and an in-memory user-to-session registry for the initial single-instance deployment. Never return the servlet session identifier in API responses; session-management endpoints use a separate opaque handle that is not an authentication credential. A backend restart may invalidate active sessions and clears the registry. This design does not support multiple backend instances.
 
@@ -70,14 +70,14 @@ The authentication API contract is:
 |---|---|---|---|
 | `GET` | `/api/csrf` | Public | Initialize or refresh the CSRF token; return `200 OK` and set the `XSRF-TOKEN` cookie. |
 | `POST` | `/api/auth/login` | Public, CSRF required | Accept `username` and `password`; establish a session on success. |
-| `GET` | `/api/auth/session` | Authentication required | Return authenticated user identity and role, or `401 Unauthorized`; never return password data. |
+| `GET` | `/api/auth/session` | Authentication required | Return authenticated user identity and roles, or `401 Unauthorized`; never return password data. |
 | `GET` | `/api/auth/sessions` | Authentication required | List the authenticated user's active sessions with an opaque handle, creation time, last activity time, and current-session indicator. |
 | `DELETE` | `/api/auth/sessions/{sessionHandle}` | Authentication required, CSRF required | Revoke one of the authenticated user's sessions; return `204 No Content` or `404 Not Found` for an unknown or non-owned handle. |
 | `POST` | `/api/auth/change-password` | Authentication required, CSRF required | Change the authenticated user's password after verifying the current password; invalidate the current session. |
 | `POST` | `/api/auth/logout` | Authentication required, CSRF required | Invalidate the current session; return `204 No Content`. |
 | `GET` | `/api/accounts` | ADMIN, authentication required | List accounts with optional username, role, and active-status filters. |
 | `POST` | `/api/accounts` | ADMIN, authentication and CSRF required | Create an active account with role-specific assignments. |
-| `PUT` | `/api/accounts/{id}` | ADMIN, authentication and CSRF required | Update username, role, and role-specific assignments. |
+| `PUT` | `/api/accounts/{id}` | ADMIN, authentication and CSRF required | Update username, name, roles, and role-specific assignments. |
 | `PATCH` | `/api/accounts/{id}/status` | ADMIN, authentication and CSRF required | Activate or deactivate an account. |
 | `POST` | `/api/accounts/{id}/password` | ADMIN, authentication and CSRF required | Reset an account password using Argon2id. |
 
@@ -92,7 +92,7 @@ Login request body:
 }
 ```
 
-Successful login returns `200 OK` with authenticated state and the safe user identity/role. Invalid credentials return `401 Unauthorized` using a generic standard API error response. The session check returns the same safe identity/role shape or `401 Unauthorized`. Logout returns no response body. After successful login and logout, the frontend calls `GET /api/csrf` to refresh the CSRF token. Never expose password hashes or other credential data through the API.
+Successful login returns `200 OK` with authenticated state and the safe user identity and roles. Invalid credentials return `401 Unauthorized` using a generic standard API error response. The session check returns the same safe identity and roles shape or `401 Unauthorized`. Logout returns no response body. After successful login and logout, the frontend calls `GET /api/csrf` to refresh the CSRF token. Never expose password hashes or other credential data through the API.
 
 Verify token initialization, refresh, and state-changing request validation with a simple end-to-end test.
 
@@ -100,17 +100,28 @@ Verify token initialization, refresh, and state-changing request validation with
 
 - Require authentication for all business endpoints.
 - Require the ADMIN role for every `/api/accounts/**` endpoint.
-- Require the ADMIN role for training-group management; preserve the existing scoped accessible-groups endpoint.
+- Require the ADMIN role for training-group management; the accessible-groups and assigned-groups endpoints are scoped to the current user.
 - Return HTTP `401 Unauthorized` for unauthenticated API requests; do not redirect API clients to an HTML login page.
 - Return HTTP `403 Forbidden` when an authenticated request is not permitted, including when CSRF validation fails.
 - Allow only `POST /api/auth/login` and `GET /api/csrf` without authentication. `GET /api/auth/session` returns `401 Unauthorized` when no authenticated session exists.
 - Require `ADMIN` to manage tests. Coaches may read active tests needed to enter results; they cannot create, update, activate, deactivate, or delete tests. Athlete accounts cannot manage or browse tests as a global resource.
-- Administrators have unrestricted business-data access. Coaches can access only athletes currently assigned to their groups and results belonging to those athletes; unassigned athletes are not coach-accessible. Athlete accounts can read only their linked athlete profile, history, and statistics and cannot mutate athletes or results.
+- Permissions of an account with several roles add up. See the table below.
+- Administrators can read all business data but cannot change trainings, imports, test results or testing sessions. They manage all athlete records, PZLA identifiers and competition results. Coaches can access only athletes currently assigned to their groups and results belonging to those athletes; unassigned athletes are not coach-accessible. Athlete accounts can read only their linked athlete profile, history, and statistics and cannot mutate athletes or results. An athlete who is also a coach can change their own results only when training their own group.
 - Scope must be enforced in service and data-access paths for lists, direct IDs, updates, deletes, profile history, batches, records, and dashboard aggregation. Route guards and filters in Angular are UX only.
-- An athlete created by a coach must be assigned to one of that coach's groups in the create request. The server validates current membership. An administrator may create an unassigned athlete or choose any group. Administrators can manage groups; group deletion is rejected while any records reference the group. The descriptive coach name does not grant access.
+- An athlete created by a coach must be assigned to one of that coach's groups in the create request. The server validates current membership. An administrator may create an unassigned athlete or choose any group. Administrators can manage groups; group deletion is rejected while any records reference the group.
 - New results require active tests. An existing result may be edited with its current inactive test retained; it cannot be changed to another inactive test.
 - Return `404` for inaccessible scoped resources where revealing their existence would leak data. Use `403` for authenticated users denied an operation independent of hidden-resource existence.
 - Do not expose Actuator or a health endpoint publicly. Reconsider a minimal health endpoint only if a concrete deployment requirement appears.
+
+| Area | ADMIN | COACH (own groups) | ATHLETE (own data) |
+|---|---|---|---|
+| Accounts, groups, test definitions, PZLA events, backups | Manage | Read tests and PZLA events | – |
+| Athlete records, PZLA IDs, synchronization, competition results | Manage all | Manage | Read |
+| Trainings and training imports | Read, print, export all | Manage | Read visible FREE_TEXT |
+| Test results | Read all | Manage | Read |
+| Testing sessions | Read all | Manage own sessions | – |
+
+Athletes without a group are managed only by administrators, and nobody can add training data for them until they are assigned to a group. Responses contain `canManage` or `canTrain` flags for the UI; they do not replace server-side checks.
 
 The backend must enforce these rules regardless of Angular route or component visibility.
 
@@ -215,7 +226,7 @@ Keep the proxy configuration simple and verify it during deployment.
 The initial security scope does not include:
 
 - Public registration or self-service account creation.
-- User-management UI or public user CRUD endpoints.
+- Public user CRUD endpoints.
 - Separate athlete group-reassignment UI.
 - JWT-based authentication.
 - MFA.

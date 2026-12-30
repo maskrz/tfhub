@@ -77,7 +77,7 @@ class CompetitionSyncServiceTests {
 		});
 		when(stateService.lastSuccessfulRun(anyLong())).thenReturn(Optional.empty());
 		when(athleteService.getAthlete(8L)).thenReturn(new AthleteResponse(
-				8L, "Jan", "Kowalski", 2010, Gender.MALE, true, null, List.of(), "163067"));
+				8L, "Jan", "Kowalski", 2010, Gender.MALE, true, null, List.of(), "163067", true));
 		doAnswer(invocation -> {
 			((Runnable) invocation.getArgument(0)).run();
 			return null;
@@ -130,7 +130,7 @@ class CompetitionSyncServiceTests {
 
 	@Test
 	void synchronizationRequiresAdministratorAuthorization() {
-		doThrow(new AccessDeniedException("Forbidden")).when(accessScopeService).requireAdmin();
+		doThrow(new AccessDeniedException("Forbidden")).when(accessScopeService).requireAthleteManagement(8L);
 
 		assertThatThrownBy(() -> service.startSync(8L, CompetitionSyncMode.CURRENT_SEASON))
 				.isInstanceOf(AccessDeniedException.class);

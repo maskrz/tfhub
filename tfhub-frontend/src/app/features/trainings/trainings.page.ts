@@ -3,6 +3,7 @@ import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal }
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subscription, catchError, finalize, take } from 'rxjs';
+import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { TrainingListItem, TrainingStatus, TrainingType } from './training.model';
@@ -164,13 +165,20 @@ export class TrainingsPage implements OnInit {
   private calendarRequest: Subscription | null = null;
   private loadedCalendarMonth: string | null = null;
 
-  get canManageTrainings(): boolean {
-    const role = this.auth.currentUser()?.role;
-    return role === 'ADMIN' || role === 'COACH';
+  get hasStaffView(): boolean {
+    return isStaff(this.auth.currentUser());
+  }
+
+  get canCreateTrainings(): boolean {
+    return hasRole(this.auth.currentUser(), 'COACH');
+  }
+
+  get showActions(): boolean {
+    return this.canCreateTrainings || (this.hasStaffView && this.imports().length > 0);
   }
 
   exportSelected(): void {
-    if (!this.canManageTrainings || !this.selectedIds().length || this.bulkPending()) return;
+    if (!this.hasStaffView || !this.selectedIds().length || this.bulkPending()) return;
     this.bulkPending.set(true);
     this.actionsOpen.set(false);
     this.bulkError.set(null);
@@ -195,7 +203,7 @@ export class TrainingsPage implements OnInit {
 
   ngOnInit(): void {
     this.loadTrainings();
-    if (this.canManageTrainings) this.refreshImports();
+    if (this.hasStaffView) this.refreshImports();
     this.destroyRef.onDestroy(() => {
       if (this.importRefreshTimer !== null) clearTimeout(this.importRefreshTimer);
     });
@@ -323,12 +331,12 @@ export class TrainingsPage implements OnInit {
   }
 
   get hasSelectedPlanned(): boolean {
-    return this.allTrainings().some((training) =>
-      training.status === 'PLANNED' && this.selectedIds().includes(training.id));
+    return this.allTrainings().some((training) => training.canManage
+      && training.status === 'PLANNED' && this.selectedIds().includes(training.id));
   }
 
   openDeletionConfirmation(training: TrainingListItem): void {
-    if (!this.canManageTrainings || this.bulkPending()) return;
+    if (!training.canManage || this.bulkPending()) return;
     this.actionsOpen.set(false);
     this.successMessage.set(null);
     this.trainingToDelete.set(training);
@@ -346,12 +354,15 @@ export class TrainingsPage implements OnInit {
   }
 
   completeSelected(): void {
-    if (!this.canManageTrainings || !this.hasSelectedPlanned || this.bulkPending()) return;
+    if (!this.hasSelectedPlanned || this.bulkPending()) return;
+    const manageable = new Set(this.allTrainings().filter((item) => item.canManage).map((item) => item.id));
+    const ids = this.selectedIds().filter((id) => manageable.has(id));
+    const readOnlyCount = this.selectedIds().length - ids.length;
     this.bulkPending.set(true);
     this.actionsOpen.set(false);
     this.bulkError.set(null);
     this.successMessage.set(null);
-    this.api.bulkComplete(this.selectedIds()).pipe(
+    this.api.bulkComplete(ids).pipe(
       catchError((error: unknown) => {
         this.bulkError.set(this.getBulkErrorMessage(error));
         return EMPTY;
@@ -365,7 +376,8 @@ export class TrainingsPage implements OnInit {
       const message = skipped.length
         ? `Zakończono: ${response.completedIds.length}. Bez daty, pominięto: ${skipped.join(', ')}.`
         : `Zakończono treningi: ${response.completedIds.length}.`;
-      this.loadTrainings(message, true);
+      this.loadTrainings(readOnlyCount
+        ? `${message} Pominięto treningi innych trenerów: ${readOnlyCount}.` : message, true);
     });
   }
 
@@ -409,7 +421,7 @@ export class TrainingsPage implements OnInit {
   }
 
   refreshImports(): void {
-    if (!this.canManageTrainings) return;
+    if (!this.hasStaffView) return;
     if (this.importRefreshTimer !== null) {
       clearTimeout(this.importRefreshTimer);
       this.importRefreshTimer = null;
@@ -442,7 +454,7 @@ export class TrainingsPage implements OnInit {
   }
 
   retryImport(item: TrainingImportListItem): void {
-    if (item.status !== 'FAILED' || this.retryingImportIds().includes(item.id)) return;
+    if (!item.canManage || item.status !== 'FAILED' || this.retryingImportIds().includes(item.id)) return;
     this.retryingImportIds.update((ids) => [...ids, item.id]);
     this.importRetryErrors.update((errors) => {
       const updated = { ...errors };

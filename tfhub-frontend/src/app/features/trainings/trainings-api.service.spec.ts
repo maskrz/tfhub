@@ -29,7 +29,7 @@ describe('TrainingsApiService', () => {
   afterEach(() => httpTesting.verify());
 
   it('retrieves planned trainings from the UC-501 endpoint by default', () => {
-    const response: TrainingListItem[] = [{
+    const response: TrainingListItem[] = [{ canManage: true,
       id: 8,
       name: 'Trening szybkościowy',
       trainingDate: '2026-11-11',
@@ -93,7 +93,7 @@ describe('TrainingsApiService', () => {
   });
 
   it('retrieves a training with all details from the UC-504 endpoint', () => {
-    const response: TrainingDetails = {
+    const response: TrainingDetails = { canManage: true,
       id: 12,
       name: 'Trening szybkościowy',
       trainingDate: '2026-11-11',

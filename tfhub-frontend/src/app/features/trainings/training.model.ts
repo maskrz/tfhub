@@ -18,6 +18,7 @@ export interface TrainingListItem {
   trainingType: TrainingType;
   assignmentType: TrainingAssignmentType;
   assignedAthleteCount: number;
+  canManage: boolean;
 }
 
 export interface CreateTrainingSegmentRequest {
@@ -136,6 +137,7 @@ export interface TrainingDetails {
   trainingType: TrainingType;
   sections: TrainingSectionDetails[];
   equipment?: string | null;
+  canManage: boolean;
 }
 
 export interface BulkTrainingCompletion {

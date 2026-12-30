@@ -173,3 +173,7 @@ The exact response structure and field types will be defined during API design.
 14. The operation does not modify persisted training data.
 15. ATHLETE can retrieve only assigned FREE_TEXT details, and the response does not disclose other selected athletes.
 16. Unauthorized users cannot retrieve training details.
+
+## Management flag
+
+The response contains `canManage`: true only when the current user is a COACH of the training's group (or of every selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.

@@ -80,7 +80,7 @@
             @for (training of history(); track training.trainingId) {
               <tr>
                 <th scope="row">
-                  @if (training.canViewDetails && (auth.currentUser()?.role === 'ADMIN' || auth.currentUser()?.role === 'COACH')) {
+                  @if (training.canViewDetails) {
                     <a [routerLink]="['/trainings', training.trainingId]">{{ formatDate(training.trainingDate) }}</a>
                   } @else {
                     {{ formatDate(training.trainingDate) }}

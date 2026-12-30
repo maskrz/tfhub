@@ -6,7 +6,7 @@ Allow an authorized user to upload one training-sheet photo and start an asynchr
 
 ## 2. Actors and Preconditions
 
-- **ADMIN** – may upload for any existing training group or active athlete.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – may upload for assigned groups or active athletes currently in those groups.
 - The user is authenticated and backend UC-506 is available.
 - The user can access an eligible group or, for FREE_TEXT, an active athlete.
@@ -25,7 +25,7 @@ Allow an authorized user to upload one training-sheet photo and start an asynchr
 
 - Require exactly one group or one eligible individual athlete and one image. TEMPO requires a group.
 - Require a type selection: TEMPO or FREE_TEXT. The backend's omitted-type default of TEMPO is for backward-compatible clients, not the new UI.
-- ADMIN may select any existing group; COACH may select only currently assigned groups.
+- COACH may select only currently assigned groups.
 - Display the selected group or individual athlete in the resulting import as read-only; it cannot be changed later.
 - Allow the user to select a supported image from the device. Client-side checks are for usability only; the backend validates actual content, size and dimensions.
 - The backend creates and retains only the optimized JPEG. The frontend must not assume the uploaded bytes are retained.
@@ -58,7 +58,7 @@ The frontend must not display raw model responses or internal storage paths. Acc
 
 ## 8. Acceptance Criteria
 
-1. ADMIN and COACH users can upload only for groups or athletes allowed by UC-506.
+1. COACH users can upload only for groups or athletes allowed by UC-506.
 2. The user must select exactly one eligible target and one image; individual assignment is available for FREE_TEXT only.
 3. The upload is sent as multipart data to UC-506 and does not wait for OCR completion.
 4. Success refreshes the active-import rows and displays the possible-duplicate warning.

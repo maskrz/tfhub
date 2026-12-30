@@ -61,6 +61,8 @@ import pl.tfhub.api.trainingimport.exception.TrainingImportWorkerUnavailableExce
 import pl.tfhub.api.user.exception.IncorrectCurrentPasswordException;
 import pl.tfhub.api.backup.BackupAlreadyRunningException;
 import pl.tfhub.api.backup.BackupExecutionException;
+import pl.tfhub.api.traininggroup.exception.InvalidTrainingGroupTrainersException;
+import pl.tfhub.api.traininggroup.exception.MainTrainerRequiredException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,6 +70,20 @@ import org.slf4j.LoggerFactory;
 public class ApiExceptionHandler {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	@ExceptionHandler(MainTrainerRequiredException.class)
+	public ProblemDetail handleMainTrainerRequired(MainTrainerRequiredException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+		problem.setTitle("Main trainer required");
+		return problem;
+	}
+
+	@ExceptionHandler(InvalidTrainingGroupTrainersException.class)
+	public ProblemDetail handleInvalidTrainingGroupTrainers(InvalidTrainingGroupTrainersException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+		problem.setTitle("Invalid training group trainers");
+		return problem;
+	}
 
 	@ExceptionHandler(TrainingGroupInUseException.class)
 	public ProblemDetail handleTrainingGroupInUse(TrainingGroupInUseException exception) {

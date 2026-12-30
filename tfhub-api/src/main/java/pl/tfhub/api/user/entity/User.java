@@ -1,6 +1,10 @@
 package pl.tfhub.api.user.entity;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,6 +13,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import pl.tfhub.api.user.enums.UserRole;
 
 @Entity
@@ -25,9 +31,17 @@ public class User {
 	@Column(name = "password_hash", nullable = false, length = 255)
 	private String passwordHash;
 
+	@Column(name = "first_name", length = 100)
+	private String firstName;
+
+	@Column(name = "last_name", length = 100)
+	private String lastName;
+
+	@ElementCollection(fetch = FetchType.EAGER)
+	@CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
 	@Enumerated(EnumType.STRING)
-	@Column(nullable = false, length = 20)
-	private UserRole role;
+	@Column(name = "role", nullable = false, length = 20)
+	private Set<UserRole> roles = new HashSet<>();
 
 	@Column(nullable = false)
 	private boolean active = true;
@@ -41,10 +55,18 @@ public class User {
 	protected User() {
 	}
 
-	public User(String username, String passwordHash, UserRole role, OffsetDateTime createdAt) {
+	public User(
+			String username,
+			String passwordHash,
+			String firstName,
+			String lastName,
+			Set<UserRole> roles,
+			OffsetDateTime createdAt) {
 		this.username = username;
 		this.passwordHash = passwordHash;
-		this.role = role;
+		this.firstName = firstName;
+		this.lastName = lastName;
+		this.roles.addAll(roles);
 		this.active = true;
 		this.createdAt = createdAt;
 		this.passwordChangedAt = createdAt;
@@ -62,17 +84,28 @@ public class User {
 		return passwordHash;
 	}
 
-	public UserRole getRole() {
-		return role;
+	public String getFirstName() {
+		return firstName;
+	}
+
+	public String getLastName() {
+		return lastName;
+	}
+
+	public Set<UserRole> getRoles() {
+		return Set.copyOf(roles);
 	}
 
 	public boolean isActive() {
 		return active;
 	}
 
-	public void updateAccount(String username, UserRole role) {
+	public void updateAccount(String username, String firstName, String lastName, Set<UserRole> roles) {
 		this.username = username;
-		this.role = role;
+		this.firstName = firstName;
+		this.lastName = lastName;
+		this.roles.retainAll(roles);
+		this.roles.addAll(roles);
 	}
 
 	public void changeStatus(boolean active) {

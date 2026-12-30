@@ -16,12 +16,15 @@ describe('TrainingGroupsApiService', () => {
   afterEach(() => http.verify());
 
   it('uses the existing accessible endpoint and the management CRUD endpoints', () => {
-    const body = { name: 'Sprint', coachName: 'Jacek' };
-    const group = { id: 1, ...body };
+    const body = { name: 'Sprint', trainerIds: [2], mainTrainerId: 2 };
+    const group = { id: 1, name: 'Sprint', mainTrainerId: 2, trainers: [] };
     service.getAccessible().subscribe();
     const accessible = http.expectOne('/api/training-groups/accessible');
     expect(accessible.request.method).toBe('GET');
     accessible.flush([{ id: 1, name: 'Sprint' }]);
+    service.getAssigned().subscribe();
+    http.expectOne('/api/training-groups/assigned').flush([{ id: 1, name: 'Sprint' }]);
+
     service.getAll().subscribe();
     http.expectOne('/api/training-groups').flush([group]);
     service.create(body).subscribe();

@@ -3,11 +3,14 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
+import { displayName } from '../../core/auth/auth.model';
+import { AccountsApiService } from '../accounts/accounts-api.service';
+import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
-import { ManagedTrainingGroup, TrainingGroupsApiService } from './training-groups-api.service';
+import { GroupTrainer, ManagedTrainingGroup, TrainingGroupsApiService } from './training-groups-api.service';
 
 @Component({
-  imports: [ReactiveFormsModule, ModalDialogDirective],
+  imports: [ReactiveFormsModule, ModalDialogDirective, MultiSelectDropdownComponent],
   selector: 'app-training-groups-page',
   templateUrl: './training-groups.page.html',
   styleUrl: './training-groups.page.scss',
@@ -29,18 +32,61 @@ export class TrainingGroupsPage implements OnInit {
     const query = this.query().trim().toLocaleLowerCase('pl');
     return this.groups().filter((group) =>
       group.name.toLocaleLowerCase('pl').includes(query)
-      || (group.coachName ?? '').toLocaleLowerCase('pl').includes(query));
+      || group.trainers.some((trainer) => `${displayName(trainer)} ${trainer.username}`
+        .toLocaleLowerCase('pl').includes(query)));
   });
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
-    coachName: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(150)] }),
+    trainerIds: new FormControl<number[]>([], { nonNullable: true, validators: [Validators.required] }),
+    mainTrainerId: new FormControl<number | null>(null, { validators: [Validators.required] }),
   });
+  readonly trainers = signal<GroupTrainer[]>([]);
+  readonly trainersError = signal<string | null>(null);
+  readonly displayName = displayName;
 
   private readonly api = inject(TrainingGroupsApiService);
+  private readonly accountsApi = inject(AccountsApiService);
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.load();
+    this.loadTrainers();
+  }
+
+  mainTrainer(group: ManagedTrainingGroup): string {
+    const trainer = group.trainers.find((item) => item.id === group.mainTrainerId);
+    return trainer ? displayName(trainer) : '—';
+  }
+
+  otherTrainers(group: ManagedTrainingGroup): string {
+    return group.trainers.filter((trainer) => trainer.id !== group.mainTrainerId)
+      .map((trainer) => trainer.active ? displayName(trainer) : `${displayName(trainer)} (nieaktywny)`)
+      .join(', ') || '—';
+  }
+
+  /** Active trainers, plus inactive ones already assigned to the edited group. */
+  get trainerOptions(): MultiSelectOption[] {
+    const assigned = new Set(this.selectedGroup()?.trainers.map((trainer) => trainer.id) ?? []);
+    return this.trainers()
+      .filter((trainer) => trainer.active || assigned.has(trainer.id))
+      .map((trainer) => ({
+        id: trainer.id,
+        name: trainer.active ? displayName(trainer) : `${displayName(trainer)} (nieaktywny)`,
+      }));
+  }
+
+  get mainTrainerOptions(): GroupTrainer[] {
+    const selected = this.form.controls.trainerIds.value;
+    return this.trainers().filter((trainer) => trainer.active && selected.includes(trainer.id));
+  }
+
+  onTrainerIdsChange(ids: number[]): void {
+    this.form.controls.trainerIds.setValue(ids);
+    const main = this.form.controls.mainTrainerId;
+    const options = this.mainTrainerOptions;
+    if (!options.some((trainer) => trainer.id === main.value)) {
+      main.setValue(options.length === 1 ? options[0].id : null);
+    }
   }
 
   load(): void {
@@ -57,13 +103,26 @@ export class TrainingGroupsPage implements OnInit {
     ).subscribe((groups) => this.groups.set(groups));
   }
 
+  loadTrainers(): void {
+    this.trainersError.set(null);
+    this.accountsApi.getTrainers().pipe(
+      take(1),
+      catchError(() => {
+        this.trainersError.set('Nie udało się pobrać listy trenerów.');
+        return EMPTY;
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((trainers) => this.trainers.set(trainers));
+  }
+
   onSearch(event: Event): void {
     if (event.target instanceof HTMLInputElement) this.query.set(event.target.value);
   }
 
   openForm(group: ManagedTrainingGroup | null): void {
     this.selectedGroup.set(group);
-    this.form.reset({ name: group?.name ?? '', coachName: group?.coachName ?? '' });
+    this.form.reset({ name: group?.name ?? '', trainerIds: group?.trainers.map((trainer) => trainer.id) ?? [],
+      mainTrainerId: group?.mainTrainerId ?? null });
     this.formError.set(null);
     this.successMessage.set(null);
     this.formOpen.set(true);
@@ -77,11 +136,12 @@ export class TrainingGroupsPage implements OnInit {
     if (this.saving()) return;
     this.form.markAllAsTouched();
     const name = this.form.controls.name.value.trim();
-    if (this.form.invalid || !name) {
-      this.formError.set('Podaj nazwę grupy i zachowaj limit 150 znaków dla każdego pola.');
+    const mainTrainerId = this.form.controls.mainTrainerId.value;
+    if (this.form.invalid || !name || mainTrainerId === null) {
+      this.formError.set('Podaj nazwę grupy (do 150 znaków) i wybierz trenera głównego.');
       return;
     }
-    const request = { name, coachName: this.form.controls.coachName.value.trim() || null };
+    const request = { name, trainerIds: this.form.controls.trainerIds.value, mainTrainerId };
     const group = this.selectedGroup();
     this.saving.set(true);
     this.formError.set(null);
@@ -135,6 +195,7 @@ export class TrainingGroupsPage implements OnInit {
 
   private messageFor(error: unknown, fallback: string): string {
     if (error instanceof HttpErrorResponse) {
+      if (error.status === 400) return 'Sprawdź nazwę i trenerów. Trenerzy muszą mieć aktywne konta z rolą trenera.';
       if (error.status === 401) return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
       if (error.status === 403) return 'Brak uprawnień do zarządzania grupami.';
       if (error.status === 404) return 'Nie znaleziono grupy. Odśwież listę i spróbuj ponownie.';

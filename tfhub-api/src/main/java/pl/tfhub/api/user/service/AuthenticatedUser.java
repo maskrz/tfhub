@@ -1,7 +1,7 @@
 package pl.tfhub.api.user.service;
 
 import java.util.Collection;
-import java.util.List;
+import java.util.Set;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -11,12 +11,29 @@ public record AuthenticatedUser(
 		long id,
 		String username,
 		String passwordHash,
-		UserRole role,
+		Set<UserRole> roles,
 		boolean active) implements UserDetails {
+
+	public AuthenticatedUser {
+		roles = Set.copyOf(roles);
+	}
+
+	public AuthenticatedUser(long id, String username, String passwordHash, UserRole role, boolean active) {
+		this(id, username, passwordHash, Set.of(role), active);
+	}
+
+	public boolean hasRole(UserRole role) {
+		return roles.contains(role);
+	}
+
+	/** Administrators and coaches may browse sports data; athletes only see their own. */
+	public boolean isStaff() {
+		return hasRole(UserRole.ADMIN) || hasRole(UserRole.COACH);
+	}
 
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
-		return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+		return roles.stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role.name())).toList();
 	}
 
 	@Override

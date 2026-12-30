@@ -20,6 +20,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.user.service.UserSessionService;
+import pl.tfhub.api.support.TestData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,10 +76,8 @@ class AuthControllerTests {
 					session -> userSessionService.revoke(userId, session.id(), null));
 		}
 		jdbcTemplate.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
-		jdbcTemplate.update(
-				"INSERT INTO users (username, password_hash, role, password_changed_at) "
-						+ "VALUES (?, ?, 'COACH', TIMESTAMPTZ '2000-01-01 00:00:00+00')",
-				USERNAME, passwordEncoder.encode(OLD_PASSWORD));
+		TestData.insertUser(jdbcTemplate, USERNAME, passwordEncoder.encode(OLD_PASSWORD), "COACH");
+		jdbcTemplate.update("UPDATE users SET password_changed_at = TIMESTAMPTZ '2000-01-01 00:00:00+00'");
 	}
 
 	@Test
@@ -137,10 +136,7 @@ class AuthControllerTests {
 
 	@Test
 	void cannotRevokeAnotherUsersSession() throws Exception {
-		jdbcTemplate.update(
-				"INSERT INTO users (username, password_hash, role, password_changed_at) "
-						+ "VALUES (?, ?, 'COACH', CURRENT_TIMESTAMP)",
-				OTHER_USERNAME, passwordEncoder.encode(OLD_PASSWORD));
+		TestData.insertUser(jdbcTemplate, OTHER_USERNAME, passwordEncoder.encode(OLD_PASSWORD), "COACH");
 		MockHttpSession ownerSession = authenticate(OLD_PASSWORD);
 		MockHttpSession otherUserSession = authenticate(OTHER_USERNAME, OLD_PASSWORD);
 		String ownerHandle = listSessions(ownerSession).get(0).get("id").asText();

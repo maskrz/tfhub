@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, HostListener, OnDestroy, ViewChild, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
+import { displayName, hasRole, homeUrl, isStaff } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordModalComponent } from '../auth/change-password-modal.component';
 
@@ -10,7 +11,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
   selector: 'app-header',
   template: `
     <header class="app-header">
-      <a class="brand" [routerLink]="user()?.role === 'ATHLETE' ? ['/athletes', user()?.athleteId] : '/dashboard'" aria-label="TFHUB — strona główna">
+      <a class="brand" [routerLink]="homeLink()" aria-label="TFHUB — strona główna">
         <img src="/tfhub-banner.png" alt="TFHub" />
       </a>
       @if (user(); as account) {
@@ -20,16 +21,14 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
         </button>
         <nav id="main-navigation" aria-label="Nawigacja główna"
           [class.navigation-open]="navigationOpen()" (click)="onNavigationClick($event)">
-          @if (account.role !== 'ATHLETE') {
+          @if (isStaff(account)) {
             <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Dashboard</a>
-          }
-          @if (account.role === 'ADMIN' || account.role === 'COACH') {
             <a routerLink="/athletes" routerLinkActive="active" ariaCurrentWhenActive="page">Zawodnicy</a>
             <a routerLink="/trainings" routerLinkActive="active" ariaCurrentWhenActive="page">Treningi</a>
             <a routerLink="/testing-sessions" routerLinkActive="active" ariaCurrentWhenActive="page">Sesje testowe</a>
             <a routerLink="/results" routerLinkActive="active" ariaCurrentWhenActive="page">Wyniki</a>
           }
-          @if (account.role === 'ADMIN') {
+          @if (hasRole(account, 'ADMIN')) {
             <div class="management-menu" routerLinkActive="active">
               <button #managementButton type="button" class="management-toggle"
                 aria-controls="management-links" [attr.aria-expanded]="managementOpen()"
@@ -43,7 +42,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
               </div>
             </div>
           }
-          @if (account.role === 'ATHLETE') {
+          @if (hasRole(account, 'ATHLETE') && account.athleteId !== null) {
             <a [routerLink]="['/athletes', account.athleteId]" routerLinkActive="active" ariaCurrentWhenActive="page">Moje wyniki</a>
           }
         </nav>
@@ -58,7 +57,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
             [attr.aria-expanded]="menuOpen()"
             (click)="toggleMenu()"
           >
-            {{ account.username }}
+            {{ displayName(account) }}
           </button>
           @if (menuOpen()) {
             <div id="user-menu" class="user-menu" aria-label="Menu użytkownika">
@@ -295,6 +294,13 @@ export class HeaderComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly element = inject(ElementRef<HTMLElement>);
   readonly user = this.auth.currentUser;
+  readonly hasRole = hasRole;
+  readonly isStaff = isStaff;
+  readonly displayName = displayName;
+  readonly homeLink = computed(() => {
+    const user = this.user();
+    return user ? homeUrl(user) : '/dashboard';
+  });
   readonly menuOpen = signal(false);
   readonly navigationOpen = signal(false);
   readonly managementOpen = signal(false);
@@ -304,7 +310,7 @@ export class HeaderComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
-      if (!this.user() || this.user()?.role !== 'ADMIN') this.managementOpen.set(false);
+      if (!hasRole(this.user(), 'ADMIN')) this.managementOpen.set(false);
       if (!this.user()) this.navigationOpen.set(false);
     });
   }

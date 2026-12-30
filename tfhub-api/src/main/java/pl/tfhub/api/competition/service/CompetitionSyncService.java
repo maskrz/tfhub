@@ -66,7 +66,7 @@ public class CompetitionSyncService {
 	}
 
 	public CompetitionSyncStatusResponse startSync(long athleteId, CompetitionSyncMode mode) {
-		accessScopeService.requireAdmin();
+		accessScopeService.requireAthleteManagement(athleteId);
 		AthleteResponse athlete = athleteService.getAthlete(athleteId);
 		if (athlete.pzlaId() == null) {
 			throw new PzlaIdRequiredException();
@@ -77,7 +77,7 @@ public class CompetitionSyncService {
 	}
 
 	public GroupCompetitionSyncResponse startGroupSync(long groupId, CompetitionSyncMode mode) {
-		accessScopeService.requireAdmin();
+		accessScopeService.requireGroupManagement(groupId);
 		List<CompetitionSyncStatusResponse> submitted = new ArrayList<>();
 		List<GroupCompetitionSyncResponse.SkippedAthlete> skipped = new ArrayList<>();
 		for (AthleteService.PzlaSyncTarget target : athleteService.getPzlaSyncTargetsForGroup(groupId)) {

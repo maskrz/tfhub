@@ -8,13 +8,13 @@ Deletion is irreversible. It removes the training session, its definitions and s
 
 ## 2. Actors
 
-- **ADMIN** – can delete any training session.
+- **ADMIN** – no access through this role; an administrator who also trains the group acts as its COACH.
 - **COACH** – can delete a group-assigned training while currently assigned to its group, or an ATHLETES-mode FREE_TEXT training while assigned to every selected athlete's current group.
 
 ## 3. Preconditions
 
 - The request is made by an authenticated user.
-- The user has the ADMIN or COACH role.
+- The user has the COACH role.
 - The training session exists.
 - The requesting user is authorized to delete the training session.
 
@@ -43,8 +43,7 @@ Deletion is irreversible. It removes the training session, its definitions and s
 
 ## 5. Authorization Rules
 
-- Only authenticated ADMIN and COACH users may delete training sessions.
-- ADMIN can delete any training session.
+- Only authenticated COACH users may delete training sessions.
 - COACH can delete a group-assigned session only if its group is currently assigned to that coach.
 - COACH can delete ATHLETES-mode FREE_TEXT only while currently assigned to every selected athlete's current group.
 - Coaches with the same current access to all relevant groups have identical deletion permissions.
@@ -62,7 +61,7 @@ Deletion is irreversible. It removes the training session, its definitions and s
 ## 7. Validation and Error Scenarios
 
 - **Unauthenticated request:** access is rejected.
-- **User without ADMIN or COACH role:** access is rejected.
+- **User without COACH role:** access is rejected.
 - **Training ID is not a positive integer:** return HTTP 400.
 - **Training session does not exist:** return HTTP 404.
 - **Training session exists but COACH lacks current group/selected-athlete access:** return the same HTTP 404 as for a nonexistent session.
@@ -86,7 +85,7 @@ Deletion is irreversible. It removes the training session, its definitions and s
 
 ## 10. Acceptance Criteria
 
-1. ADMIN can delete any existing training session.
+1. ADMIN without the COACH role cannot delete a training session.
 2. COACH can delete a group-assigned session only while assigned to its group, and ATHLETES-mode FREE_TEXT only while assigned to every selected athlete's current group.
 3. Coaches assigned to the same group have identical deletion permissions.
 4. Planned and completed sessions can be deleted.

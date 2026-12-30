@@ -32,7 +32,7 @@ public class CompetitionEventService {
 
 	@Transactional(readOnly = true)
 	public List<CompetitionEventResponse> getEvents() {
-		accessScopeService.requireAdmin();
+		accessScopeService.requireCoachOrAdmin();
 		return eventRepository.findAllByOrderByNameAsc().stream()
 				.map(CompetitionEventResponse::from)
 				.toList();
