@@ -119,11 +119,13 @@ public class AthleteService {
 			throw new AthleteAlreadyExistsException();
 		}
 
+		accessScopeService.requireGroupWhenMissing(!request.removesTrainingGroup());
 		TrainingGroup newGroup = null;
-		if (request.trainingGroupId() != null) {
-			accessScopeService.requireGroupManagement(request.trainingGroupId());
-			newGroup = trainingGroupRepository.findById(request.trainingGroupId())
-					.orElseThrow(() -> new TrainingGroupNotFoundException(request.trainingGroupId()));
+		Long newGroupId = request.newTrainingGroupId();
+		if (newGroupId != null) {
+			accessScopeService.requireGroupManagement(newGroupId);
+			newGroup = trainingGroupRepository.findById(newGroupId)
+					.orElseThrow(() -> new TrainingGroupNotFoundException(newGroupId));
 		}
 
 		try {
@@ -134,7 +136,7 @@ public class AthleteService {
 			}
 			athlete.updatePersonalInformation(
 					request.firstName(), request.lastName(), request.birthYear(), request.gender());
-			if (newGroup != null) {
+			if (newGroup != null || request.removesTrainingGroup()) {
 				athlete.changeTrainingGroup(newGroup);
 			}
 			Athlete saved = athleteRepository.saveAndFlush(athlete);

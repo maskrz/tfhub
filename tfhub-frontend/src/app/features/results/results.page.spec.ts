@@ -331,6 +331,22 @@ describe('ResultsPage', () => {
     expect(rowTexts()).toHaveLength(3);
   });
 
+  it('ignores results of a previously selected group that arrive late', async () => {
+    await createPage();
+    const first = new Subject<ResultResponse[]>();
+    const second = new Subject<ResultResponse[]>();
+    resultsApi.getAll.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    fixture.componentInstance.onGroupIdsChange([1]);
+    fixture.componentInstance.onGroupIdsChange([2]);
+    expect(fixture.componentInstance.loading()).toBe(true);
+    second.next([results[0]]);
+    second.complete();
+    first.next(results);
+    first.complete();
+    expect(fixture.componentInstance.allResults().map((result) => result.id)).toEqual([results[0].id]);
+    expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
   it('handles unauthorized API errors and retries loading', async () => {
     const failingLoader = vi.fn()
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })))

@@ -63,9 +63,9 @@ class AthleteControllerTests {
 				.andExpect(content().json("""
 						[
 						  {"id":10,"name":"40 m sprint","unit":"s","category":"TIME",
-						   "higherIsBetter":false,"active":true},
+						   "higherIsBetter":false,"active":true,"contactMatCode":null},
 						  {"id":11,"name":"Long jump","unit":"m","category":"DISTANCE",
-						   "higherIsBetter":true,"active":false}
+						   "higherIsBetter":true,"active":false,"contactMatCode":null}
 						]
 						""", true))
 				.andExpect(jsonPath("$[0].class").doesNotExist());
@@ -148,6 +148,29 @@ class AthleteControllerTests {
 
 		verify(athleteService).updateAthlete(42L,
 				new UpdateAthleteRequest("Janusz", "Nowak", 2011, Gender.FEMALE));
+	}
+
+	@Test
+	void distinguishesRemovedFromOmittedTrainingGroupAndRejectsInvalidValues() throws Exception {
+		String body = "{\"firstName\":\"Jan\",\"lastName\":\"Nowak\",\"birthYear\":2010,\"gender\":\"MALE\"%s}";
+		when(athleteService.updateAthlete(org.mockito.ArgumentMatchers.eq(42L), org.mockito.ArgumentMatchers.any()))
+				.thenReturn(new AthleteResponse(42L, "Jan", "Nowak", 2010, Gender.MALE, true));
+		for (String group : List.of("", ",\"trainingGroupId\":null", ",\"trainingGroupId\":7")) {
+			mockMvc.perform(put("/api/athletes/42").contentType(MediaType.APPLICATION_JSON).content(body.formatted(group)))
+					.andExpect(status().isOk());
+		}
+		var captor = org.mockito.ArgumentCaptor.forClass(UpdateAthleteRequest.class);
+		verify(athleteService, org.mockito.Mockito.times(3))
+				.updateAthlete(org.mockito.ArgumentMatchers.eq(42L), captor.capture());
+		org.junit.jupiter.api.Assertions.assertEquals(List.of(false, true, false),
+				captor.getAllValues().stream().map(UpdateAthleteRequest::removesTrainingGroup).toList());
+		org.junit.jupiter.api.Assertions.assertEquals(7L, captor.getAllValues().get(2).newTrainingGroupId());
+
+		for (String group : List.of("\"7\"", "1.5", "0", "[]")) {
+			mockMvc.perform(put("/api/athletes/42").contentType(MediaType.APPLICATION_JSON)
+							.content(body.formatted(",\"trainingGroupId\":" + group)))
+					.andExpect(status().isBadRequest());
+		}
 	}
 
 	@Test

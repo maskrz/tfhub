@@ -222,6 +222,26 @@ class AthleteServiceTests {
 	}
 
 	@Test
+	void removesTrainingGroupOnExplicitNullOnlyWhenAllowed() {
+		TrainingGroup group = mock(TrainingGroup.class);
+		Athlete athlete = new Athlete("Jan", "Kowalski", 2010, Gender.MALE, group);
+		ReflectionTestUtils.setField(athlete, "id", 12L);
+		when(athleteRepository.findById(12L)).thenReturn(Optional.of(athlete));
+		when(athleteRepository.saveAndFlush(athlete)).thenReturn(athlete);
+		UpdateAthleteRequest request = new UpdateAthleteRequest("Jan", "Kowalski", 2010, Gender.MALE,
+				tools.jackson.databind.node.NullNode.getInstance(), null);
+
+		org.mockito.Mockito.doThrow(new pl.tfhub.api.athlete.exception.InvalidAthleteGroupException())
+				.when(accessScopeService).requireGroupWhenMissing(false);
+		assertThrows(pl.tfhub.api.athlete.exception.InvalidAthleteGroupException.class,
+				() -> athleteService.updateAthlete(12L, request));
+		assertEquals(group, athlete.getTrainingGroup());
+
+		org.mockito.Mockito.doNothing().when(accessScopeService).requireGroupWhenMissing(false);
+		assertEquals(null, athleteService.updateAthlete(12L, request).trainingGroupId());
+	}
+
+	@Test
 	void allowsUnchangedUniqueFieldsAndPreservesActiveStatus() {
 		Athlete athlete = new Athlete("Jan", "Kowalski", 2010, Gender.MALE);
 		ReflectionTestUtils.setField(athlete, "id", 12L);

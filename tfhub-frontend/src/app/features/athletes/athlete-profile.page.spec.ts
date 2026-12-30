@@ -281,6 +281,19 @@ describe('AthleteProfilePage', () => {
     expect(fixture.componentInstance.competitionResultsExpanded()).toBe(false);
   });
 
+  it('ignores results of the previous athlete that arrive after navigation', async () => {
+    const route = new Subject<ParamMap>();
+    const pending = new Subject<AthleteProfileResult[]>();
+    await createPage(athlete, () => pending, 'ADMIN', route);
+    route.next(convertToParamMap({ id: '8' }));
+    fixture.componentInstance.loadResults();
+    expect(fixture.componentInstance.historyLoading()).toBe(true);
+    route.next(convertToParamMap({ id: '9' }));
+    pending.next(results);
+    expect(fixture.componentInstance.history()).toEqual([]);
+    expect(fixture.componentInstance.historyLoading()).toBe(false);
+  });
+
   it('collapses competition results independently without losing filters or requesting data again', async () => {
     await createPage({ ...athlete, pzlaId: '163067' });
     const button = fixture.nativeElement.querySelector('[aria-controls="competition-results-content"]') as HTMLButtonElement;

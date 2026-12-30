@@ -702,6 +702,17 @@ describe('AthletesPage', () => {
     expect(api.getAll).toHaveBeenCalledTimes(1);
   });
 
+  it('sends an explicit null when an administrator removes the training group', async () => {
+    await createPage();
+    openEdit();
+    const select = fixture.nativeElement.querySelector('#athlete-training-group') as HTMLSelectElement;
+    select.selectedIndex = [...select.options].findIndex((option) => option.text === 'Bez przypisanej grupy');
+    select.dispatchEvent(new Event('change'));
+    submitAthleteForm();
+    expect(api.updateAthlete).toHaveBeenCalledWith(activeAthlete.id,
+      expect.objectContaining({ trainingGroupId: null }));
+  });
+
   it('edits an existing alias as part of the athlete update', async () => {
     await createPage(() => of([{ ...activeAthlete, aliases: ['Janek'] }, inactiveAthlete]));
     openEdit();

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, finalize, forkJoin } from 'rxjs';
+import { EMPTY, Subscription, catchError, finalize, forkJoin } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestResponse } from '../tests/test.model';
@@ -85,6 +85,7 @@ export class ResultsPage implements OnInit {
   private readonly testsApi = inject(TestsApiService);
   private readonly groupsApi = inject(TrainingGroupsApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private resultsRequest: Subscription | null = null;
 
   ngOnInit(): void {
     this.loadResults();
@@ -248,9 +249,10 @@ export class ResultsPage implements OnInit {
   }
 
   private loadResults(): void {
+    this.resultsRequest?.unsubscribe();
     this.loading.set(true);
     this.errorMessage.set(null);
-    forkJoin({
+    this.resultsRequest = forkJoin({
       results: this.api.getAll(this.selectedGroupIds()),
       athletes: this.athletesApi.getAll(),
       tests: this.testsApi.getAll(),

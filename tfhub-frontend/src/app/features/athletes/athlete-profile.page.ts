@@ -592,8 +592,11 @@ export class AthleteProfilePage implements OnInit {
     this.profileError.set(null);
     this.athlete.set(null);
     this.tests.set([]);
+    this.historyRequestId++;
     this.history.set([]);
     this.historyLoaded.set(false);
+    this.historyLoading.set(false);
+    this.historyError.set(null);
     this.appliedFilters = null;
 
     forkJoin({
@@ -805,18 +808,22 @@ export class AthleteProfilePage implements OnInit {
   }
 
   private refreshTestsAndHistory(): void {
+    const profileRequestId = this.profileRequestId;
     const currentSelection = [...this.selectedTestIds()];
     this.athletesApi
       .getTestsWithResults(this.athleteId)
       .pipe(
         take(1),
         catchError((error: unknown) => {
-          this.lookupError.set(this.getErrorMessage(error, 'tests'));
+          if (profileRequestId === this.profileRequestId) {
+            this.lookupError.set(this.getErrorMessage(error, 'tests'));
+          }
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((tests) => {
+        if (profileRequestId !== this.profileRequestId) return;
         this.tests.set(tests);
         const available = new Set(tests.map((test) => test.id));
         this.selectedTestIds.set(currentSelection.filter((id) => available.has(id)));

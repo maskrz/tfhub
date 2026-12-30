@@ -35,6 +35,8 @@ The form contains:
 - Gender
 - Training group and aliases
 
+Administrators can choose **Bez przypisanej grupy**; the request then sends an explicit `null` group, which removes the athlete from the group.
+
 There is no active/inactive field. The request sends the edited aliases along with personal and group data; the backend preserves the current active status and validates group alias conflicts atomically.
 
 ## Validation and errors

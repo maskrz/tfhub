@@ -142,6 +142,26 @@ describe('TrainingCompletePage', () => {
     expect(page.successMessage()).toBe('Uzupełnienie treningu zostało zapisane.');
   });
 
+  it('does not round stored thousandths that were not edited', async () => {
+    const detail = structuredClone(training);
+    detail.definitions[0].participations[0].executions[0].measuredResult = 12.345;
+    detail.definitions[0].participations[0].executions[1] = {
+      ...detail.definitions[0].participations[0].executions[1], status: 'RECORDED', measuredResult: 9.876,
+    };
+    await createPage(undefined, detail);
+    const page = fixture.componentInstance;
+    const existing = page.participants(0).at(0);
+    page.executionFor(existing, 9)!.controls.usesSpikes.setValue(true);
+    page.submit();
+    await fixture.whenStable();
+
+    const request = trainingsApi.complete.mock.calls[0][1] as CompleteTrainingRequest;
+    expect(request.update).toEqual([{
+      id: 10,
+      executionUpdates: [{ id: 16, status: 'RECORDED', measuredResult: 9.876, usesSpikes: true }],
+    }]);
+  });
+
   it('maps X and - to their execution statuses and submits spikes per segment', async () => {
     await createPage();
     const page = fixture.componentInstance;

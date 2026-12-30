@@ -432,13 +432,14 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
             const originalExecution = originalExecutions.get(execution.controls.id.value!);
             return originalExecution !== undefined &&
               (originalExecution.status !== execution.controls.status.value ||
-                originalExecution.measuredResult !== this.parseResult(execution.controls.measuredResult.value) ||
+                originalExecution.measuredResult !== this.updatedResult(execution, originalExecution.measuredResult) ||
                 originalExecution.usesSpikes !== execution.controls.usesSpikes.value);
           })
           .map((execution) => ({
             id: execution.controls.id.value!,
             status: execution.controls.status.value,
-            measuredResult: this.parseResult(execution.controls.measuredResult.value),
+            measuredResult: this.updatedResult(
+              execution, originalExecutions.get(execution.controls.id.value!)!.measuredResult),
             usesSpikes: execution.controls.usesSpikes.value,
           })),
       }))
@@ -450,6 +451,12 @@ export class TrainingCompletePage implements OnInit, OnDestroy {
         .filter((participant) => !currentIds.has(participant.id))
         .map((participant) => participant.id),
     };
+  }
+
+  /** Results are shown with hundredths; an unedited one keeps its stored thousandths. */
+  private updatedResult(execution: ExecutionForm, original: number | null): number | null {
+    const entered = this.parseResult(execution.controls.measuredResult.value);
+    return original !== null && entered === this.parseResult(formatResult(original)) ? original : entered;
   }
 
   private parseResult(value: string): number | null {

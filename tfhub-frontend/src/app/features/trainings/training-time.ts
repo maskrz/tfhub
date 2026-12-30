@@ -42,5 +42,7 @@ export function parseTimeSeconds(input: string, precision: 2 | 3 = 2): number | 
   const match = /^(?:(\d+):)?(\d+)(?:,(\d{1,3}))?$/.exec(normalized);
   if (!match) return null;
   const [, minutes, seconds, fraction] = match;
-  return Number(minutes ?? 0) * 60 + Number(seconds) + Number(`0.${fraction ?? '0'}`);
+  // Adding the fraction as a float gives values such as 4.5600000000000005, which the API rejects.
+  const thousandths = Number((fraction ?? '').padEnd(3, '0'));
+  return ((Number(minutes ?? 0) * 60 + Number(seconds)) * 1000 + thousandths) / 1000;
 }

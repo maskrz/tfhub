@@ -70,6 +70,13 @@ Required fields:
 | birthYear | Integer | Required, between 1900 and the current calendar year. |
 | gender | Gender enum | Required: MALE or FEMALE. |
 
+Optional fields:
+
+| Field | Type | Validation |
+|---|---|---|
+| trainingGroupId | Long or null | Positive integer, or null to remove the athlete from the group. |
+| aliases | List of String | See section 7. |
+
 Example request:
 
 ```json
@@ -102,6 +109,7 @@ Example:
 
 - Only existing athletes can be updated.
 - The following fields can be modified: `firstName`, `lastName`, `birthYear`, `gender`, `trainingGroupId` and `aliases`.
+- An omitted `trainingGroupId` keeps the current group. An explicit `null` removes the athlete from the group and is allowed only for administrators; other users receive HTTP 400.
 - The `active` field must not be modified by this operation.
 - First and last names must be trimmed before saving.
 - Duplicate detection uses `(firstName, lastName, birthYear)`.

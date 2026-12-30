@@ -43,7 +43,7 @@ Display results in a table with one athlete per row and one planned segment per 
 - Apply formatting after the result field loses focus. Invalid input is indicated by a red border without an inline validation message.
 - `X` means `COMPLETED_WITHOUT_RESULT`.
 - `-` means `NOT_COMPLETED`.
-- Existing API results with thousandths are rounded to hundredths for display and editing.
+- Existing API results with thousandths are rounded to hundredths for display and editing. A result the user did not change keeps its stored value.
 - The `K` checkbox records spike usage independently for that athlete and segment.
 
 New participants start with pending executions for every segment. The form may update those values before saving.

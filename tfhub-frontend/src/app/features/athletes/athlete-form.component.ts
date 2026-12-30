@@ -195,7 +195,8 @@ export class AthleteFormComponent {
       birthYear,
       gender,
       aliases,
-      ...(this.form.controls.trainingGroupId.value !== null
+      // When editing, an explicit null removes the athlete from the group; leaving it out would keep it.
+      ...(this.mode === 'EDIT' || this.form.controls.trainingGroupId.value !== null
         ? { trainingGroupId: this.form.controls.trainingGroupId.value }
         : {}),
     };
