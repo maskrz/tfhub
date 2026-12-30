@@ -32,8 +32,9 @@ its participants, attempts and currently linked test results. Deletion is
 allowed in every status, including when an attempt is unresolved; it does not
 stop the mat or clear its pending result. The dialog warns about this for
 active sessions. Previously deleted or unlinked results cannot be deleted
-again. Existing result authorization applies to every linked result; if any
-result cannot be deleted, the entire operation rolls back.
+again. Linked results of athletes the creator no longer trains are not deleted:
+they stay in the athlete's history as ordinary results. If the deletion fails,
+the entire operation rolls back.
 
 The coach creates a session, selects one test and a list of participants:
 registered athletes and/or people entered by name. A session can contain only
@@ -104,6 +105,10 @@ accepted attempts contribute:
 Create one existing `TestResult` for each registered athlete with at least one accepted
 attempt. Guests' accepted attempts and calculated final values are retained in
 the session, but no `TestResult` or athlete record is created for them.
+If the coach no longer trains a registered athlete, or the athlete is inactive,
+when the session ends, no `TestResult` is created for them. The session still
+ends, keeps their final value and stores the reason (`NOT_TRAINED` or
+`INACTIVE`), which the summary shows. The result is not added later.
 Do not create a result for a participant with no accepted attempts. Do
 not create a `TestResult` for each physical attempt or introduce a separate
 manual publication action or publication state.
@@ -148,7 +153,7 @@ unchanged. See [UC-201](use-cases/UC-201-add-result.md),
 The existing `ResultService.createResult` checks the acting user's current
 athlete access. Consequently, a session owner may retain access to a session
 while no longer being allowed to create a result for one of its participants.
-Such a session can be completed once the owner trains the participant again.
+Ending the session then skips that result, as described in section 4.
 
 ## 6. Implementation
 
@@ -172,9 +177,9 @@ guarantee recovery after reset or power loss.
 
 The implementation calculates final values, creates results through the result
 service and completes the session in one
-transaction. If a required result cannot be created, report the error and keep
-the session active; retain previously saved attempts. The owner can end the
-session only while training every registered participant with a result.
+transaction. If saving fails, report the error and keep the session active;
+retain previously saved attempts. The test must be active when the session is
+created and started; deactivating it later does not block ending the session.
 
 The Angular feature should follow existing feature-oriented organization,
 responsive UI and API-service conventions. Its navigation must distinguish
@@ -195,6 +200,9 @@ while a session is draft or active. New sessions and completion results use
 Migration `V24__allow_guest_testing_participants.sql` makes the participant
 athlete reference nullable and prevents a guest from linking to a `TestResult`.
 Existing registered participants and results are unchanged.
+Migration `V26__add_testing_result_omitted_reason.sql` adds the optional reason why
+a registered participant's final value has no `TestResult`. The API returns it as
+`resultOmittedReason`.
 
 The authenticated staff API is rooted at `/api/testing-sessions`. It provides
 `GET` and `POST` on the collection, `GET /{id}`, `DELETE /{id}`,
@@ -206,7 +214,8 @@ The authenticated staff API is rooted at `/api/testing-sessions`. It provides
 `POST /{id}/attempts/{attemptId}/acknowledge`,
 `POST /{id}/attempts/{attemptId}/decision`,
 `POST /{id}/attempts/{attemptId}/abandon`, and `POST /{id}/end`.
-Measurement submission carries `rawJson`; decisions are `ACCEPT` or `DISCARD`.
+Measurement submission carries `rawJson` of at most 16384 characters, checked before it is
+logged; `attemptTarget` is at most 100. Decisions are `ACCEPT` or `DISCARD`.
 An attempt intent uses a client-generated UUID and the browser's device ID.
 Session creation accepts `athleteIds` and optional `guestNames` arrays, with at
 least one participant across both. Adding a participant accepts exactly one of
@@ -241,6 +250,18 @@ logs can contain measurement data linked to an athlete; protect access and
 retention according to [security requirements](../security.md). A result that
 cannot be fully retrieved or decoded is not available as a complete payload.
 
+The coach can also close an open attempt without the mat, after a confirmation:
+
+- **Anuluj próbę** abandons an attempt that has no saved measurement.
+- **Zamknij pomiar bez maty** records the acknowledgement of a saved measurement
+  that the mat did not confirm. The measurement and its decision are kept.
+
+Both are offered only when the mat cannot finish the attempt: it is disconnected,
+it is a different mat, retrieving the result failed, or it is idle without the
+result. The old measurement can remain on the mat, so the coach is told to turn it
+off and on again. The view repeats this when a connected mat is measuring or holds
+a result while no attempt is open.
+
 Recovery scenarios:
 
 | Interruption | Recovery |
@@ -252,7 +273,7 @@ Recovery scenarios:
 
 If an attempt has no saved payload yet, the matching device's pending result
 must still be retrieved and successfully persisted before ACK. If no result
-is pending, the operator must investigate; the client cannot infer that an
+is pending, the operator can cancel the attempt; the client cannot infer that an
 unsaved result survived a reset.
 
 ## 7. Remaining limitations

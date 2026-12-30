@@ -22,6 +22,7 @@ import pl.tfhub.api.result.service.ResultService;
 import pl.tfhub.api.test.dto.response.TestResponse;
 import pl.tfhub.api.test.service.TestService;
 import pl.tfhub.api.testingsession.dto.TestingSessionDtos.*;
+import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
 import pl.tfhub.api.testingsession.repository.TestingSessionRepository;
 import pl.tfhub.api.testingsession.repository.TestingSessionRepository.AttemptRow;
@@ -97,7 +98,10 @@ public class TestingSessionService {
 		manageable(id);
 		List<Long> resultIds = repository.participants(id).stream()
 				.map(ParticipantRow::resultId).filter(java.util.Objects::nonNull).toList();
-		for (Long resultId : resultIds) results.deleteResult(resultId);
+		for (Long resultId : resultIds) {
+			// Results of athletes the owner no longer trains stay in those athletes' history.
+			if (results.canChangeResult(resultId)) results.deleteResult(resultId);
+		}
 		repository.deleteAttempts(id);
 		repository.deleteParticipants(id);
 		repository.deleteSession(id);
@@ -262,7 +266,8 @@ public class TestingSessionService {
 		requireStatus(session, "ACTIVE");
 		List<ParticipantRow> participants = repository.participants(id);
 		if (participants.stream().anyMatch(p -> hasOpenAttempt(p.id()))) throw conflict("Resolve the current attempt first");
-		requireCompatibleTest(session.testId(), session.protocol());
+		// The test was checked when the session started; deactivating it later must not block the session.
+		requireUnit(tests.getTestForResultUpdate(session.testId()), session.protocol());
 		for (ParticipantRow participant : participants) {
 			List<ContactMatMeasurement> accepted = repository.attempts(participant.id()).stream()
 					.filter(a -> "ACCEPT".equals(a.decision()))
@@ -275,12 +280,14 @@ public class TestingSessionService {
 			}
 			if (value.isPresent()) {
 				Long resultId = null;
-				if (participant.athleteId() != null) {
-					var result = results.createResult(new CreateResultRequest(participant.athleteId(), session.testId(),
+				ResultOmittedReason omitted = participant.athleteId() == null
+						? null : omittedReason(participant.athleteId());
+				if (participant.athleteId() != null && omitted == null) {
+					var result = results.createTestingSessionResult(new CreateResultRequest(participant.athleteId(), session.testId(),
 							session.date(), value.get(), pl.tfhub.api.result.enums.ResultType.TRAINING));
 					resultId = result.id();
 				}
-				repository.finalResult(participant.id(), value.get(), resultId);
+				repository.finalResult(participant.id(), value.get(), resultId, omitted);
 			}
 		}
 		repository.trainingResultType(id);
@@ -327,9 +334,17 @@ public class TestingSessionService {
 	}
 	private TestResponse requireCompatibleTest(long id, TestingProtocol protocol) {
 		TestResponse test = tests.getTest(id);
-		String unit = switch (protocol) { case CMJ -> "m"; case DJ -> "m/s"; case POGO -> "s"; };
-		if (!test.active() || !unit.equals(test.unit())) throw conflict("Test must be active and use unit " + unit);
+		if (!test.active()) throw conflict("Test must be active");
+		requireUnit(test, protocol);
 		return test;
+	}
+	private void requireUnit(TestResponse test, TestingProtocol protocol) {
+		String unit = switch (protocol) { case CMJ -> "m"; case DJ -> "m/s"; case POGO -> "s"; };
+		if (!unit.equals(test.unit())) throw conflict("Test must use unit " + unit);
+	}
+	private ResultOmittedReason omittedReason(long athleteId) {
+		if (!access.trainsAthlete(athleteId)) return ResultOmittedReason.NOT_TRAINED;
+		return athletes.getAthlete(athleteId).active() ? null : ResultOmittedReason.INACTIVE;
 	}
 	private boolean hasOpenAttempt(long participantId) {
 		return repository.attempts(participantId).stream().anyMatch(a -> !a.abandoned()
@@ -347,7 +362,7 @@ public class TestingSessionService {
 					a.abandoned(), a.acknowledgedAt() != null)).toList();
 			Long visibleResultId = p.resultId() != null && results.canViewResult(p.resultId()) ? p.resultId() : null;
 			participants.add(new Participant(p.id(), p.athleteId(), p.name(), p.order(), p.status(), p.finalValue(),
-					visibleResultId, attempts));
+					visibleResultId, p.omittedReason(), attempts));
 		}
 		return new Session(row.id(), row.ownerId(), row.ownerName(), row.protocol(), row.testId(), row.date(),
 				row.resultType(), row.target(), row.status(), row.createdAt(), row.completedAt(), participants, canManage(row));

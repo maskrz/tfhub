@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import pl.tfhub.api.result.enums.ResultType;
+import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
 
 @Repository
@@ -22,7 +23,7 @@ public class TestingSessionRepository {
 	public record SessionRow(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int target, String status, Instant createdAt, Instant completedAt) {}
 	public record ParticipantRow(long id, long sessionId, Long athleteId, String name, int order,
-			String status, BigDecimal finalValue, Long resultId) {}
+			String status, BigDecimal finalValue, Long resultId, ResultOmittedReason omittedReason) {}
 	public record AttemptRow(UUID id, long participantId, int sequence, String deviceId, String resultId,
 			String rawJson, String measurementStatus, String decision, Instant createdAt, Instant receivedAt,
 			Instant decidedAt, boolean abandoned, Instant acknowledgedAt) {}
@@ -67,7 +68,8 @@ public class TestingSessionRepository {
 		return jdbc.query("SELECT * FROM testing_participations WHERE session_id=? ORDER BY sequence_number",
 				(rs, row) -> new ParticipantRow(rs.getLong("id"), rs.getLong("session_id"), (Long) rs.getObject("athlete_id"),
 						rs.getString("athlete_name"), rs.getInt("sequence_number"), rs.getString("status"),
-						rs.getBigDecimal("final_value"), (Long) rs.getObject("result_id")), sessionId);
+						rs.getBigDecimal("final_value"), (Long) rs.getObject("result_id"),
+						omittedReason(rs.getString("result_omitted_reason"))), sessionId);
 	}
 
 	public void order(long participantId, int order) {
@@ -86,8 +88,9 @@ public class TestingSessionRepository {
 	public void trainingResultType(long sessionId) {
 		jdbc.update("UPDATE testing_sessions SET result_type='TRAINING' WHERE id=?", sessionId);
 	}
-	public void finalResult(long participantId, BigDecimal value, Long resultId) {
-		jdbc.update("UPDATE testing_participations SET final_value=?, result_id=? WHERE id=?", value, resultId, participantId);
+	public void finalResult(long participantId, BigDecimal value, Long resultId, ResultOmittedReason omittedReason) {
+		jdbc.update("UPDATE testing_participations SET final_value=?, result_id=?, result_omitted_reason=? WHERE id=?",
+				value, resultId, omittedReason == null ? null : omittedReason.name(), participantId);
 	}
 
 	public List<AttemptRow> attempts(long participantId) {
@@ -122,6 +125,9 @@ public class TestingSessionRepository {
 		jdbc.update("UPDATE testing_attempts SET acknowledged_at=COALESCE(acknowledged_at,CURRENT_TIMESTAMP) WHERE id=?", id);
 	}
 
+	private static ResultOmittedReason omittedReason(String value) {
+		return value == null ? null : ResultOmittedReason.valueOf(value);
+	}
 	private SessionRow sessionRow(ResultSet rs) throws SQLException {
 		return new SessionRow(rs.getLong("id"), rs.getLong("owner_id"), rs.getString("owner_name"),
 				TestingProtocol.valueOf(rs.getString("protocol")), rs.getLong("test_id"),

@@ -8,7 +8,8 @@ export interface TestingAttempt {
 }
 export interface TestingParticipant {
   id: number; athleteId: number | null; athleteName: string; sequenceNumber: number; status: ParticipantStatus;
-  finalValue: number | null; resultId: number | null; attempts: TestingAttempt[];
+  finalValue: number | null; resultId: number | null;
+  resultOmittedReason?: 'NOT_TRAINED' | 'INACTIVE' | null; attempts: TestingAttempt[];
 }
 export interface TestingSession {
   id: number; ownerId: number; ownerName: string; protocol: TestingProtocol; testId: number;

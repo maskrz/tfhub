@@ -28,6 +28,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.result.enums.ResultType;
 import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.testingsession.dto.TestingSessionDtos.*;
+import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
 import pl.tfhub.api.testingsession.service.TestingSessionService;
 import pl.tfhub.api.test.service.TestService;
@@ -229,7 +230,7 @@ class TestingSessionIntegrationTests {
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM testing_sessions", Integer.class));
 	}
 
-	@Test void deletionRollsBackWhenOwnerCannotDeleteOneOfTheLinkedResults() {
+	@Test void deletionKeepsResultsOfAthletesTheOwnerNoLongerTrains() {
 		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete, athlete2)).id());
 		for (Participant participant : session.participants()) {
 			UUID id = UUID.randomUUID();
@@ -241,14 +242,10 @@ class TestingSessionIntegrationTests {
 		}
 		service.end(session.id());
 		jdbc.update("UPDATE athletes SET training_group_id=NULL WHERE id=?", athlete2);
-		assertThrows(RuntimeException.class, () -> service.delete(session.id()));
-		assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM testing_sessions", Integer.class));
-		assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM testing_participations", Integer.class));
-		assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
-		assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
-		jdbc.update("UPDATE athletes SET training_group_id=? WHERE id=?", group, athlete2);
 		service.delete(session.id());
-		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
+		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM testing_sessions", Integer.class));
+		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
+		assertEquals(List.of(athlete2), jdbc.queryForList("SELECT athlete_id FROM test_results", Long.class));
 	}
 
 	@Test void deletionHandlesResultsAlreadyDeletedSeparately() {
@@ -380,7 +377,7 @@ class TestingSessionIntegrationTests {
 		assertEquals(payload, completed.participants().getFirst().attempts().getFirst().rawJson());
 	}
 
-	@Test void resultFailureRollsBackAllResultsAndCompletion() {
+	@Test void endingSkipsTheResultOfAnInactiveAthleteAndExplainsWhy() {
 		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete, athlete2)).id());
 		for (Participant participant : session.participants()) {
 			UUID id = UUID.randomUUID();
@@ -391,12 +388,55 @@ class TestingSessionIntegrationTests {
 			service.decision(session.id(), id, "ACCEPT");
 		}
 		jdbc.update("UPDATE athletes SET active=false WHERE id=?", athlete2);
-		assertThrows(RuntimeException.class, () -> service.end(session.id()));
+		Session ended = service.end(session.id());
+		assertEquals("COMPLETED", ended.status());
+		assertEquals(List.of(athlete), jdbc.queryForList("SELECT athlete_id FROM test_results", Long.class));
+		assertNull(ended.participants().getFirst().resultOmittedReason());
+		Participant skipped = ended.participants().getLast();
+		assertEquals("0.200", skipped.finalValue().toPlainString());
+		assertNull(skipped.resultId());
+		assertEquals(ResultOmittedReason.INACTIVE, skipped.resultOmittedReason());
+	}
+
+	@Test void resultFailureRollsBackAllResultsAndCompletion() {
+		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
+		saveAccepted(session, "0000000000000013", "\"jump_height_m\":0.2");
+		jdbc.execute("ALTER TABLE testing_sessions ADD CONSTRAINT test_no_completion CHECK (status <> 'COMPLETED')");
+		try {
+			assertThrows(RuntimeException.class, () -> service.end(session.id()));
+		} finally {
+			jdbc.execute("ALTER TABLE testing_sessions DROP CONSTRAINT test_no_completion");
+		}
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
 		assertEquals("ACTIVE", service.detail(session.id()).status());
 	}
 
-	@Test void ownerCanCompleteOnlyWhileTrainingTheAthlete() {
+	@Test void deactivatingTheTestDoesNotBlockAnActiveSession() {
+		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
+		saveAccepted(session, "0000000000000014", "\"jump_height_m\":0.2");
+		Session draft = create(TestingProtocol.CMJ, test, List.of(athlete));
+		jdbc.update("UPDATE tests SET active=false WHERE id=?", test);
+		assertThrows(RuntimeException.class, () -> service.start(draft.id()));
+		assertEquals("COMPLETED", service.end(session.id()).status());
+		assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
+	}
+
+	@Test void missingOrUnconfirmedMeasurementCanBeClosedWithoutTheMat() {
+		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
+		long participant = session.participants().getFirst().id();
+		UUID lost = UUID.randomUUID();
+		service.capture(session.id(), participant, new CaptureRequest(lost, "broken-mat"));
+		assertThrows(ResponseStatusException.class, () -> service.end(session.id()));
+		service.abandon(session.id(), lost);
+		UUID saved = UUID.randomUUID();
+		service.capture(session.id(), participant, new CaptureRequest(saved, "other-mat"));
+		service.measurement(session.id(), saved, raw("0000000000000015", "CMJ", "VALID", "\"jump_height_m\":0.2"));
+		service.decision(session.id(), saved, "ACCEPT");
+		service.acknowledge(session.id(), saved);
+		assertEquals("COMPLETED", service.end(session.id()).status());
+	}
+
+	@Test void onlyTheOwnerCanEndAndNoResultIsCreatedForAnAthleteTheyNoLongerTrain() {
 		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
 		UUID id = UUID.randomUUID();
 		service.capture(session.id(), session.participants().getFirst().id(), new CaptureRequest(id, "mat"));
@@ -404,15 +444,34 @@ class TestingSessionIntegrationTests {
 		service.acknowledge(session.id(), id);
 		service.decision(session.id(), id, "ACCEPT");
 		jdbc.update("UPDATE athletes SET training_group_id=NULL WHERE id=?", athlete);
-		assertThrows(RuntimeException.class, () -> service.end(session.id()));
-		assertEquals("ACTIVE", service.detail(session.id()).status());
 		login(admin, UserRole.ADMIN);
 		assertThrows(AccessDeniedException.class, () -> service.end(session.id()));
 		login(coach, UserRole.COACH);
+		Participant participant = service.end(session.id()).participants().getFirst();
+		assertEquals("0.300", participant.finalValue().toPlainString());
+		assertNull(participant.resultId());
+		assertEquals(ResultOmittedReason.NOT_TRAINED, participant.resultOmittedReason());
 		jdbc.update("UPDATE athletes SET training_group_id=? WHERE id=?", group, athlete);
-		assertEquals("COMPLETED", service.end(session.id()).status());
+		service.end(session.id());
+		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
+	}
+
+	@Test void linkedResultIsHiddenWhenTheAthleteLeavesLater() {
+		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
+		saveAccepted(session, "0000000000000022", "\"jump_height_m\":0.3");
+		assertNotNull(service.end(session.id()).participants().getFirst().resultId());
 		jdbc.update("UPDATE athletes SET training_group_id=NULL WHERE id=?", athlete);
 		assertNull(service.detail(session.id()).participants().getFirst().resultId());
+	}
+
+	@Test void limitsMeasurementSizeAndAttemptTarget() {
+		try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+			var validator = factory.getValidator();
+			assertTrue(validator.validate(new MeasurementRequest("x".repeat(16 * 1024))).isEmpty());
+			assertEquals(1, validator.validate(new MeasurementRequest("x".repeat(16 * 1024 + 1))).size());
+			assertEquals(1, validator.validate(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
+					ResultType.TRAINING, 101, List.of(athlete))).size());
+		}
 	}
 
 	@Test void dropJumpAndPogoFinalResultsUseCorrectUnitsAndSelection() {

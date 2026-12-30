@@ -166,7 +166,7 @@
               }
             } @else if (measurementState === 'armed') {
               <div class="measurement-circle measurement-circle--valid" role="status"><span aria-hidden="true">✓</span><strong>Można skakać</strong><small>Mata gotowa. Oczekiwanie na próbę.</small></div>
-              <p>Pomiar w toku.</p>
+              <p>Pomiar w toku. Aby anulować próbę, najpierw odłącz matę.</p>
             } @else if (measurementState === 'processing') {
               <div class="measurement-circle" [class.measurement-circle--prepare]="measurementColor() === 'prepare'"
                 [class.measurement-circle--valid]="measurementColor() === 'valid'" [class.measurement-circle--invalid]="measurementColor() === 'invalid'"
@@ -186,6 +186,14 @@
             }
             @if (retryRequired() && mat.connected()) {
               <button class="button button--secondary" type="button" [disabled]="busy()" (click)="retry()">Spróbuj ponownie</button>
+            }
+            @if (matNeedsRestart) {
+              <p role="status">Mata ma pomiar, który nie należy do otwartej próby. Wyłącz ją i włącz ponownie, a potem połącz.</p>
+            }
+            @if (closeAction; as action) {
+              <button class="button button--secondary" type="button" [disabled]="busy()" (click)="askToCloseAttempt(action)">
+                {{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar bez maty' }}
+              </button>
             }
           </div>
         }
@@ -242,7 +250,7 @@
                     </span>
                   } @empty { — }
                 </td>
-                <td>{{ best(p) }} @if (best(p) !== '—') { {{ resultUnit }} } @if (p.athleteId !== null && p.finalValue !== null && !p.resultId) { <small>(wynik usunięty lub niedostępny)</small> }</td>
+                <td>{{ best(p) }} @if (best(p) !== '—') { {{ resultUnit }} } @if (p.athleteId !== null && p.finalValue !== null && !p.resultId) { <small>({{ missingResultText(p) }})</small> }</td>
                 <td>{{ accepted(p) }}</td>
               </tr>
             }
@@ -255,6 +263,9 @@
     </section>
   }
 </main>
+@if (attemptToClose(); as item) {
+  <app-testing-attempt-confirmation [action]="item.action" [athleteName]="item.athleteName" (closed)="attemptDialogClosed($event)" />
+}
 @if (sessionToDelete(); as item) {
   <app-testing-session-delete-confirmation
     [session]="item" [testName]="sessionTestName(item)" [date]="formatDate(item.date)"

@@ -14,12 +14,14 @@ import { ContactMatService } from './contact-mat.service';
 import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
 import { TestingSessionDeleteConfirmationComponent } from './testing-session-delete-confirmation.component';
+import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-attempt-confirmation.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 
 @Component({
   selector: 'app-testing-sessions-page',
-  imports: [FormsModule, TestingSessionDeleteConfirmationComponent, SearchableSelectDropdownComponent, MultiSelectDropdownComponent],
+  imports: [FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
+    SearchableSelectDropdownComponent, MultiSelectDropdownComponent],
   templateUrl: './testing-sessions.page.html',
   styleUrl: './testing-sessions.page.scss',
 })
@@ -41,6 +43,7 @@ export class TestingSessionsPage implements OnInit {
   readonly busy = signal(false);
   readonly retryRequired = signal(false);
   readonly sessionToDelete = signal<TestingSession | null>(null);
+  readonly attemptToClose = signal<{ attempt: TestingAttempt; action: AttemptAction; athleteName: string } | null>(null);
   readonly deletionMessage = signal<string | null>(null);
   readonly loaded = signal(false);
   readonly query = signal('');
@@ -190,7 +193,7 @@ export class TestingSessionsPage implements OnInit {
   get measurementState(): 'prepare' | 'armed' | 'processing' | 'valid' | 'invalid' {
     const attempt = this.currentAttempt;
     if (attempt?.rawJson && !attempt.decision) return attempt.acceptable ? 'valid' : 'invalid';
-    if (this.busy() || this.mat.status()?.pendingId || (attempt?.rawJson && !attempt.acknowledged)) return 'processing';
+    if (this.busy() || (attempt && this.mat.status()?.pendingId) || (attempt?.rawJson && !attempt.acknowledged)) return 'processing';
     if (attempt && this.mat.connected() && (this.mat.status()?.state ?? 0) > 0) return 'armed';
     return 'prepare';
   }
@@ -199,6 +202,41 @@ export class TestingSessionsPage implements OnInit {
     return !!p && !!this.session()?.canManage && this.session()?.status === 'ACTIVE' && p.status === 'PENDING' && !this.busy()
       && this.mat.connected() && !!status && status.state === 0 && !status.pendingId
       && (!attempt || (!!this.currentAttempt && !attempt.rawJson && attempt.deviceId === this.mat.deviceId));
+  }
+  /** How the open attempt can be closed without the mat, or null while the mat can still finish it. */
+  get closeAction(): AttemptAction | null {
+    const attempt = this.unresolved, status = this.mat.status();
+    if (!attempt || !this.session()?.canManage || this.session()?.status !== 'ACTIVE') return null;
+    const matCanFinish = this.mat.connected() && this.mat.deviceId === attempt.deviceId && !this.retryRequired();
+    if (attempt.rawJson) return attempt.acknowledged || matCanFinish ? null : 'CLOSE';
+    return matCanFinish && (!status || status.state !== 0 || status.pendingId) ? null : 'CANCEL';
+  }
+  /** The mat is measuring or holds a result, but no attempt in this session is waiting for it. */
+  get matNeedsRestart(): boolean {
+    const status = this.mat.status();
+    return this.mat.connected() && !this.busy() && !this.unresolved && !!status && (status.state !== 0 || !!status.pendingId);
+  }
+  askToCloseAttempt(action: AttemptAction): void {
+    const attempt = this.unresolved;
+    if (attempt) this.attemptToClose.set({ attempt, action, athleteName: this.unresolvedOwner?.athleteName ?? '' });
+  }
+  attemptDialogClosed(confirmed: boolean): void {
+    const s = this.session(), pending = this.attemptToClose();
+    this.attemptToClose.set(null);
+    if (!confirmed || !s || !pending) return;
+    this.run(async () => {
+      this.session.set(await firstValueFrom(pending.action === 'CANCEL'
+        ? this.api.abandon(s.id, pending.attempt.id)
+        : this.api.acknowledge(s.id, pending.attempt.id)));
+      this.retryRequired.set(false);
+    });
+  }
+  missingResultText(participant: TestingParticipant): string {
+    switch (participant.resultOmittedReason) {
+      case 'NOT_TRAINED': return 'nie dodano do wyników: zawodnik nie był w grupie trenera';
+      case 'INACTIVE': return 'nie dodano do wyników: zawodnik był nieaktywny';
+      default: return 'wynik usunięty lub niedostępny';
+    }
   }
   primaryMetric(attempt: TestingAttempt): { value: number; unit: string } | null {
     if (!attempt.rawJson) return null;

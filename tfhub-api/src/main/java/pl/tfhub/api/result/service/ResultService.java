@@ -85,7 +85,19 @@ public class ResultService {
 		accessScopeService.requireAthleteWriteAccess(request.athleteId());
 		requireActiveAthlete(request.athleteId());
 		requireActiveTest(request.testId());
+		return saveNewResult(request);
+	}
 
+	/** Saves a result of a testing session, whose test may have been deactivated after the session started. */
+	@Transactional
+	public ResultResponse createTestingSessionResult(CreateResultRequest request) {
+		accessScopeService.requireCoach();
+		accessScopeService.requireAthleteWriteAccess(request.athleteId());
+		requireActiveAthlete(request.athleteId());
+		return saveNewResult(request);
+	}
+
+	private ResultResponse saveNewResult(CreateResultRequest request) {
 		TestResult result = new TestResult(
 				request.athleteId(),
 				request.testId(),
@@ -107,6 +119,13 @@ public class ResultService {
 	public boolean canViewResult(long id) {
 		return resultRepository.findById(id)
 				.map(result -> accessScopeService.canAccessAthlete(result.getAthleteId()))
+				.orElse(false);
+	}
+
+	@Transactional(readOnly = true)
+	public boolean canChangeResult(long id) {
+		return resultRepository.findById(id)
+				.map(result -> accessScopeService.trainsAthlete(result.getAthleteId()))
 				.orElse(false);
 	}
 

@@ -21,7 +21,7 @@ describe('testing session recovery', () => {
   let api: { list: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn>; acknowledge: ReturnType<typeof vi.fn>;
     measurement: ReturnType<typeof vi.fn>; capture: ReturnType<typeof vi.fn>; decision: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn>;
-    add: ReturnType<typeof vi.fn>; addGuest: ReturnType<typeof vi.fn> };
+    abandon: ReturnType<typeof vi.fn>; add: ReturnType<typeof vi.fn>; addGuest: ReturnType<typeof vi.fn> };
   let mat: { connected: ReturnType<typeof signal<boolean>>; deviceId: string; connect: ReturnType<typeof vi.fn>;
     error: ReturnType<typeof signal<string | null>>; supported: boolean;
     status: ReturnType<typeof signal<{ state: number; pendingId: string | null } | null>>;
@@ -50,6 +50,10 @@ describe('testing session recovery', () => {
       }),
       measurement: vi.fn(() => of(session)), capture: vi.fn(() => of(session)),
       decision: vi.fn(() => of(session)), create: vi.fn(() => of(session)), delete: vi.fn(() => of(undefined)),
+      abandon: vi.fn(() => {
+        session.participants[0].attempts[0].abandoned = true;
+        return of({ ...session });
+      }),
       add: vi.fn(() => of(session)), addGuest: vi.fn(() => of(session)),
     };
     mat = {
@@ -581,6 +585,88 @@ describe('testing session recovery', () => {
     await vi.waitFor(() => expect(page.busy()).toBe(false));
     TestBed.tick();
     await vi.waitFor(() => expect(mat.retrieveAndPersist).toHaveBeenCalledTimes(2));
+  });
+
+  async function openWorkspace() {
+    route.snapshot.paramMap = convertToParamMap({ id: '8' });
+    const fixture = TestBed.createComponent(TestingSessionsPage);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.busy()).toBe(false));
+    fixture.detectChanges();
+    const click = (text: string, scope = 'main') => {
+      const button = Array.from(fixture.nativeElement.querySelectorAll(`${scope} button`) as NodeListOf<HTMLButtonElement>)
+        .find(item => item.textContent?.includes(text));
+      if (!button) throw new Error(`Missing button: ${text}`);
+      button.click();
+      fixture.detectChanges();
+    };
+    return { fixture, page: fixture.componentInstance, click };
+  }
+
+  it('cancels an attempt whose measurement never arrived, after confirmation', async () => {
+    const attempt = session.participants[0].attempts[0];
+    attempt.rawJson = null; attempt.deviceResultId = null; attempt.decision = null;
+    const view = await openWorkspace();
+
+    view.click('Anuluj próbę');
+    view.click('Wróć', 'dialog');
+    expect(api.abandon).not.toHaveBeenCalled();
+    view.click('Anuluj próbę');
+    view.click('Anuluj próbę', 'dialog');
+
+    await vi.waitFor(() => expect(view.page.unresolved).toBeUndefined());
+    expect(api.abandon).toHaveBeenCalledWith(8, 'attempt');
+    expect(view.page.closeAction).toBeNull();
+  });
+
+  it('closes a saved measurement without the mat', async () => {
+    const view = await openWorkspace();
+
+    view.click('Zamknij pomiar bez maty');
+    view.click('Zamknij pomiar', 'dialog');
+
+    await vi.waitFor(() => expect(api.acknowledge).toHaveBeenCalledWith(8, 'attempt'));
+    await vi.waitFor(() => expect(view.page.unresolved).toBeUndefined());
+    expect(mat.reconcileSavedResult).not.toHaveBeenCalled();
+  });
+
+  it('does not offer to close an attempt that the connected mat can still finish', () => {
+    const attempt = session.participants[0].attempts[0];
+    attempt.rawJson = null; attempt.deviceResultId = null; attempt.decision = null;
+    page.session.set(session);
+    mat.connected.set(true);
+    mat.status.set({ state: 1, pendingId: null });
+    expect(page.closeAction).toBeNull();
+    mat.status.set({ state: 0, pendingId: 'fedcba9876543210' });
+    expect(page.closeAction).toBeNull();
+
+    page.retryRequired.set(true);
+    expect(page.closeAction).toBe('CANCEL');
+    page.retryRequired.set(false);
+    mat.status.set({ state: 0, pendingId: null });
+    expect(page.closeAction).toBe('CANCEL');
+    mat.status.set({ state: 1, pendingId: null });
+    mat.deviceId = 'other-mat';
+    expect(page.closeAction).toBe('CANCEL');
+    page.session.set({ ...session, canManage: false });
+    expect(page.closeAction).toBeNull();
+  });
+
+  it('explains that the mat must be restarted when it holds a result of no open attempt', async () => {
+    session.participants[0].attempts = [];
+    mat.connected.set(true);
+    mat.status.set({ state: 0, pendingId: 'fedcba9876543210' });
+    const view = await openWorkspace();
+    expect(view.fixture.nativeElement.textContent).toContain('Wyłącz ją i włącz ponownie');
+    expect(view.page.measurementState).toBe('prepare');
+    expect(view.page.canStart).toBe(false);
+  });
+
+  it('explains why a final value was not added to the results', async () => {
+    session.status = 'COMPLETED';
+    Object.assign(session.participants[0], { finalValue: 0.3, resultOmittedReason: 'NOT_TRAINED' });
+    const view = await openWorkspace();
+    expect(view.fixture.nativeElement.textContent).toContain('nie dodano do wyników: zawodnik nie był w grupie trenera');
   });
 
   it('shows an invalid saved result and only allows discarding it', async () => {

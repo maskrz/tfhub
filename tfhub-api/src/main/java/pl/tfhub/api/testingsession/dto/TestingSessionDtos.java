@@ -1,5 +1,6 @@
 package pl.tfhub.api.testingsession.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -12,13 +13,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import pl.tfhub.api.result.enums.ResultType;
+import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
 
 public final class TestingSessionDtos {
 	private TestingSessionDtos() {}
 
 	public record CreateRequest(@NotNull TestingProtocol protocol, @NotNull @Positive Long testId,
-			@NotNull LocalDate date, @NotNull ResultType resultType, @NotNull @Positive Integer attemptTarget,
+			@NotNull LocalDate date, @NotNull ResultType resultType, @NotNull @Positive @Max(100) Integer attemptTarget,
 			List<@NotNull @Positive Long> athleteIds, List<@NotBlank @Size(max = 201) String> guestNames) {
 		public CreateRequest {
 			if (attemptTarget == null) attemptTarget = 3;
@@ -43,13 +45,13 @@ public final class TestingSessionDtos {
 	public record ReorderRequest(@NotEmpty List<@NotNull @Positive Long> participationIds) {}
 	public record StatusRequest(@NotBlank String status) {}
 	public record CaptureRequest(@NotNull UUID attemptId, @NotBlank @Size(max = 256) String deviceId) {}
-	public record MeasurementRequest(@NotBlank String rawJson) {}
+	public record MeasurementRequest(@NotBlank @Size(max = 16 * 1024) String rawJson) {}
 	public record DecisionRequest(@NotBlank String decision) {}
 	public record Attempt(UUID id, int sequenceNumber, String deviceId, String deviceResultId,
 			String rawJson, String measurementStatus, String decision, Instant createdAt, Instant receivedAt,
 			Instant decidedAt, boolean acceptable, boolean abandoned, boolean acknowledged) {}
 	public record Participant(long id, Long athleteId, String athleteName, int sequenceNumber, String status,
-			BigDecimal finalValue, Long resultId, List<Attempt> attempts) {}
+			BigDecimal finalValue, Long resultId, ResultOmittedReason resultOmittedReason, List<Attempt> attempts) {}
 	public record Session(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int attemptTarget, String status, Instant createdAt,
 			Instant completedAt, List<Participant> participants, boolean canManage) {}

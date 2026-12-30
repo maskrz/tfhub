@@ -1,0 +1,19 @@
+<dialog #dialog class="confirmation-modal" aria-labelledby="close-attempt-title" (cancel)="onDialogCancel($event)">
+  <header class="modal-header">
+    <h2 id="close-attempt-title">{{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar bez maty' }}</h2>
+  </header>
+  <div class="modal-content">
+    <p class="training-name">{{ athleteName }}</p>
+    @if (action === 'CANCEL') {
+      <p class="confirmation-message">Ta próba nie ma zapisanego pomiaru. Po anulowaniu nie będzie można go już dodać.</p>
+    } @else {
+      <p class="confirmation-message">Pomiar jest już zapisany i pozostanie w sesji. Zostanie zamknięty bez potwierdzenia z maty.</p>
+    }
+    <p class="confirmation-message">Przed kolejną próbą wyłącz matę i włącz ją ponownie, aby usunąć z niej stary pomiar.</p>
+  </div>
+  <footer class="modal-footer">
+    <button type="button" class="button button--secondary" (click)="close(false)">Wróć</button>
+    <button type="button" class="button" [class.button--danger]="action === 'CANCEL'" [class.button--primary]="action === 'CLOSE'"
+      (click)="close(true)">{{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar' }}</button>
+  </footer>
+</dialog>
