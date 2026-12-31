@@ -1,6 +1,8 @@
 # Checklist: testing sessions with the real mat
 
-Everything here passes with a simulated mat in automated tests. It has **not** been confirmed on physical hardware. Use a phone with Chrome over HTTPS, a CMJ test, two people and a separate session that can be deleted afterwards.
+**Resolved:** accepted by the owner on 31.12.2026. Repeat it after changes to the mat's firmware or its connection.
+
+Use a phone with Chrome over HTTPS, a CMJ test, two people and a separate session that can be deleted afterwards.
 
 ## Normal use
 

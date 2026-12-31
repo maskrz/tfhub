@@ -28,14 +28,6 @@ Adding a page number to a request is not enough, because the browser now does wo
 
 Suggested order: results, trainings, testing sessions, athletes. Decide first: numbered pages or "Pokaż więcej", and how many rows per page.
 
-## 2. Testing sessions
-
-The redesign is done; see [Testing Sessions with Contact Mat](backend/testing-sessions-design.md).
-
-| # | Improvement | Why | Size |
-| --- | --- | --- | --- |
-| 2.1 | Check on the real mat | [The checklist](testing-session-mat-checklist.md) has not been run on physical hardware yet. | S |
-
 ## 3. Screens
 
 | # | Improvement | Why | Size |

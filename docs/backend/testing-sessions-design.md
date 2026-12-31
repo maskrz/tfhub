@@ -1,10 +1,10 @@
 # Testing Sessions with Contact Mat
 
-**Status:** In progress. The session API, persistence and Angular workflow are
-implemented; real-hardware verification remains incomplete.
+**Status:** Implemented. The owner accepted the
+[mat checklist](../testing-session-mat-checklist.md) on 31.12.2026.
 
 This document records the agreed testing-session workflow and the technical
-implementation limitations that must be resolved before release. Testing sessions
+implementation limitations. Testing sessions
 are distinct from training sessions and from login sessions.
 
 ## 1. Purpose and scope
@@ -310,8 +310,7 @@ unsaved result survived a reset.
 
 ## 7. Remaining limitations
 
-- The device and its BLE recovery path have not been verified on physical
-  hardware; see [the checklist](../testing-session-mat-checklist.md). A device reset cannot be distinguished from an ACK already processed;
+- A device reset cannot be distinguished from an ACK already processed;
   either way, an already persisted measurement remains available.
 - Abandoning an unreceived capture relies on the operator checking the same
   device is idle and has no pending result; the backend cannot verify BLE
