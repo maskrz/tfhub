@@ -583,6 +583,25 @@ describe('AthleteProfilePage', () => {
     expect(fixture.debugElement.query(By.directive(ResultFormModalComponent)).componentInstance.initialAthleteId).toBe(8);
   });
 
+  it('shows only the best result of a test on one day in the chart', async () => {
+    await createPage();
+    const component = fixture.componentInstance;
+    component.history.set([
+      ...results,
+      { ...results[2], id: 16, value: 5.6, type: 'TRAINING' },
+      { ...results[2], id: 17, value: 4.9 },
+      { ...results[0], id: 18, resultDate: '2024-06-01', value: 12.4 },
+    ]);
+    fixture.detectChanges();
+
+    const [run, jump] = component.chart()!.series;
+    expect(run.points.map((point) => point.id)).toEqual([11, 18]);
+    expect(run.path).toBe(`M ${run.points[0].x} ${run.points[0].y} L ${run.points[1].x} ${run.points[1].y}`);
+    expect(jump.points.map((point) => point.id)).toEqual([16]);
+    expect(fixture.nativeElement.querySelectorAll('.progress-chart circle')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelectorAll('.matrix tbody .result-value')).toHaveLength(6);
+  });
+
   it('spaces chart dates proportionally and separates or merges selected series scales', async () => {
     await createPage();
     const component = fixture.componentInstance;

@@ -843,9 +843,23 @@ export class AthleteProfilePage implements OnInit {
       });
   }
 
+  /** The chart shows one point per test and day: the best result. The matrix keeps all of them. */
+  private bestDailyResults(tests: TestResponse[]): AthleteProfileResult[] {
+    const higherIsBetter = new Map(tests.map((test) => [test.id, test.higherIsBetter]));
+    const best = new Map<string, AthleteProfileResult>();
+    for (const result of this.visibleHistory()) {
+      const key = `${result.testId}:${result.resultDate}`;
+      const current = best.get(key);
+      if (!current || (higherIsBetter.get(result.testId) ? result.value > current.value : result.value < current.value)) {
+        best.set(key, result);
+      }
+    }
+    return [...best.values()];
+  }
+
   private buildChart(): ProfileChart | null {
-    const results = this.visibleHistory();
     const selectedTests = this.selectedTests();
+    const results = this.bestDailyResults(selectedTests);
     if (results.length === 0 || selectedTests.length === 0) return null;
 
     const testIdsWithResults = new Set(results.map((result) => result.testId));
@@ -909,11 +923,7 @@ export class AthleteProfilePage implements OnInit {
         value: result.value,
         type: result.type,
       }));
-      const firstPointForDate = new Map<string, ChartPoint>();
-      for (const point of points) {
-        if (!firstPointForDate.has(point.date)) firstPointForDate.set(point.date, point);
-      }
-      const path = [...firstPointForDate.values()]
+      const path = points
         .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
         .join(' ');
       return {

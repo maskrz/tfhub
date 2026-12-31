@@ -216,6 +216,7 @@ Important:
 
 - The chart must update when the loaded result set changes.
 - It must reflect edits made to individual results.
+- When an athlete has several results of the same test on one day, show only the best one, whether it is a training or competition result. The test's `higherIsBetter` decides which is best. The matrix still shows all of them.
 - Each test should have a distinct and consistent color in the chart and legend.
 - Missing results on a date must not be interpreted as zero.
 - Keep the chart readable on desktop and mobile.
@@ -267,6 +268,7 @@ Do not modify backend code as part of this frontend UC.
 - [ ] Mobile editing uses a single tap.
 - [ ] No delete action is available for TFHub test results in the profile.
 - [ ] The chart uses actual dates with proportional X-axis spacing.
+- [ ] The chart shows only the best result of a test on each day; the matrix shows all of them.
 - [ ] Tests with the same unit share a scale by default.
 - [ ] Tests with different units use separate scales.
 - [ ] Selected series can be moved to a separate scale.
