@@ -129,16 +129,18 @@ form { display: grid; gap: 1rem; }
 .athlete-name { min-width: 10rem; }
 .athlete-name { color: #20283a; font-weight: 600; }
 .segment-distance { color: #59667e; display: block; font-size: .82rem; font-weight: 400; margin-top: .15rem; }
-.results-table td { min-width: 11rem; }
+.results-table td { min-width: 10.5rem; }
+.field-names { display: flex; font-size: .82rem; font-weight: 400; gap: .65rem; margin-top: .35rem; }
+.field-names span:first-child { width: 6rem; }
 
 .result-cell {
   align-items: center;
   display: flex;
-  flex-wrap: wrap;
   gap: .65rem;
 }
 
 .result-input { max-width: 6rem; }
+.result-cell .spikes-control { justify-content: center; width: 2.25rem; }
 .spikes-control {
   align-items: center;
   color: #20283a;
@@ -185,11 +187,41 @@ form { display: grid; gap: 1rem; }
 }
 .success-toast button:focus-visible { outline: 2px solid #236b3a; outline-offset: 2px; }
 
-@media (max-width: 600px) {
-  .page-heading { margin-bottom: 1rem; }
-  .form-actions { display: grid; grid-template-columns: 1fr 1fr; }
+/* Phone layout; shown by phoneScreen(), so the width matches it. */
+.view-switcher { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; }
+.view-switcher .button { padding-inline: .5rem; }
+.phone-picker { display: grid; gap: .5rem; grid-template-columns: 3rem minmax(0, 1fr) 3rem; margin-top: 1rem; }
+.phone-picker .button { font-size: 1.4rem; min-height: var(--field-height); padding: 0; }
+.phone-progress { margin-top: .4rem; }
+.all-spikes { align-items: center; color: #20283a; display: flex; gap: .5rem; margin-top: .5rem; min-height: 2.75rem; }
+.all-spikes input,
+.phone-fields .spikes-control input { accent-color: var(--brand-primary); height: 1.3rem; width: 1.3rem; }
+.phone-fields { list-style: none; margin: .5rem 0 0; padding: 0; }
+.phone-fields li {
+  align-items: center;
+  border-top: 1px solid #e1e5ec;
+  display: grid;
+  gap: .65rem;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  padding: .5rem 0;
+}
+.phone-label { color: #20283a; font-weight: 600; overflow-wrap: anywhere; }
+.phone-fields .result-input { scroll-margin-bottom: 6rem; }
+
+@media (max-width: 700px) {
+  .page-heading { margin-bottom: 0; }
+  .form-actions {
+    background: var(--surface-card);
+    border-top: 1px solid var(--surface-border);
+    bottom: 0;
+    margin-inline: calc(-1 * var(--page-gutter-mobile));
+    padding: .6rem var(--page-gutter-mobile);
+    position: sticky;
+    z-index: 5;
+  }
+  .form-actions { display: grid; grid-template-columns: auto 1fr; }
   .form-actions .button { width: 100%; }
   .results-table th,
   .results-table td { padding: .55rem; }
-  .success-toast { left: 1rem; }
+  .success-toast { bottom: auto; left: 1rem; top: 1rem; }
 }

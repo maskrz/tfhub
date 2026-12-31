@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
+import { isAccessDenied } from '../../shared/access-denied';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { TrainingAssignmentType, TrainingDetails } from './training.model';
@@ -58,6 +59,7 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
   readonly submitting = signal(false);
   readonly attemptedSubmit = signal(false);
   readonly loadError = signal<string | null>(null);
+  readonly accessDenied = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly assignmentError = signal<string | null>(null);
   readonly assignmentType = signal<TrainingAssignmentType>('GROUP');
@@ -208,10 +210,12 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
   private loadTraining(): void {
     this.loading.set(true);
     this.loadError.set(null);
+    this.accessDenied.set(false);
     this.trainingsApi.getById(this.trainingId).pipe(
       take(1),
       catchError((error: unknown) => {
         this.loadError.set(this.getErrorMessage(error));
+        this.accessDenied.set(isAccessDenied(error));
         return EMPTY;
       }),
       finalize(() => this.loading.set(false)),

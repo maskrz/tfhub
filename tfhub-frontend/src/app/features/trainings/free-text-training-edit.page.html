@@ -11,7 +11,9 @@
   } @else if (loadError(); as message) {
     <div class="form-error" role="alert">
       <p>{{ message }}</p>
-      <button type="button" class="button button--secondary" (click)="retry()">Spróbuj ponownie</button>
+      @if (!accessDenied()) {
+        <button type="button" class="button button--secondary" (click)="retry()">Spróbuj ponownie</button>
+      }
     </div>
   } @else if (training()) {
     @if (errorMessage(); as message) {

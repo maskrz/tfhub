@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
@@ -100,7 +101,8 @@ describe('TrainingCompletePage', () => {
     expect(fixture.nativeElement.querySelectorAll('.results-table tfoot th')).toHaveLength(3);
     expect(fixture.nativeElement.querySelector('.results-table tfoot').textContent).toContain('Odcinek 2');
     expect(fixture.nativeElement.querySelector('.results-table tfoot').textContent).toContain('400 m / 1 min 30 s');
-    expect(fixture.nativeElement.querySelector('.spikes-control span')?.textContent).toBe('K');
+    expect(fixture.nativeElement.querySelector('.results-table thead .field-names').textContent).toBe('CzasKolce');
+    expect(fixture.nativeElement.querySelector('.phone-fields')).toBeNull();
     expect(fixture.nativeElement.querySelector('footer a').getAttribute('href')).toBe('/trainings');
   });
 
@@ -374,5 +376,91 @@ describe('TrainingCompletePage', () => {
 
     expect(fixture.componentInstance.loadError()).toBeNull();
     expect(fixture.componentInstance.definitions.length).toBe(2);
+  });
+
+  describe('on a phone', () => {
+    const host = () => fixture.nativeElement as HTMLElement;
+    const labels = () => [...host().querySelectorAll('.phone-label')].map((label) => label.firstChild!.textContent!.trim());
+    const inputs = () => [...host().querySelectorAll<HTMLInputElement>('.phone-fields .result-input')];
+    const press = (text: string) => {
+      const button = [...host().querySelectorAll('button')].find((item) =>
+        item.textContent?.trim() === text || item.getAttribute('aria-label') === text)!;
+      button.click();
+      fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+      await createPage();
+      fixture.componentInstance.onAthletesChange(0, [20, 21]);
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows one athlete with all segments and moves between athletes', () => {
+      expect(host().querySelector('.results-table')).toBeNull();
+      expect(labels()).toEqual(['Odcinek 1', 'Odcinek 2']);
+      expect(inputs().map((input) => input.value)).toEqual(['52,40', '']);
+      expect(host().querySelector('option')?.textContent).toBe('Jan Kowalski (1/2)');
+      expect(host().querySelector('.phone-progress')?.textContent).toBe('Uzupełniono 1 z 2');
+
+      press('Następny zawodnik');
+      expect(inputs().map((input) => input.value)).toEqual(['', '']);
+      expect(inputs()[0].getAttribute('aria-label')).toBe('Wynik: Anna Nowak, odcinek 1');
+    });
+
+    it('shows one segment with all athletes and keeps what was typed in the other view', () => {
+      inputs()[1].value = '27,1';
+      inputs()[1].dispatchEvent(new Event('input'));
+      press('Według odcinka');
+      expect(labels()).toEqual(['Jan Kowalski', 'Anna Nowak']);
+      press('Następny odcinek');
+      expect(inputs().map((input) => input.value)).toEqual(['27,1', '']);
+    });
+
+    it('sets the spikes of every segment of the athlete at once', () => {
+      const page = fixture.componentInstance;
+      const all = () => host().querySelector('.all-spikes input') as HTMLInputElement;
+      expect(all().indeterminate).toBe(true);
+      all().click();
+      fixture.detectChanges();
+      expect(page.participants(0).at(0).controls.executions.controls.map((item) => item.controls.usesSpikes.value))
+        .toEqual([true, true]);
+      expect(page.participants(0).at(1).controls.executions.controls.map((item) => item.controls.usesSpikes.value))
+        .toEqual([false, false]);
+      all().click();
+      fixture.detectChanges();
+      expect(page.spikesState(page.participants(0).at(0))).toBe('none');
+    });
+
+    it('goes to the next field with Enter instead of saving', () => {
+      document.body.appendChild(host());
+      inputs()[0].focus();
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      inputs()[0].dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(inputs()[1]);
+      expect(trainingsApi.complete).not.toHaveBeenCalled();
+    });
+
+    it('shows the athlete whose result is invalid when saving', async () => {
+      const page = fixture.componentInstance;
+      const execution = page.executionFor(page.participants(0).at(1), 9)!;
+      execution.controls.measuredResult.setValue('1:72');
+      page.resultChanged(execution);
+      page.submit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(trainingsApi.complete).not.toHaveBeenCalled();
+      expect(inputs()[1].value).toBe('1:72');
+      expect(inputs()[1].getAttribute('aria-invalid')).toBe('true');
+    });
+  });
+
+  it('does not offer trying again when the access is denied', async () => {
+    await createPage(undefined, { ...training, canManage: false });
+    expect(fixture.nativeElement.textContent).toContain('Możesz tylko przeglądać');
+    expect(fixture.nativeElement.textContent).not.toContain('Spróbuj ponownie');
   });
 });

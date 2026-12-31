@@ -13,6 +13,7 @@ import {
 } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 import { formatRestMinutes } from './training-rest-time';
+import { isAccessDenied } from '../../shared/access-denied';
 import { formatDate } from '../../shared/format';
 import { formatFreeTextTraining, formatTempoTraining } from './training-copy';
 
@@ -27,6 +28,7 @@ export class TrainingDetailsPage implements OnInit {
   readonly training = signal<TrainingDetails | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
+  readonly accessDenied = signal(false);
   readonly completing = signal(false);
   readonly actionError = signal<string | null>(null);
   readonly copying = signal(false);
@@ -145,10 +147,12 @@ export class TrainingDetailsPage implements OnInit {
   private loadTraining(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.accessDenied.set(false);
     this.trainingsApi.getById(this.trainingId).pipe(
       take(1),
       catchError((error: unknown) => {
         this.errorMessage.set(this.getErrorMessage(error));
+        this.accessDenied.set(isAccessDenied(error));
         return EMPTY;
       }),
       finalize(() => this.loading.set(false)),

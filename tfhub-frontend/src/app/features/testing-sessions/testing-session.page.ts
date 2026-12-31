@@ -16,6 +16,7 @@ import { TestingSessionsApiService } from './testing-sessions-api.service';
 import { SessionEndSummary, TestingSessionEndConfirmationComponent } from './testing-session-end-confirmation.component';
 import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-attempt-confirmation.component';
 import { TestingSessionOwnerDialogComponent } from './testing-session-owner-dialog.component';
+import { isAccessDenied } from '../../shared/access-denied';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { RowMenuComponent } from '../../shared/row-menu.component';
 import { keepScreenOn } from '../../shared/keep-screen-on';
@@ -42,6 +43,7 @@ export class TestingSessionPage implements OnInit {
   readonly athletes = signal<AthleteResponse[]>([]);
   readonly tests = signal<TestResponse[]>([]);
   readonly error = signal<string | null>(null);
+  readonly accessDenied = signal(false);
   readonly busy = signal(false);
   readonly retryRequired = signal(false);
   readonly attemptToClose = signal<{ attempt: TestingAttempt; action: AttemptAction; athleteName: string } | null>(null);
@@ -85,6 +87,7 @@ export class TestingSessionPage implements OnInit {
       switchMap(([id]) => {
         this.session.set(null);
         this.error.set(null);
+        this.accessDenied.set(false);
         this.busy.set(true);
         const request = !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))
           ? throwError(() => new Error('Nieprawidłowy identyfikator sesji z matą.'))
@@ -427,6 +430,7 @@ export class TestingSessionPage implements OnInit {
     action().catch((error: unknown) => this.showError(error)).finally(() => this.busy.set(false));
   }
   private showError(error: unknown): void {
+    this.accessDenied.set(isAccessDenied(error));
     if (error instanceof HttpErrorResponse) {
       this.error.set(error.error?.detail || 'Operacja nie powiodła się. Sprawdź uprawnienia i dane sesji.');
       // A conflict usually means that another trainer changed the session; show its current state.

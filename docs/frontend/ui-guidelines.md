@@ -103,7 +103,7 @@ Stopka jest renderowana przez `AppShellComponent` i nie może być powielana w w
 ## 6. Responsywność
 
 - Projektować mobile-first i dostosować układ do telefonów, tabletów i komputerów.
-- Na małych ekranach układać treść w jednej kolumnie, zapewnić czytelne cele dotykowe i nie wymagać poziomego przewijania całej strony.
+- Na małych ekranach układać treść w jednej kolumnie, zapewnić cele dotykowe o wysokości około 44 px (na ekranach dotykowych) i nie wymagać poziomego przewijania całej strony.
 - Dla danych listowych preferować karty na telefonach; na większych ekranach stosować tabele, jeśli ułatwiają porównywanie rekordów.
 - Zachować kolejność informacji, dostępność akcji oraz rozpoznawalność stanów również w układzie mobilnym.
 - Nie dodawać mobilnych funkcji lub akcji, których nie określają wymagania danego widoku.

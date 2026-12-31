@@ -34,7 +34,7 @@ The training must have a date before this task is available. The first successfu
 
 ## 5. Execution Data
 
-Display results in a table with one athlete per row and one planned segment per column. Each athlete/segment cell has a result input and an independent spikes checkbox labeled `K`.
+Display results in a table with one athlete per row and one planned segment per column. Each athlete/segment cell has a result input and an independent spikes checkbox. The heading of each segment names both: **Czas** and **Kolce**. Screens up to 700 px wide use the phone layout from section 7 instead.
 
 - An empty result means `PENDING`.
 - A valid time means `RECORDED`; zero is valid and values are submitted as seconds. Accept seconds with an optional fractional part, or minutes and seconds with an optional fractional part.
@@ -44,7 +44,7 @@ Display results in a table with one athlete per row and one planned segment per 
 - `X` means `COMPLETED_WITHOUT_RESULT`.
 - `-` means `NOT_COMPLETED`.
 - Existing API results with thousandths are rounded to hundredths for display and editing. A result the user did not change keeps its stored value.
-- The `K` checkbox records spike usage independently for that athlete and segment.
+- The **Kolce** checkbox records spike usage independently for that athlete and segment.
 
 New participants start with pending executions for every segment. The form may update those values before saving.
 
@@ -61,7 +61,16 @@ New participants start with pending executions for every segment. The form may u
 
 ## 7. UI Requirements
 
-Follow existing TFHub form, athlete-selector, validation, loading/error and responsive patterns. Keep the results table horizontally usable on narrow screens. All user-facing text is in Polish.
+Follow existing TFHub form, athlete-selector, validation, loading/error and responsive patterns. Keep the results table horizontally usable on narrow computer windows. All user-facing text is in Polish.
+
+On screens up to 700 px wide, the table is replaced by one of two views, and the user can switch between them at any time without losing entered values:
+
+- **Według zawodnika** (opened first): one athlete with all of their segments, and **Kolce we wszystkich odcinkach**, which sets the spikes of every segment of that athlete.
+- **Według odcinka**: one segment with all athletes.
+
+A list and the previous/next buttons choose the athlete or the segment and show how many results are filled in. The keyboard's next key moves to the next field and does not save. **Zapisz uzupełnienie** stays visible at the bottom and saves everything together. If a result is invalid, saving opens the athlete or segment it belongs to and moves to that field.
+
+When access is denied, show only the message and the link back, without **Spróbuj ponownie**.
 
 ## 8. Out of Scope
 
@@ -74,11 +83,11 @@ Follow existing TFHub form, athlete-selector, validation, loading/error and resp
 2. Historical participants remain available after their current group changes.
 3. New assignments are limited to athletes currently in the training group.
 4. The same athlete cannot appear in multiple definitions.
-5. Athlete rows and segment columns provide per-cell time, `X`, `-`, and `K` controls; these map to all four execution statuses and independent spike usage.
+5. Athlete rows and segment columns provide per-cell time, `X`, `-`, and **Kolce** controls; these map to all four execution statuses and independent spike usage.
 6. Existing IDs and segment associations are preserved.
 7. Recorded execution prevents removal or reassignment of its participant.
 8. Backend errors preserve form changes.
 9. After success, the user remains on the completion view and can dismiss the success notice or allow it to close after five seconds.
-10. The UI is consistent with TFHub and usable on mobile devices.
+10. The UI is consistent with TFHub. A phone shows one athlete or one segment at a time, without horizontal scrolling.
 11. A successful save marks a planned training as completed; failed saves leave its status unchanged.
 12. FREE_TEXT trainings are not offered this participation/execution flow.

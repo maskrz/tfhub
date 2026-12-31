@@ -11,6 +11,7 @@ import {
   UpdateTrainingResponse,
 } from './training.model';
 import { formatRestMinutes, parseRestDuration } from './training-rest-time';
+import { isAccessDenied } from '../../shared/access-denied';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { trainingReturnLink } from './training-return-link';
 import { TrainingsApiService } from './trainings-api.service';
@@ -92,6 +93,7 @@ export class TrainingEditPage implements OnInit, PageWithForm {
   readonly attemptedSubmit = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
+  readonly accessDenied = signal(false);
   readonly form = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
@@ -199,10 +201,12 @@ export class TrainingEditPage implements OnInit, PageWithForm {
   private loadTraining(id: number): void {
     this.loading.set(true);
     this.loadError.set(null);
+    this.accessDenied.set(false);
     this.trainingsApi.getById(id).pipe(
       take(1),
       catchError((error: unknown) => {
         this.loadError.set(this.getLoadError(error));
+        this.accessDenied.set(isAccessDenied(error));
         return EMPTY;
       }),
       finalize(() => this.loading.set(false)),

@@ -409,3 +409,9 @@ td[data-label='Wybór']::before { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .button, .status-toggle, .status-toggle__track, .status-toggle__track::after { transition: none; }
 }
+
+/* About 44 px for a finger; with a mouse the tables stay compact. */
+@media (pointer: coarse) {
+  .sort-button, .status-toggle, .skip-button, .checkbox { min-height: 2.75rem; }
+  .icon-button { min-height: 2.75rem; min-width: 2.75rem; }
+}

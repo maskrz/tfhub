@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnDestroy, OnInit, afterNextRender, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,7 +15,9 @@ import {
 } from './training.model';
 import { trainingReturnLink } from './training-return-link';
 import { TrainingsApiService } from './trainings-api.service';
+import { isAccessDenied } from '../../shared/access-denied';
 import { formatDate } from '../../shared/format';
+import { phoneScreen } from '../../shared/phone-screen';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { formatRestMinutes } from './training-rest-time';
 import { formatResult, normalizeTimeInput, parseTimeSeconds } from './training-time';
@@ -40,6 +42,25 @@ type DefinitionForm = FormGroup<{
   id: FormControl<number>;
   participations: FormArray<ParticipationForm>;
 }>;
+
+/** On a phone the coach fills in one athlete with all segments, or one segment with all athletes. */
+type PhoneView = 'athlete' | 'segment';
+
+interface PhoneItem {
+  id: number;
+  label: string;
+  filled: number;
+  total: number;
+}
+
+interface PhoneField {
+  label: string;
+  detail: string | null;
+  inputId: string;
+  resultLabel: string;
+  spikesLabel: string;
+  execution: ExecutionForm;
+}
 
 const executionValidator: ValidatorFn = (control) => {
   const form = control as ExecutionForm;
@@ -91,8 +112,13 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
   readonly attemptedSubmit = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
+  readonly accessDenied = signal(false);
   readonly assignmentMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+  readonly phone = phoneScreen();
+  readonly phoneView = signal<PhoneView>('athlete');
+  /** The chosen athlete or segment ID by view and definition; the first one until something is chosen. */
+  private readonly phoneChoice = signal<Record<string, number>>({});
   readonly form = new FormGroup({
     definitions: new FormArray<DefinitionForm>([]),
   });
@@ -103,6 +129,7 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
   private readonly trainingsApi = inject(TrainingsApiService);
   private readonly athletesApi = inject(AthletesApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private trainingId = 0;
   private athleteLoadId = 0;
   private successTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -243,7 +270,10 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
     this.errorMessage.set(null);
     this.dismissSuccessMessage();
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.showFirstInvalidResult();
+      return;
+    }
     this.submitting.set(true);
     this.trainingsApi.complete(this.trainingId, this.toRequest()).pipe(
       take(1),
@@ -275,13 +305,119 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
     );
   }
 
+  phoneItems(definitionIndex: number): PhoneItem[] {
+    const participants = this.participants(definitionIndex).controls;
+    const item = (id: number, label: string, executions: (ExecutionForm | undefined)[]): PhoneItem => ({
+      id,
+      label,
+      filled: executions.filter((execution) => execution?.controls.measuredResult.value.trim()).length,
+      total: executions.length,
+    });
+    if (this.phoneView() === 'athlete') {
+      return participants.map((participant) => item(
+        participant.controls.athleteId.value, this.athleteName(participant), participant.controls.executions.controls));
+    }
+    return this.training()!.definitions[definitionIndex].segments.map((segment) => item(
+      segment.id,
+      `Odcinek ${segment.sequenceNumber} – ${segment.distanceM} m`,
+      participants.map((participant) => this.executionFor(participant, segment.id))));
+  }
+
+  phonePosition(definitionIndex: number): number {
+    const chosen = this.phoneChoice()[this.phoneChoiceKey(definitionIndex)];
+    return Math.max(0, this.phoneItems(definitionIndex).findIndex((item) => item.id === chosen));
+  }
+
+  onPhoneItemChange(definitionIndex: number, event: Event): void {
+    this.choosePhoneItem(definitionIndex, Number((event.target as HTMLSelectElement).value));
+  }
+
+  movePhone(definitionIndex: number, step: number): void {
+    const next = this.phoneItems(definitionIndex)[this.phonePosition(definitionIndex) + step];
+    if (next) this.choosePhoneItem(definitionIndex, next.id);
+  }
+
+  phoneFields(definitionIndex: number): PhoneField[] {
+    const participants = this.participants(definitionIndex).controls;
+    const segments = this.training()!.definitions[definitionIndex].segments;
+    const position = this.phonePosition(definitionIndex);
+    const byAthlete = this.phoneView() === 'athlete';
+    const pairs = byAthlete
+      ? segments.map((segment) => ({ participant: participants[position], segment }))
+      : participants.map((participant) => ({ participant, segment: segments[position] }));
+    return pairs.flatMap(({ participant, segment }) => {
+      const execution = this.executionFor(participant, segment.id);
+      return execution ? [{
+        label: byAthlete ? `Odcinek ${segment.sequenceNumber}` : this.athleteName(participant),
+        detail: byAthlete ? this.segmentPlanLabel(segment.distanceM, segment.restAfterSeconds) : null,
+        inputId: this.resultInputId(definitionIndex, participant.controls.athleteId.value, segment.id),
+        resultLabel: this.resultAriaLabel(participant, segment.sequenceNumber),
+        spikesLabel: this.spikesAriaLabel(participant, segment.sequenceNumber),
+        execution,
+      }] : [];
+    });
+  }
+
+  spikesState(participant: ParticipationForm): 'all' | 'some' | 'none' {
+    const executions = participant.controls.executions.controls;
+    const used = executions.filter((execution) => execution.controls.usesSpikes.value).length;
+    return used === 0 ? 'none' : used === executions.length ? 'all' : 'some';
+  }
+
+  setAllSpikes(participant: ParticipationForm, event: Event): void {
+    const usesSpikes = (event.target as HTMLInputElement).checked;
+    for (const execution of participant.controls.executions.controls) {
+      execution.controls.usesSpikes.setValue(usesSpikes);
+    }
+  }
+
+  /** The phone keyboard's "next" key must not save the training. */
+  focusNextField(event: Event): void {
+    event.preventDefault();
+    const input = event.target as HTMLInputElement;
+    const inputs = [...input.closest('.phone-fields')!.querySelectorAll<HTMLInputElement>('.result-input')];
+    const next = inputs[inputs.indexOf(input) + 1];
+    if (next) next.focus();
+    else input.blur();
+  }
+
+  private athleteName(participant: ParticipationForm): string {
+    return `${participant.controls.firstName.value} ${participant.controls.lastName.value}`;
+  }
+
+  private phoneChoiceKey(definitionIndex: number): string {
+    return `${this.phoneView()}-${definitionIndex}`;
+  }
+
+  private choosePhoneItem(definitionIndex: number, id: number): void {
+    this.phoneChoice.update((choice) => ({ ...choice, [this.phoneChoiceKey(definitionIndex)]: id }));
+  }
+
+  /** On a phone the invalid result may belong to an athlete or a segment that is not shown. */
+  private showFirstInvalidResult(): void {
+    for (const [definitionIndex, definition] of this.definitions.controls.entries()) {
+      for (const participant of definition.controls.participations.controls) {
+        const execution = participant.controls.executions.controls.find((item) => item.invalid);
+        if (!execution) continue;
+        const athleteId = participant.controls.athleteId.value;
+        const segmentId = execution.controls.segmentId.value;
+        this.choosePhoneItem(definitionIndex, this.phoneView() === 'athlete' ? athleteId : segmentId);
+        const inputId = this.resultInputId(definitionIndex, athleteId, segmentId);
+        afterNextRender(() => document.getElementById(inputId)?.focus(), { injector: this.injector });
+        return;
+      }
+    }
+  }
+
   private loadTraining(id: number): void {
     this.loading.set(true);
     this.loadError.set(null);
+    this.accessDenied.set(false);
     this.trainingsApi.getById(id).pipe(
       take(1),
       catchError((error: unknown) => {
         this.loadError.set(this.getLoadError(error));
+        this.accessDenied.set(isAccessDenied(error));
         return EMPTY;
       }),
       finalize(() => this.loading.set(false)),
@@ -289,6 +425,7 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
     ).subscribe((training) => {
       if (!training.canManage) {
         this.loadError.set('Możesz tylko przeglądać ten trening. Uzupełniają go trenerzy grupy.');
+        this.accessDenied.set(true);
         return;
       }
       if (training.trainingType !== 'TEMPO' || !training.trainingGroup) {

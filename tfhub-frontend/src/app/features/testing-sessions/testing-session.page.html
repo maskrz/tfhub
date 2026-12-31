@@ -38,7 +38,7 @@
 
   @if (!session()) {
     @if (busy()) { <p class="feedback" role="status">Ładowanie sesji z matą...</p> }
-    @else if (error()) { <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button> }
+    @else if (error() && !accessDenied()) { <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button> }
   } @else if (session(); as s) {
     @if (!s.canManage) {
       <p class="muted" role="status">Możesz tylko przeglądać tę sesję.</p>

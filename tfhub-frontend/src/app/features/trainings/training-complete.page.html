@@ -11,7 +11,9 @@
   } @else if (loadError(); as message) {
     <div class="form-error" role="alert">
       <p>{{ message }}</p>
-      <button type="button" class="button button--secondary" (click)="retry()">Spróbuj ponownie</button>
+      @if (!accessDenied()) {
+        <button type="button" class="button button--secondary" (click)="retry()">Spróbuj ponownie</button>
+      }
     </div>
   } @else if (training(); as currentTraining) {
     @if (errorMessage(); as message) {
@@ -30,6 +32,17 @@
       </div>
     </section>
 
+    @if (phone()) {
+      <div class="view-switcher" role="group" aria-label="Sposób wpisywania">
+        <button type="button" class="button" [class.button--primary]="phoneView() === 'athlete'"
+          [class.button--secondary]="phoneView() !== 'athlete'" [attr.aria-pressed]="phoneView() === 'athlete'"
+          (click)="phoneView.set('athlete')">Według zawodnika</button>
+        <button type="button" class="button" [class.button--primary]="phoneView() === 'segment'"
+          [class.button--secondary]="phoneView() !== 'segment'" [attr.aria-pressed]="phoneView() === 'segment'"
+          (click)="phoneView.set('segment')">Według odcinka</button>
+      </div>
+    }
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @for (definition of definitions.controls; track definition.controls.id.value; let definitionIndex = $index) {
         <section class="form-section" [formGroup]="definition"
@@ -39,7 +52,7 @@
               <h2 [id]="'definition-heading-' + definitionIndex">
                 {{ currentTraining.definitions[definitionIndex].name }}
               </h2>
-              <p>Wpisz czas mm:ss,SS, X (ukończono bez wyniku) lub - (nie ukończono). Zaznacz K, jeśli zawodnik używał kolców.</p>
+              <p>Wpisz czas mm:ss,SS, X (ukończono bez wyniku) lub - (nie ukończono). Zaznacz kolce, jeśli zawodnik ich używał.</p>
             </div>
           </div>
           @if (athletesLoading()) {
@@ -60,6 +73,56 @@
 
           @if (participants(definitionIndex).length === 0) {
             <p class="field-hint empty-participants">Nie przypisano jeszcze zawodników.</p>
+          } @else if (phone()) {
+            @let items = phoneItems(definitionIndex);
+            @let position = phonePosition(definitionIndex);
+            <div class="phone-picker">
+              <button type="button" class="button button--secondary" [disabled]="position === 0"
+                [attr.aria-label]="phoneView() === 'athlete' ? 'Poprzedni zawodnik' : 'Poprzedni odcinek'"
+                (click)="movePhone(definitionIndex, -1)">‹</button>
+              <select class="field-control select-with-arrow"
+                [attr.aria-label]="phoneView() === 'athlete' ? 'Zawodnik' : 'Odcinek'"
+                (change)="onPhoneItemChange(definitionIndex, $event)">
+                @for (item of items; track item.id) {
+                  <option [value]="item.id" [selected]="$index === position">{{ item.label }} ({{ item.filled }}/{{ item.total }})</option>
+                }
+              </select>
+              <button type="button" class="button button--secondary" [disabled]="position === items.length - 1"
+                [attr.aria-label]="phoneView() === 'athlete' ? 'Następny zawodnik' : 'Następny odcinek'"
+                (click)="movePhone(definitionIndex, 1)">›</button>
+            </div>
+            <p class="field-hint phone-progress">Uzupełniono {{ items[position].filled }} z {{ items[position].total }}</p>
+            @if (phoneView() === 'athlete') {
+              @let participant = participants(definitionIndex).at(position);
+              <label class="all-spikes">
+                <input type="checkbox" [checked]="spikesState(participant) === 'all'"
+                  [indeterminate]="spikesState(participant) === 'some'"
+                  (change)="setAllSpikes(participant, $event)" />
+                <span>Kolce we wszystkich odcinkach</span>
+              </label>
+            }
+            <ul class="phone-fields">
+              @for (field of phoneFields(definitionIndex); track field.inputId) {
+                <li>
+                  <span class="phone-label">
+                    {{ field.label }}
+                    @if (field.detail) { <span class="segment-distance">{{ field.detail }}</span> }
+                  </span>
+                  <input class="field-control result-input" type="text" inputmode="text" enterkeyhint="next"
+                    [id]="field.inputId" [attr.aria-label]="field.resultLabel"
+                    [attr.aria-invalid]="resultInvalid(field.execution) ? 'true' : null"
+                    [formControl]="field.execution.controls.measuredResult"
+                    (input)="resultChanged(field.execution)"
+                    (blur)="formatResultOnBlur(field.execution)"
+                    (keydown.enter)="focusNextField($event)" />
+                  <label class="spikes-control">
+                    <input type="checkbox" [attr.aria-label]="field.spikesLabel"
+                      [formControl]="field.execution.controls.usesSpikes" />
+                    <span>Kolce</span>
+                  </label>
+                </li>
+              }
+            </ul>
           } @else {
             <div class="results-table-scroll" role="region" aria-label="Tabela wyników treningu" tabindex="0">
               <table class="results-table">
@@ -70,6 +133,7 @@
                       <th scope="col">
                         <span>Odcinek {{ segment.sequenceNumber }}</span>
                         <span class="segment-distance">{{ segmentPlanLabel(segment.distanceM, segment.restAfterSeconds) }}</span>
+                        <span class="field-names"><span>Czas</span><span>Kolce</span></span>
                       </th>
                     }
                   </tr>
@@ -94,7 +158,6 @@
                               <label class="spikes-control">
                                 <input type="checkbox" [attr.aria-label]="spikesAriaLabel(participant, segment.sequenceNumber)"
                                   [formControl]="execution.controls.usesSpikes" />
-                                <span>K</span>
                               </label>
                             </div>
                           }
@@ -118,13 +181,13 @@
             </div>
           }
         </section>
+      }
 
-        @if (successMessage(); as message) {
-          <div class="success-toast" role="status" aria-live="polite">
-            <span>{{ message }}</span>
-            <button type="button" aria-label="Zamknij powiadomienie" (click)="dismissSuccessMessage()">×</button>
-          </div>
-        }
+      @if (successMessage(); as message) {
+        <div class="success-toast" role="status" aria-live="polite">
+          <span>{{ message }}</span>
+          <button type="button" aria-label="Zamknij powiadomienie" (click)="dismissSuccessMessage()">×</button>
+        </div>
       }
 
       <footer class="form-actions">

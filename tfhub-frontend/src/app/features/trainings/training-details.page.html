@@ -11,9 +11,11 @@
   } @else if (errorMessage(); as message) {
     <div class="feedback error" role="alert">
       <p>{{ message }}</p>
-      <button type="button" class="button button--primary retry-button" (click)="retry()">
-        Spróbuj ponownie
-      </button>
+      @if (!accessDenied()) {
+        <button type="button" class="button button--primary retry-button" (click)="retry()">
+          Spróbuj ponownie
+        </button>
+      }
     </div>
   } @else if (training(); as currentTraining) {
     <section class="details-card training-summary" aria-label="Dane treningu">
