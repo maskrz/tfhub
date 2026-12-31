@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -36,8 +35,8 @@ import pl.tfhub.api.user.dto.response.UserSessionResponse;
 import pl.tfhub.api.user.service.AuthenticatedUser;
 import pl.tfhub.api.user.service.LoginAttemptService;
 import pl.tfhub.api.user.service.PasswordChangeService;
+import pl.tfhub.api.user.service.SessionUserService;
 import pl.tfhub.api.user.service.UserSessionService;
-import pl.tfhub.api.user.enums.UserRole;
 
 @RestController
 @RequestMapping("/api")
@@ -53,7 +52,7 @@ public class AuthController {
 	private final PasswordChangeService passwordChangeService;
 	private final UserSessionService userSessionService;
 	private final SessionCookie sessionCookie;
-	private final JdbcClient jdbcClient;
+	private final SessionUserService sessionUserService;
 
 	public AuthController(
 			AuthenticationManager authenticationManager,
@@ -64,7 +63,7 @@ public class AuthController {
 			PasswordChangeService passwordChangeService,
 			UserSessionService userSessionService,
 			SessionCookie sessionCookie,
-			JdbcClient jdbcClient) {
+			SessionUserService sessionUserService) {
 		this.authenticationManager = authenticationManager;
 		this.securityContextRepository = securityContextRepository;
 		this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
@@ -73,7 +72,7 @@ public class AuthController {
 		this.passwordChangeService = passwordChangeService;
 		this.userSessionService = userSessionService;
 		this.sessionCookie = sessionCookie;
-		this.jdbcClient = jdbcClient;
+		this.sessionUserService = sessionUserService;
 	}
 
 	@GetMapping("/csrf")
@@ -115,12 +114,12 @@ public class AuthController {
 		SecurityContextHolder.setContext(context);
 		securityContextRepository.saveContext(context, servletRequest, servletResponse);
 		csrfTokenRepository.saveToken(null, servletRequest, servletResponse);
-		return ResponseEntity.ok(toResponse((AuthenticatedUser) authentication.getPrincipal()));
+		return ResponseEntity.ok(sessionUserService.describe((AuthenticatedUser) authentication.getPrincipal()));
 	}
 
 	@GetMapping("/auth/session")
 	public AuthenticatedUserResponse session(Authentication authentication) {
-		return toResponse((AuthenticatedUser) authentication.getPrincipal());
+		return sessionUserService.describe((AuthenticatedUser) authentication.getPrincipal());
 	}
 
 	@GetMapping("/auth/sessions")
@@ -183,31 +182,6 @@ public class AuthController {
 			LOGGER.info("User {} logged out", user.id());
 		}
 		return ResponseEntity.noContent().build();
-	}
-
-	private AuthenticatedUserResponse toResponse(AuthenticatedUser user) {
-		Long athleteId = null;
-		if (user.hasRole(UserRole.ATHLETE)) {
-			List<Long> athleteIds = jdbcClient.sql("""
-							SELECT athlete_id
-							FROM user_athlete_access
-							WHERE user_id = :userId
-							ORDER BY athlete_id
-							""")
-					.param("userId", user.id())
-					.query(Long.class)
-					.list();
-			if (athleteIds.size() != 1) {
-				throw new IllegalStateException("ATHLETE accounts must be linked to exactly one athlete");
-			}
-			athleteId = athleteIds.getFirst();
-		}
-		Long linkedAthleteId = athleteId;
-		return jdbcClient.sql("SELECT first_name, last_name FROM users WHERE id = :userId")
-				.param("userId", user.id())
-				.query((resultSet, rowNumber) -> new AuthenticatedUserResponse(true, user.id(), user.username(),
-						resultSet.getString("first_name"), resultSet.getString("last_name"), user.roles(), linkedAthleteId))
-				.single();
 	}
 
 	private record LoginError(String title) {
