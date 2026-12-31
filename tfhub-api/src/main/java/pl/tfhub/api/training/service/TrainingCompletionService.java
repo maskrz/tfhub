@@ -31,7 +31,7 @@ import pl.tfhub.api.training.repository.TrainingAssignmentRepository;
 import pl.tfhub.api.training.repository.TrainingDefinitionRepository;
 import pl.tfhub.api.training.repository.TrainingRepository;
 import pl.tfhub.api.training.repository.TrainingSegmentExecutionRepository;
-import pl.tfhub.api.athlete.repository.AthleteRepository;
+import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.training.repository.TrainingSegmentRepository;
 
 @Service
@@ -43,7 +43,7 @@ public class TrainingCompletionService {
     private final AthleteTrainingParticipationRepository participationRepository;
     private final TrainingSegmentExecutionRepository executionRepository;
     private final TrainingCreationRepository trainingCreationRepository;
-    private final AthleteRepository athleteRepository;
+    private final AthleteService athleteService;
     private final TrainingAssignmentRepository assignmentRepository;
     private final AccessScopeService accessScopeService;
 
@@ -54,7 +54,7 @@ public class TrainingCompletionService {
             AthleteTrainingParticipationRepository participationRepository,
             TrainingSegmentExecutionRepository executionRepository,
             TrainingCreationRepository trainingCreationRepository,
-            AthleteRepository athleteRepository,
+            AthleteService athleteService,
             TrainingAssignmentRepository assignmentRepository,
             AccessScopeService accessScopeService) {
         this.trainingRepository = trainingRepository;
@@ -63,7 +63,7 @@ public class TrainingCompletionService {
         this.participationRepository = participationRepository;
         this.executionRepository = executionRepository;
         this.trainingCreationRepository = trainingCreationRepository;
-        this.athleteRepository = athleteRepository;
+        this.athleteService = athleteService;
         this.assignmentRepository = assignmentRepository;
         this.accessScopeService = accessScopeService;
     }
@@ -324,7 +324,7 @@ public class TrainingCompletionService {
             newParticipations.add(new AthleteTrainingParticipation(
                     training,
                     addition.definition(),
-                    athleteRepository.getReferenceById(addition.request().athleteId())));
+                    athleteService.getReference(addition.request().athleteId())));
         }
         participationRepository.saveAllAndFlush(newParticipations);
 

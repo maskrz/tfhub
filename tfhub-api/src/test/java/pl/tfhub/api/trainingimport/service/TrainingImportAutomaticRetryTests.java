@@ -9,7 +9,6 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.util.ReflectionTestUtils;
-import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
 import pl.tfhub.api.training.enums.TrainingType;
@@ -178,7 +177,6 @@ class TrainingImportAutomaticRetryTests {
 				mock(TrainingImportDraftSectionRepository.class),
 				mock(TrainingImportDraftAthleteRowRepository.class),
 				mock(TrainingImportDraftExecutionRepository.class),
-				mock(AthleteRepository.class),
 				mock(pl.tfhub.api.athlete.service.AthleteService.class),
 				mock(TrainingImportAthleteMatcher.class),
 				mock(AccountManagementService.class),

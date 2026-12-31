@@ -16,7 +16,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.athlete.entity.Athlete;
-import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.trainingimport.dto.response.TrainingImportStatusResponse;
@@ -66,7 +65,6 @@ public class TrainingImportProcessingStateService {
 	private final TrainingImportDraftSectionRepository sectionRepository;
 	private final TrainingImportDraftAthleteRowRepository athleteRowRepository;
 	private final TrainingImportDraftExecutionRepository executionRepository;
-	private final AthleteRepository athleteRepository;
 	private final AthleteService athleteService;
 	private final TrainingImportAthleteMatcher athleteMatcher;
 	private final AccountManagementService accountManagementService;
@@ -88,7 +86,6 @@ public class TrainingImportProcessingStateService {
 			TrainingImportDraftSectionRepository sectionRepository,
 			TrainingImportDraftAthleteRowRepository athleteRowRepository,
 			TrainingImportDraftExecutionRepository executionRepository,
-			AthleteRepository athleteRepository,
 			AthleteService athleteService,
 			TrainingImportAthleteMatcher athleteMatcher,
 			AccountManagementService accountManagementService,
@@ -105,7 +102,6 @@ public class TrainingImportProcessingStateService {
 		this.sectionRepository = sectionRepository;
 		this.athleteRowRepository = athleteRowRepository;
 		this.executionRepository = executionRepository;
-		this.athleteRepository = athleteRepository;
 		this.athleteService = athleteService;
 		this.athleteMatcher = athleteMatcher;
 		this.accountManagementService = accountManagementService;
@@ -483,7 +479,7 @@ public class TrainingImportProcessingStateService {
 							(String) metadata.get("recognizedLastName"),
 							Boolean.TRUE.equals(metadata.get("uncertain")),
 							null, List.of()), currentCandidates);
-					athlete = athleteRepository.findByIdAndTrainingGroup_Id(
+					athlete = athleteService.findInGroup(
 									rowData.athleteId(), trainingImport.getTrainingGroup().getId())
 							.orElse(null);
 					if (athlete == null || !athlete.isActive()

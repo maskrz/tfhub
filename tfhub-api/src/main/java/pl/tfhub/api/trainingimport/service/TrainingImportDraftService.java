@@ -4,14 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.athlete.entity.Athlete;
-import pl.tfhub.api.athlete.repository.AthleteRepository;
-import pl.tfhub.api.common.search.LikePatterns;
+import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.training.enums.TrainingExecutionStatus;
 import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.traininggroup.dto.response.TrainingGroupResponse;
@@ -49,7 +47,7 @@ public class TrainingImportDraftService {
 	private final TrainingImportDraftSectionRepository sectionRepository;
 	private final TrainingImportDraftAthleteRowRepository athleteRowRepository;
 	private final TrainingImportDraftExecutionRepository executionRepository;
-	private final AthleteRepository athleteRepository;
+	private final AthleteService athleteService;
 
 	public TrainingImportDraftService(
 			TrainingImportAccessService accessService,
@@ -59,7 +57,7 @@ public class TrainingImportDraftService {
 			TrainingImportDraftSectionRepository sectionRepository,
 			TrainingImportDraftAthleteRowRepository athleteRowRepository,
 			TrainingImportDraftExecutionRepository executionRepository,
-			AthleteRepository athleteRepository) {
+			AthleteService athleteService) {
 		this.accessService = accessService;
 		this.draftRepository = draftRepository;
 		this.definitionRepository = definitionRepository;
@@ -67,7 +65,7 @@ public class TrainingImportDraftService {
 		this.sectionRepository = sectionRepository;
 		this.athleteRowRepository = athleteRowRepository;
 		this.executionRepository = executionRepository;
-		this.athleteRepository = athleteRepository;
+		this.athleteService = athleteService;
 	}
 
 	@Transactional(readOnly = true)
@@ -222,19 +220,12 @@ public class TrainingImportDraftService {
 		if (trainingImport.getTrainingGroup() == null) {
 			throw new InvalidTrainingImportDraftException("Athlete matching requires a group-assigned import");
 		}
-		String normalizedQuery = query == null ? null : query.strip().toLowerCase(Locale.ROOT);
-		if (normalizedQuery != null && normalizedQuery.isEmpty()) {
-			normalizedQuery = null;
-		}
+		String normalizedQuery = query == null ? null : query.strip();
 		if (normalizedQuery != null && normalizedQuery.length() > MAX_CANDIDATE_QUERY_LENGTH) {
 			throw new InvalidTrainingImportDraftException("Athlete candidate query is too long");
 		}
 		long groupId = trainingImport.getTrainingGroup().getId();
-		List<Athlete> candidates = normalizedQuery == null
-				? athleteRepository.findAllCandidatesInTrainingGroup(groupId)
-				: athleteRepository.findCandidatesInTrainingGroup(groupId, LikePatterns.escape(normalizedQuery));
-		return candidates
-				.stream()
+		return athleteService.findCandidatesInGroup(groupId, normalizedQuery).stream()
 				.map(TrainingImportAthleteCandidateResponse::from)
 				.toList();
 	}
@@ -290,9 +281,8 @@ public class TrainingImportDraftService {
 			TrainingImportDraft draft,
 			DraftData data,
 			TrainingImport trainingImport) {
-		Set<Long> eligibleSuggestionIds = trainingImport.getTrainingGroup() == null ? Set.of() : athleteRepository
-				.findByTrainingGroup_IdOrderByLastNameAscFirstNameAscIdAsc(trainingImport.getTrainingGroup().getId())
-				.stream().filter(Athlete::isActive).map(Athlete::getId).collect(java.util.stream.Collectors.toSet());
+		Set<Long> eligibleSuggestionIds = trainingImport.getTrainingGroup() == null ? Set.of()
+				: athleteService.findActiveIdsInGroup(trainingImport.getTrainingGroup().getId());
 		Map<Long, List<TrainingImportDraftSegment>> segmentsByDefinition = new HashMap<>();
 		for (TrainingImportDraftSegment segment : data.segments()) {
 			segmentsByDefinition.computeIfAbsent(segment.getDefinition().getId(), ignored -> new ArrayList<>())
@@ -508,7 +498,7 @@ public class TrainingImportDraftService {
 						"Every athlete row must be matched or skipped"));
 			}
 			if (row.getMatchStatus() == TrainingImportAthleteMatchStatus.MATCHED
-					&& !athleteRepository.existsByIdAndTrainingGroup_Id(row.getAthlete().getId(), groupId)) {
+					&& !athleteService.isInGroup(row.getAthlete().getId(), groupId)) {
 				issues.add(issue("ATHLETE_OUTSIDE_GROUP", "athleteRows/" + row.getId(),
 						"Matched athletes must belong to the selected training group"));
 			}
@@ -685,7 +675,7 @@ public class TrainingImportDraftService {
 					if (!matchedAthleteIds.add(row.athleteId())) {
 						throw invalid("An athlete can only be matched once within an import");
 					}
-					Athlete athlete = athleteRepository.findByIdAndTrainingGroup_Id(
+					Athlete athlete = athleteService.findInGroup(
 									row.athleteId(),
 									existing.draft().getTrainingImport().getTrainingGroup().getId())
 							.orElseThrow(() -> invalid("Matched athlete must belong to the selected training group"));

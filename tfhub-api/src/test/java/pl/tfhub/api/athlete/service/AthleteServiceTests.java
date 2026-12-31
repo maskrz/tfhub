@@ -32,7 +32,7 @@ import pl.tfhub.api.athlete.repository.AthleteRepository;
 import pl.tfhub.api.athlete.repository.AthleteAliasRepository;
 import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
-import pl.tfhub.api.traininggroup.repository.TrainingGroupRepository;
+import pl.tfhub.api.traininggroup.service.TrainingGroupService;
 
 import static org.mockito.Mockito.lenient;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,7 +54,7 @@ class AthleteServiceTests {
 	private AthleteAliasRepository athleteAliasRepository;
 
 	@Mock
-	private TrainingGroupRepository trainingGroupRepository;
+	private TrainingGroupService trainingGroupService;
 
 	@Mock
 	private AccessScopeService accessScopeService;
@@ -196,7 +196,7 @@ class AthleteServiceTests {
 		Athlete athlete = new Athlete("Jan", "Kowalski", 2010, Gender.MALE);
 		ReflectionTestUtils.setField(athlete, "id", 12L);
 		when(athleteRepository.findById(12L)).thenReturn(Optional.of(athlete));
-		when(trainingGroupRepository.findById(7L)).thenReturn(Optional.of(group));
+		when(trainingGroupService.getTrainingGroupEntity(7L)).thenReturn(group);
 		when(athleteRepository.saveAndFlush(athlete)).thenReturn(athlete);
 
 		AthleteResponse response = athleteService.updateAthlete(

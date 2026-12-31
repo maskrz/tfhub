@@ -8,18 +8,18 @@ import java.io.IOException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
-import pl.tfhub.api.user.repository.UserRepository;
 import pl.tfhub.api.user.service.AuthenticatedUser;
+import pl.tfhub.api.user.service.SessionUserService;
 import pl.tfhub.api.user.service.UserSessionService;
 
 final class ActiveSessionFilter extends OncePerRequestFilter {
 
-	private final UserRepository userRepository;
+	private final SessionUserService sessionUserService;
 	private final UserSessionService userSessionService;
 	private final SessionCookie sessionCookie;
 
-	ActiveSessionFilter(UserRepository userRepository, UserSessionService userSessionService, SessionCookie sessionCookie) {
-		this.userRepository = userRepository;
+	ActiveSessionFilter(SessionUserService sessionUserService, UserSessionService userSessionService, SessionCookie sessionCookie) {
+		this.sessionUserService = sessionUserService;
 		this.userSessionService = userSessionService;
 		this.sessionCookie = sessionCookie;
 	}
@@ -33,12 +33,7 @@ final class ActiveSessionFilter extends OncePerRequestFilter {
 		if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user) {
 			var session = request.getSession(false);
 			boolean valid = userSessionService.isRegistered(session, user.id())
-					&& userRepository.findById(user.id())
-					.map(account -> account.isActive()
-							// Also ends sessions opened with the old password while it was being changed.
-							&& account.getPasswordHash().equals(user.passwordHash())
-							&& account.getRoles().equals(user.roles()))
-					.orElse(false);
+					&& sessionUserService.isUpToDate(user);
 			if (!valid) {
 				if (session != null) {
 					userSessionService.unregister(session);

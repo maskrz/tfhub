@@ -258,6 +258,7 @@ Lower layers must not depend on controllers.
 
 Modules must not directly access another module's repository. Cross-module
 operations should use the other module's public service layer.
+`ModuleBoundaryTests` fails when a module uses another module's repository.
 
 Avoid circular dependencies between modules.
 

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Set;
@@ -36,8 +37,7 @@ import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.common.search.LikePatterns;
 import pl.tfhub.api.competition.service.ImportedCompetitionResultService;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
-import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
-import pl.tfhub.api.traininggroup.repository.TrainingGroupRepository;
+import pl.tfhub.api.traininggroup.service.TrainingGroupService;
 
 @Service
 public class AthleteService {
@@ -45,7 +45,7 @@ public class AthleteService {
 	private static final String UNIQUE_CONSTRAINT = "uq_athletes_name_birth_year";
 
 	private final AthleteRepository athleteRepository;
-	private final TrainingGroupRepository trainingGroupRepository;
+	private final TrainingGroupService trainingGroupService;
 	private final AccessScopeService accessScopeService;
 	private final AthleteAliasRepository athleteAliasRepository;
 	private final ImportedCompetitionResultService importedResultService;
@@ -53,12 +53,12 @@ public class AthleteService {
 	@Autowired
 	public AthleteService(
 			AthleteRepository athleteRepository,
-			TrainingGroupRepository trainingGroupRepository,
+			TrainingGroupService trainingGroupService,
 			AccessScopeService accessScopeService,
 			AthleteAliasRepository athleteAliasRepository,
 			ImportedCompetitionResultService importedResultService) {
 		this.athleteRepository = athleteRepository;
-		this.trainingGroupRepository = trainingGroupRepository;
+		this.trainingGroupService = trainingGroupService;
 		this.accessScopeService = accessScopeService;
 		this.athleteAliasRepository = athleteAliasRepository;
 		this.importedResultService = importedResultService;
@@ -71,8 +71,7 @@ public class AthleteService {
 		TrainingGroup trainingGroup = null;
 		if (request.trainingGroupId() != null) {
 			accessScopeService.requireGroupManagement(request.trainingGroupId());
-			trainingGroup = trainingGroupRepository.findById(request.trainingGroupId())
-					.orElseThrow(() -> new TrainingGroupNotFoundException(request.trainingGroupId()));
+			trainingGroup = trainingGroupService.getTrainingGroupEntity(request.trainingGroupId());
 		}
 		if (athleteRepository.existsByFirstNameAndLastNameAndBirthYear(
 				request.firstName(), request.lastName(), request.birthYear())) {
@@ -130,8 +129,7 @@ public class AthleteService {
 		Long newGroupId = request.newTrainingGroupId();
 		if (newGroupId != null) {
 			accessScopeService.requireGroupManagement(newGroupId);
-			newGroup = trainingGroupRepository.findById(newGroupId)
-					.orElseThrow(() -> new TrainingGroupNotFoundException(newGroupId));
+			newGroup = trainingGroupService.getTrainingGroupEntity(newGroupId);
 		}
 
 		try {
@@ -235,6 +233,45 @@ public class AthleteService {
 		validateActiveTrainingAssignees(List.of(athleteId));
 		return athleteRepository.findById(athleteId)
 				.orElseThrow(() -> new AthleteNotFoundException(athleteId));
+	}
+
+	/**
+	 * Athletes of a group for matching rows of an import, including inactive ones. The caller has already checked
+	 * access to the group. An empty query returns all of them.
+	 */
+	@Transactional(readOnly = true)
+	public List<Athlete> findCandidatesInGroup(long groupId, String query) {
+		return query == null || query.isBlank()
+				? athleteRepository.findAllCandidatesInTrainingGroup(groupId)
+				: athleteRepository.findCandidatesInTrainingGroup(
+						groupId, LikePatterns.escape(query.strip().toLowerCase(Locale.ROOT)));
+	}
+
+	/** The caller has already checked access to the group. */
+	@Transactional(readOnly = true)
+	public Set<Long> findActiveIdsInGroup(long groupId) {
+		return athleteRepository.findByTrainingGroup_IdOrderByLastNameAscFirstNameAscIdAsc(groupId).stream()
+				.filter(Athlete::isActive)
+				.map(Athlete::getId)
+				.collect(Collectors.toSet());
+	}
+
+	/** The caller has already checked access to the group. */
+	@Transactional(readOnly = true)
+	public Optional<Athlete> findInGroup(long athleteId, long groupId) {
+		return athleteRepository.findByIdAndTrainingGroup_Id(athleteId, groupId);
+	}
+
+	/** The caller has already checked access to the group. */
+	@Transactional(readOnly = true)
+	public boolean isInGroup(long athleteId, long groupId) {
+		return athleteRepository.existsByIdAndTrainingGroup_Id(athleteId, groupId);
+	}
+
+	/** Links new rows to an athlete that the caller has already checked, without loading the athlete. */
+	@Transactional(readOnly = true)
+	public Athlete getReference(long athleteId) {
+		return athleteRepository.getReferenceById(athleteId);
 	}
 
 	private AthleteResponse toResponse(Athlete athlete, List<String> aliases) {

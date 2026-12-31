@@ -28,8 +28,7 @@ import pl.tfhub.api.training.repository.TrainingRepository;
 import pl.tfhub.api.training.repository.TrainingAssignmentRepository;
 import pl.tfhub.api.training.repository.TrainingSectionRepository;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
-import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
-import pl.tfhub.api.traininggroup.repository.TrainingGroupRepository;
+import pl.tfhub.api.traininggroup.service.TrainingGroupService;
 import pl.tfhub.api.user.enums.UserRole;
 
 @Service
@@ -37,7 +36,7 @@ public class FreeTextTrainingService {
 
     private final TrainingRepository trainingRepository;
     private final TrainingAssignmentRepository assignmentRepository;
-    private final TrainingGroupRepository trainingGroupRepository;
+    private final TrainingGroupService trainingGroupService;
     private final TrainingSectionRepository sectionRepository;
     private final AccessScopeService accessScopeService;
     private final AthleteService athleteService;
@@ -45,13 +44,13 @@ public class FreeTextTrainingService {
     public FreeTextTrainingService(
             TrainingRepository trainingRepository,
             TrainingAssignmentRepository assignmentRepository,
-            TrainingGroupRepository trainingGroupRepository,
+            TrainingGroupService trainingGroupService,
             TrainingSectionRepository sectionRepository,
             AccessScopeService accessScopeService,
             AthleteService athleteService) {
         this.trainingRepository = trainingRepository;
         this.assignmentRepository = assignmentRepository;
-        this.trainingGroupRepository = trainingGroupRepository;
+        this.trainingGroupService = trainingGroupService;
         this.sectionRepository = sectionRepository;
         this.accessScopeService = accessScopeService;
         this.athleteService = athleteService;
@@ -195,8 +194,7 @@ public class FreeTextTrainingService {
                         "GROUP assignment requires one training group and no athlete assignments");
             }
             accessScopeService.requireGroupAssignment(trainingGroupId);
-            TrainingGroup group = trainingGroupRepository.findById(trainingGroupId)
-                    .orElseThrow(() -> new TrainingGroupNotFoundException(trainingGroupId));
+            TrainingGroup group = trainingGroupService.getTrainingGroupEntity(trainingGroupId);
             return new ResolvedAssignment(assignmentType, group, List.of());
         }
 

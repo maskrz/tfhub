@@ -18,8 +18,7 @@ import pl.tfhub.api.training.repository.TrainingDefinitionRepository;
 import pl.tfhub.api.training.repository.TrainingRepository;
 import pl.tfhub.api.training.repository.TrainingSegmentRepository;
 import pl.tfhub.api.traininggroup.entity.TrainingGroup;
-import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
-import pl.tfhub.api.traininggroup.repository.TrainingGroupRepository;
+import pl.tfhub.api.traininggroup.service.TrainingGroupService;
 
 @Service
 public class TrainingCreationService {
@@ -27,19 +26,19 @@ public class TrainingCreationService {
     private final TrainingRepository trainingRepository;
     private final TrainingDefinitionRepository definitionRepository;
     private final TrainingSegmentRepository segmentRepository;
-    private final TrainingGroupRepository trainingGroupRepository;
+    private final TrainingGroupService trainingGroupService;
     private final AccessScopeService accessScopeService;
 
     public TrainingCreationService(
             TrainingRepository trainingRepository,
             TrainingDefinitionRepository definitionRepository,
             TrainingSegmentRepository segmentRepository,
-            TrainingGroupRepository trainingGroupRepository,
+            TrainingGroupService trainingGroupService,
             AccessScopeService accessScopeService) {
         this.trainingRepository = trainingRepository;
         this.definitionRepository = definitionRepository;
         this.segmentRepository = segmentRepository;
-        this.trainingGroupRepository = trainingGroupRepository;
+        this.trainingGroupService = trainingGroupService;
         this.accessScopeService = accessScopeService;
     }
 
@@ -47,8 +46,7 @@ public class TrainingCreationService {
     public CreateTrainingResponse createTraining(CreateTrainingRequest request) {
         accessScopeService.requireCoach();
 
-        TrainingGroup trainingGroup = trainingGroupRepository.findById(request.trainingGroupId())
-                .orElseThrow(() -> new TrainingGroupNotFoundException(request.trainingGroupId()));
+        TrainingGroup trainingGroup = trainingGroupService.getTrainingGroupEntity(request.trainingGroupId());
         accessScopeService.requireGroupAssignment(request.trainingGroupId());
         validateDefinitionAndSegmentOrders(request);
 

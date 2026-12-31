@@ -22,7 +22,7 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
-import pl.tfhub.api.user.repository.UserRepository;
+import pl.tfhub.api.user.service.SessionUserService;
 import pl.tfhub.api.user.service.UserSessionService;
 
 @Configuration
@@ -72,7 +72,7 @@ public class SecurityConfiguration {
 	SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
 			CsrfTokenRepository csrfTokenRepository,
-			UserRepository userRepository,
+			SessionUserService sessionUserService,
 			UserSessionService userSessionService,
 			SessionCookie sessionCookie,
 			SecurityContextRepository securityContextRepository) throws Exception {
@@ -104,7 +104,7 @@ public class SecurityConfiguration {
 				.formLogin(form -> form.disable())
 				.httpBasic(basic -> basic.disable())
 				.logout(logout -> logout.disable())
-				.addFilterBefore(new ActiveSessionFilter(userRepository, userSessionService, sessionCookie), AuthorizationFilter.class);
+				.addFilterBefore(new ActiveSessionFilter(sessionUserService, userSessionService, sessionCookie), AuthorizationFilter.class);
 		return http.build();
 	}
 }
