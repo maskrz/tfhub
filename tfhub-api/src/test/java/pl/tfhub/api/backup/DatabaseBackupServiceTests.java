@@ -6,7 +6,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -47,6 +50,13 @@ class DatabaseBackupServiceTests {
 		doAnswer(call -> { Files.writeString(call.getArgument(0), "test archive"); return null; })
 				.when(dump).create(any());
 		when(storage.list()).thenReturn(List.of());
+	}
+
+	/** A job releases its lock only after it saved its status, so the next test could still find it running. */
+	@AfterEach
+	void waitUntilTheJobReleasedItsLock() throws Exception {
+		ExecutorService jobs = (ExecutorService) ReflectionTestUtils.getField(service, "executor");
+		jobs.submit(() -> { }).get(20, TimeUnit.SECONDS);
 	}
 
 	@Test
