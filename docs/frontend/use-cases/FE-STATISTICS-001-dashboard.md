@@ -73,7 +73,7 @@ Shown above the rankings, in this order. Each part loads by itself, so a failure
 - "Today" is the local date of the browser.
 - The group filter also covers trainings and imports. Trainings and imports of single athletes have no group and are shown only when no group is selected.
 - Administrators who train no group see only **Dzisiaj**, with **Otwórz**. Imports and sessions are not requested for them.
-- Data comes from the existing `GET /api/trainings`, `GET /api/training-imports` and `GET /api/testing-sessions`.
+- Data comes from the existing `GET /api/trainings`, `GET /api/training-imports` and `GET /api/testing-sessions/running`.
 
 ### 2.5. Club Records
 

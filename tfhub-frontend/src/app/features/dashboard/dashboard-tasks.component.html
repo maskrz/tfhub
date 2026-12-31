@@ -1,8 +1,8 @@
-@for (session of runningSessions(); track session.id) {
+@for (session of sessions.items() ?? []; track session.id) {
   <section class="task-card task-card--running" aria-label="Trwająca sesja z matą">
     <div class="task-info">
       <h2>Trwająca sesja z matą</h2>
-      <p>{{ formatDate(session.date) }} · uczestnicy: {{ session.participants.length }}</p>
+      <p>{{ formatDate(session.date) }} · uczestnicy: {{ session.participantCount }}</p>
     </div>
     <a class="button button--primary" [routerLink]="['/testing-sessions', session.id]">Wróć do sesji</a>
   </section>

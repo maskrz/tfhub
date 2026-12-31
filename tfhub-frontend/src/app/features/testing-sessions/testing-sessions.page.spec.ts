@@ -44,7 +44,7 @@ describe('testing session recovery', () => {
       }],
     };
     api = {
-      list: vi.fn(() => of([session])), get: vi.fn(() => of(session)),
+      list: vi.fn(() => of([{ ...session, participantCount: session.participants.length }])), get: vi.fn(() => of(session)),
       acknowledge: vi.fn(() => {
         session.participants[0].attempts[0].acknowledged = true;
         return of(session);

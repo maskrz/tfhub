@@ -84,10 +84,16 @@ public class TestingSessionService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Session> list() {
+	public List<SessionSummary> list() {
 		access.requireCoachOrAdmin();
-		var user = access.currentUser();
-		return repository.sessions(user.id(), access.isAdmin()).stream().map(this::response).toList();
+		return summaries(access.isAdmin(), false);
+	}
+
+	/** Active sessions that the current user can continue. */
+	@Transactional(readOnly = true)
+	public List<SessionSummary> running() {
+		access.requireCoach();
+		return summaries(false, true);
 	}
 
 	@Transactional(readOnly = true)
@@ -295,6 +301,13 @@ public class TestingSessionService {
 		return response(readable(id));
 	}
 
+	private List<SessionSummary> summaries(boolean all, boolean onlyActive) {
+		return repository.sessions(access.currentUser().id(), all, onlyActive).stream()
+				.map(item -> new SessionSummary(item.session().id(), item.session().ownerName(), item.session().protocol(),
+						item.session().testId(), item.session().date(), item.session().status(),
+						item.participantCount(), canManage(item.session())))
+				.toList();
+	}
 	private SessionRow readable(long id) {
 		access.requireCoachOrAdmin();
 		return requireVisible(repository.session(id, false).orElseThrow(TestingSessionService::notFound));

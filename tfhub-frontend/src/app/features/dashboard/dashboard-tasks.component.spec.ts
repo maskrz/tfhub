@@ -21,7 +21,7 @@ describe('DashboardTasksComponent', () => {
   let fixture: ComponentFixture<DashboardTasksComponent>;
   let trainingsApi: { getAll: ReturnType<typeof vi.fn> };
   let importsApi: { getActive: ReturnType<typeof vi.fn> };
-  let sessionsApi: { list: ReturnType<typeof vi.fn> };
+  let sessionsApi: { running: ReturnType<typeof vi.fn> };
   const text = () => fixture.nativeElement.textContent as string;
   const link = (label: string) =>
     fixture.nativeElement.querySelector(`a[aria-label="${label}"]`) as HTMLAnchorElement | null;
@@ -31,7 +31,7 @@ describe('DashboardTasksComponent', () => {
     vi.setSystemTime(new Date(2026, 11, 31, 9));
     trainingsApi = { getAll: vi.fn(() => of([])) };
     importsApi = { getActive: vi.fn(() => of([])) };
-    sessionsApi = { list: vi.fn(() => of([])) };
+    sessionsApi = { running: vi.fn(() => of([])) };
   });
   afterEach(() => vi.useRealTimers());
 
@@ -87,7 +87,7 @@ describe('DashboardTasksComponent', () => {
     expect(text()).not.toContain('Uzupełnij');
     expect(text()).not.toContain('Zaległe');
     expect(importsApi.getActive).not.toHaveBeenCalled();
-    expect(sessionsApi.list).not.toHaveBeenCalled();
+    expect(sessionsApi.running).not.toHaveBeenCalled();
   });
 
   it('counts imports that need the user and links to a running session of their own', () => {
@@ -96,13 +96,12 @@ describe('DashboardTasksComponent', () => {
       { ...item, status: 'REVIEW_REQUIRED' }, { ...item, status: 'FAILED' }, { ...item, status: 'PENDING' },
       { ...item, status: 'FAILED', canManage: false },
     ]));
-    const session = { date: '2026-12-31', participants: [{}, {}] };
-    sessionsApi.list.mockReturnValue(of([
-      { ...session, id: 7, status: 'ACTIVE', canManage: true }, { ...session, id: 8, status: 'ACTIVE', canManage: false },
-      { ...session, id: 9, status: 'COMPLETED', canManage: true },
+    sessionsApi.running.mockReturnValue(of([
+      { id: 7, date: '2026-12-31', status: 'ACTIVE', participantCount: 2, canManage: true },
     ]));
     create();
     expect(text()).toContain('Importy do weryfikacji (2)');
+    expect(text()).toContain('uczestnicy: 2');
     const buttons = fixture.nativeElement.querySelectorAll('.task-card--running a') as NodeListOf<HTMLAnchorElement>;
     expect([...buttons].map((button) => button.getAttribute('href'))).toEqual(['/testing-sessions/7']);
   });

@@ -95,6 +95,29 @@ class TestingSessionIntegrationTests {
 		assertThrows(AccessDeniedException.class, () -> create(TestingProtocol.CMJ, test, List.of(outside)));
 	}
 
+	@Test void listsAreShortAndRunningSessionsAreOnlyThoseTheCoachCanContinue() throws Exception {
+		Session draft = create(TestingProtocol.CMJ, test, List.of(athlete));
+		Session active = service.start(create(TestingProtocol.CMJ, test, List.of(athlete, athlete2)).id());
+		assertEquals(List.of(active.id(), draft.id()), service.list().stream().map(SessionSummary::id).toList());
+		assertEquals(2, service.list().getFirst().participantCount());
+		assertEquals(List.of(active.id()), service.running().stream().map(SessionSummary::id).toList());
+		login(other, UserRole.COACH);
+		assertTrue(service.list().isEmpty());
+		assertTrue(service.running().isEmpty());
+		login(admin, UserRole.ADMIN);
+		assertEquals(2, service.list().size());
+		assertFalse(service.list().getFirst().canManage());
+		assertThrows(AccessDeniedException.class, () -> service.running());
+		login(coach, UserRole.COACH);
+		MockHttpSession httpSession = new MockHttpSession();
+		httpSession.setAttribute("SPRING_SECURITY_CONTEXT", SecurityContextHolder.getContext());
+		userSessions.register(httpSession, (AuthenticatedUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+		mockMvc.perform(get("/api/testing-sessions/running").session(httpSession))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].participantCount").value(2))
+				.andExpect(jsonPath("$[0].participants").doesNotExist());
+	}
+
 	@Test void guestsAndRegisteredAthletesKeepAttemptsButOnlyRegisteredAthletesCreateResults() {
 		Session session = service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
 				ResultType.TRAINING, 3, List.of(athlete), List.of("  Jan Guest  ", "Jan Guest")));

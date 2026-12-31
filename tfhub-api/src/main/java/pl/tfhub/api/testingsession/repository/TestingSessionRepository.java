@@ -22,6 +22,7 @@ public class TestingSessionRepository {
 
 	public record SessionRow(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int target, String status, Instant createdAt, Instant completedAt) {}
+	public record SessionListRow(SessionRow session, int participantCount) {}
 	public record ParticipantRow(long id, long sessionId, Long athleteId, String name, int order,
 			String status, BigDecimal finalValue, Long resultId, ResultOmittedReason omittedReason) {}
 	public record AttemptRow(UUID id, long participantId, int sequence, String deviceId, String resultId,
@@ -41,9 +42,13 @@ public class TestingSessionRepository {
 				(rs, row) -> sessionRow(rs), id).stream().findFirst();
 	}
 
-	public List<SessionRow> sessions(long userId, boolean admin) {
-		return jdbc.query("SELECT * FROM testing_sessions WHERE (? OR owner_id = ?) ORDER BY id DESC",
-				(rs, row) -> sessionRow(rs), admin, userId);
+	public List<SessionListRow> sessions(long userId, boolean all, boolean onlyActive) {
+		return jdbc.query("""
+				SELECT s.*, (SELECT COUNT(*) FROM testing_participations p WHERE p.session_id = s.id) AS participant_count
+				FROM testing_sessions s
+				WHERE (? OR s.owner_id = ?) AND (NOT ? OR s.status = 'ACTIVE')
+				ORDER BY s.id DESC
+				""", (rs, row) -> new SessionListRow(sessionRow(rs), rs.getInt("participant_count")), all, userId, onlyActive);
 	}
 
 	public void deleteAttempts(long sessionId) {

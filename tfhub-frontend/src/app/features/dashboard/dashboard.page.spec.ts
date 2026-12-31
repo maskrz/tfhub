@@ -73,7 +73,7 @@ describe('DashboardPage', () => {
         { provide: TestsApiService, useValue: testsApi },
         { provide: TrainingsApiService, useValue: { getAll: () => of([]) } },
         { provide: TrainingImportsApiService, useValue: { getActive: () => of([]) } },
-        { provide: TestingSessionsApiService, useValue: { list: () => of([]) } },
+        { provide: TestingSessionsApiService, useValue: { running: () => of([]) } },
         provideRouter([]),
       ],
     });

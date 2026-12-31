@@ -5,7 +5,7 @@ import { EMPTY, Observable, catchError, finalize, take } from 'rxjs';
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { formatDate } from '../../shared/format';
-import { TestingSession } from '../testing-sessions/testing-session.model';
+import { TestingSessionSummary } from '../testing-sessions/testing-session.model';
 import { TestingSessionsApiService } from '../testing-sessions/testing-sessions-api.service';
 import { TrainingImportListItem } from '../training-imports/training-import.model';
 import { TrainingImportsApiService } from '../training-imports/training-imports-api.service';
@@ -61,7 +61,7 @@ export class DashboardTasksComponent implements OnInit {
 
   readonly trainings = new TaskList<TrainingListItem>(() => this.trainingsApi.getAll(), this.destroyRef);
   readonly imports = new TaskList<TrainingImportListItem>(() => this.importsApi.getActive(), this.destroyRef);
-  readonly sessions = new TaskList<TestingSession>(() => this.sessionsApi.list(), this.destroyRef);
+  readonly sessions = new TaskList<TestingSessionSummary>(() => this.sessionsApi.running(), this.destroyRef);
 
   readonly formatDate = formatDate;
   private readonly today = localDateKey(new Date());
@@ -76,8 +76,6 @@ export class DashboardTasksComponent implements OnInit {
   readonly importsToCheck = computed(() => (this.imports.items() ?? []).filter((item) => item.canManage
     && (item.status === 'REVIEW_REQUIRED' || item.status === 'FAILED')
     && this.inSelectedGroups(item.trainingGroupId)).length);
-  readonly runningSessions = computed(() =>
-    (this.sessions.items() ?? []).filter((session) => session.canManage && session.status === 'ACTIVE'));
 
   ngOnInit(): void {
     this.trainings.load();

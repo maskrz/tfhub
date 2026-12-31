@@ -15,7 +15,8 @@ public class TestingSessionController {
 	private final TestingSessionService service;
 	public TestingSessionController(TestingSessionService service) { this.service = service; }
 
-	@GetMapping public List<Session> list() { return service.list(); }
+	@GetMapping public List<SessionSummary> list() { return service.list(); }
+	@GetMapping("/running") public List<SessionSummary> running() { return service.running(); }
 	@GetMapping("/{id}") public Session get(@PathVariable long id) { return service.detail(id); }
 	@DeleteMapping("/{id}") public ResponseEntity<Void> delete(@PathVariable long id) {
 		service.delete(id);

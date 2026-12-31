@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
-import { TestingSession } from './testing-session.model';
+import { TestingSessionSummary } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
 
 @Component({
@@ -10,7 +10,7 @@ import { TestingSessionsApiService } from './testing-sessions-api.service';
   styleUrl: '../trainings/training-delete-confirmation.component.scss',
 })
 export class TestingSessionDeleteConfirmationComponent implements AfterViewInit {
-  @Input({ required: true }) session!: TestingSession;
+  @Input({ required: true }) session!: TestingSessionSummary;
   @Input({ required: true }) testName!: string;
   @Input({ required: true }) date!: string;
   @Output() deleted = new EventEmitter<void>();

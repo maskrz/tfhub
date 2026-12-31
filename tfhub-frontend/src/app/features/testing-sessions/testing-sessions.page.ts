@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untrac
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, Subject, catchError, combineLatest, distinctUntilChanged, finalize, firstValueFrom, forkJoin, map, startWith, switchMap, throwError } from 'rxjs';
+import { EMPTY, Subject, catchError, combineLatest, distinctUntilChanged, finalize, firstValueFrom, forkJoin, map, of, startWith, switchMap, throwError } from 'rxjs';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { TestsApiService } from '../tests/tests-api.service';
@@ -11,7 +11,7 @@ import { TestResponse } from '../tests/test.model';
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { ContactMatService } from './contact-mat.service';
-import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession } from './testing-session.model';
+import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession, TestingSessionSummary } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
 import { TestingSessionDeleteConfirmationComponent } from './testing-session-delete-confirmation.component';
 import { TestingSessionEndConfirmationComponent } from './testing-session-end-confirmation.component';
@@ -41,14 +41,14 @@ export class TestingSessionsPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = new Subject<void>();
   readonly mat = inject(ContactMatService);
-  readonly sessions = signal<TestingSession[]>([]);
+  readonly sessions = signal<TestingSessionSummary[]>([]);
   readonly session = signal<TestingSession | null>(null);
   readonly athletes = signal<AthleteResponse[]>([]);
   readonly tests = signal<TestResponse[]>([]);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   readonly retryRequired = signal(false);
-  readonly sessionToDelete = signal<TestingSession | null>(null);
+  readonly sessionToDelete = signal<TestingSessionSummary | null>(null);
   readonly attemptToClose = signal<{ attempt: TestingAttempt; action: AttemptAction; athleteName: string } | null>(null);
   readonly endConfirmationOpen = signal(false);
   readonly deletionMessage = signal<string | null>(null);
@@ -74,7 +74,7 @@ export class TestingSessionsPage implements OnInit {
       return terms.every(term => text.includes(term));
     }).sort((left, right) => {
       let comparison: number;
-      if (column === 'participants') comparison = left.participants.length - right.participants.length;
+      if (column === 'participants') comparison = left.participantCount - right.participantCount;
       else if (column === 'date') comparison = left.date.localeCompare(right.date);
       else comparison = this.sessionTestName(left).localeCompare(this.sessionTestName(right), 'pl', {
         sensitivity: 'base', numeric: true,
@@ -125,7 +125,8 @@ export class TestingSessionsPage implements OnInit {
         const request = id !== null && (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))
           ? throwError(() => new Error('Nieprawidłowy identyfikator sesji z matą.'))
           : forkJoin({
-            sessions: id === null ? this.api.list() : this.api.get(Number(id)).pipe(map(session => [session])),
+            sessions: id === null ? this.api.list() : of([]),
+            session: id === null ? of(null) : this.api.get(Number(id)),
             athletes: this.athletesApi.getTrainable(),
             tests: this.testsApi.getAll(),
           });
@@ -138,15 +139,15 @@ export class TestingSessionsPage implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(data => {
       this.athletes.set(data.athletes); this.tests.set(data.tests);
-      if (data.id === null) this.sessions.set(data.sessions);
-      else this.restore(data.sessions[0]);
+      if (data.session) this.restore(data.session);
+      else this.sessions.set(data.sessions);
       this.loaded.set(true);
     });
   }
   get canCreate(): boolean { return hasRole(this.auth.currentUser(), 'COACH'); }
   retryLoad(): void { this.reload.next(); }
   get workspace(): boolean { return this.route.snapshot.paramMap.has('id'); }
-  sessionTestName(session: TestingSession): string {
+  sessionTestName(session: Pick<TestingSession, 'testId' | 'protocol'>): string {
     return this.tests().find(test => test.id === session.testId)?.name ?? session.protocol;
   }
   statusLabel(status: TestingSession['status']): string {
@@ -283,7 +284,7 @@ export class TestingSessionsPage implements OnInit {
       }
     });
   }
-  open(session: TestingSession): void {
+  open(session: Pick<TestingSession, 'id'>): void {
     this.run(async () => {
       if (!await this.router.navigate(['/testing-sessions', session.id])) throw new Error('Nie udało się otworzyć sesji.');
     });

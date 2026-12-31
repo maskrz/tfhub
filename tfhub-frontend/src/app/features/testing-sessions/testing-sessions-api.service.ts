@@ -1,12 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { CreateTestingSession, ParticipantStatus, TestingSession } from './testing-session.model';
+import { CreateTestingSession, ParticipantStatus, TestingSession, TestingSessionSummary } from './testing-session.model';
 
 @Injectable({ providedIn: 'root' })
 export class TestingSessionsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/testing-sessions';
-  list() { return this.http.get<TestingSession[]>(this.base); }
+  list() { return this.http.get<TestingSessionSummary[]>(this.base); }
+  /** Active sessions that the user can continue. */
+  running() { return this.http.get<TestingSessionSummary[]>(`${this.base}/running`); }
   get(id: number) { return this.http.get<TestingSession>(`${this.base}/${id}`); }
   delete(id: number) { return this.http.delete<void>(`${this.base}/${id}`); }
   create(request: CreateTestingSession) { return this.http.post<TestingSession>(this.base, request); }

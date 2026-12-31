@@ -62,7 +62,7 @@
                 <td data-label="Test"><button type="button" class="session-link" [disabled]="busy()" (click)="open(item)"><strong>{{ sessionTestName(item) }}</strong></button><span class="session-protocol">{{ item.protocol }}</span></td>
                 <td data-label="Data">{{ formatDate(item.date) }}</td>
                 <td data-label="Trener">{{ item.ownerName }}</td>
-                <td data-label="Liczba uczestników">{{ item.participants.length }}</td>
+                <td data-label="Liczba uczestników">{{ item.participantCount }}</td>
                 <td data-label="Status"><span class="status-badge" [class.status-badge--completed]="item.status === 'COMPLETED'">{{ statusLabel(item.status) }}</span></td>
                 <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
                   <button class="button button--secondary" type="button" [disabled]="busy()" [attr.aria-label]="'Otwórz sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="open(item)">Otwórz</button>

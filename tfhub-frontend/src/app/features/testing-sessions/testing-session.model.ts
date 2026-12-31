@@ -11,6 +11,11 @@ export interface TestingParticipant {
   finalValue: number | null; resultId: number | null;
   resultOmittedReason?: 'NOT_TRAINED' | 'INACTIVE' | null; attempts: TestingAttempt[];
 }
+/** A session on a list, without participants and attempts. */
+export interface TestingSessionSummary {
+  id: number; ownerName: string; protocol: TestingProtocol; testId: number; date: string;
+  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; participantCount: number; canManage: boolean;
+}
 export interface TestingSession {
   id: number; ownerId: number; ownerName: string; protocol: TestingProtocol; testId: number;
   date: string; resultType: 'TRAINING' | 'COMPETITION'; attemptTarget: number;

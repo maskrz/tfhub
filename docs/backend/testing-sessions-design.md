@@ -205,7 +205,7 @@ a registered participant's final value has no `TestResult`. The API returns it a
 `resultOmittedReason`.
 
 The authenticated staff API is rooted at `/api/testing-sessions`. It provides
-`GET` and `POST` on the collection, `GET /{id}`, `DELETE /{id}`,
+`GET` and `POST` on the collection, `GET /running`, `GET /{id}`, `DELETE /{id}`,
 `POST /{id}/start`, `POST /{id}/participants`,
 `PATCH /{id}/date`,
 `PUT /{id}/participants/order`, `PATCH /{id}/participants/{participantId}`,
@@ -214,6 +214,9 @@ The authenticated staff API is rooted at `/api/testing-sessions`. It provides
 `POST /{id}/attempts/{attemptId}/acknowledge`,
 `POST /{id}/attempts/{attemptId}/decision`,
 `POST /{id}/attempts/{attemptId}/abandon`, and `POST /{id}/end`.
+Both lists return only a summary with the number of participants; participants and
+attempts are returned for a single session. `GET /running` returns the active
+sessions the current coach can continue.
 Measurement submission carries `rawJson` of at most 16384 characters, checked before it is
 logged; `attemptTarget` is at most 100. Decisions are `ACCEPT` or `DISCARD`.
 An attempt intent uses a client-generated UUID and the browser's device ID.

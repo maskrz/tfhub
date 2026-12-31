@@ -52,6 +52,9 @@ public final class TestingSessionDtos {
 			Instant decidedAt, boolean acceptable, boolean abandoned, boolean acknowledged) {}
 	public record Participant(long id, Long athleteId, String athleteName, int sequenceNumber, String status,
 			BigDecimal finalValue, Long resultId, ResultOmittedReason resultOmittedReason, List<Attempt> attempts) {}
+	/** A session on a list: without participants and attempts, which only an open session needs. */
+	public record SessionSummary(long id, String ownerName, TestingProtocol protocol, long testId, LocalDate date,
+			String status, int participantCount, boolean canManage) {}
 	public record Session(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int attemptTarget, String status, Instant createdAt,
 			Instant completedAt, List<Participant> participants, boolean canManage) {}
