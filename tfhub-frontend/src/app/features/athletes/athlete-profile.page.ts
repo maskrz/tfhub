@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subscription, catchError, filter, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
+import { AthleteBestResultsComponent } from './athlete-best-results.component';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { AthleteResponse, Gender } from './athlete.model';
 import { AthleteProfileResult } from './athlete-profile.model';
@@ -16,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AthleteTrainingHistoryComponent } from './athlete-training-history.component';
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionResultFormComponent } from '../competition/competition-result-form.component';
+import { isAccessDenied } from '../../shared/access-denied';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { ConfirmService } from '../../shared/confirm.service';
 import { TrashIconComponent } from '../../shared/trash-icon.component';
@@ -88,6 +90,8 @@ const chartColors = ['#2585d8', '#159c68', '#db8a2f', '#8558c7', '#d55252', '#25
 
 @Component({
   imports: [
+    AthleteBestResultsComponent,
+    RouterLink,
     FilterBarComponent,
     TrashIconComponent,
     AthleteFormModalComponent,
@@ -106,6 +110,7 @@ export class AthleteProfilePage implements OnInit {
   readonly tests = signal<TestResponse[]>([]);
   readonly profileLoading = signal(true);
   readonly profileError = signal<string | null>(null);
+  readonly accessDenied = signal(false);
   readonly athleteOptions = signal<AthleteResponse[]>([]);
   readonly testOptions = signal<TestResponse[]>([]);
   readonly selectedTestIds = signal<number[]>([]);
@@ -619,6 +624,7 @@ export class AthleteProfilePage implements OnInit {
     const requestId = ++this.profileRequestId;
     this.profileLoading.set(true);
     this.profileError.set(null);
+    this.accessDenied.set(false);
     this.athlete.set(null);
     this.tests.set([]);
     this.historyRequestId++;
@@ -636,6 +642,7 @@ export class AthleteProfilePage implements OnInit {
         catchError((error: unknown) => {
           if (requestId === this.profileRequestId) {
             this.profileError.set(this.getErrorMessage(error, 'profile'));
+            this.accessDenied.set(isAccessDenied(error));
           }
           return EMPTY;
         }),

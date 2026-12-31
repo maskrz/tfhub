@@ -326,3 +326,4 @@
   .scale-actions { width: 100%; }
   .scale-actions .button { flex: 1; }
 }
+@media (pointer: coarse) { .test-option { min-height: 2.75rem; } }

@@ -8,7 +8,11 @@
   } @else if (profileError(); as message) {
     <div class="feedback error" role="alert">
       <p>{{ message }}</p>
-      <button class="button button--primary" type="button" (click)="retryProfile()">Spróbuj ponownie</button>
+      @if (accessDenied()) {
+        <a class="button button--secondary" routerLink="/">Wróć do strony głównej</a>
+      } @else {
+        <button class="button button--primary" type="button" (click)="retryProfile()">Spróbuj ponownie</button>
+      }
     </div>
   } @else if (athlete(); as currentAthlete) {
     <section class="profile-card athlete-card" aria-label="Dane zawodnika">
@@ -47,6 +51,7 @@
       @if (lookupError(); as message) {
         <p class="feedback error compact-feedback" role="alert">{{ message }}</p>
       }
+      <app-athlete-best-results [tests]="tests()" [results]="history()" />
     </section>
 
     <div class="tabs" role="tablist" aria-label="Wyniki zawodnika" (keydown)="onTabKey($event)">

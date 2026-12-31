@@ -72,6 +72,16 @@ Display:
 - Active/inactive status, for users who can manage the athlete. An athlete does not see their own status.
 - Aliases for ADMIN/COACH, or a clear empty state if none are configured. Do not display aliases to ATHLETE accounts.
 
+### Best results
+
+Below this information, **Najlepsze wyniki** shows the athlete's best value in each test, to everyone who can open the profile:
+
+- Training and competition test results count alike, as in the club records. Results from the **Zawody** tab are not included.
+- The test's `higherIsBetter` decides which value is best. Among equal values the most recent one is shown.
+- The all-time best has its date. The best of the current calendar year is shown below it only when the value differs.
+- The six tests with the newest results are shown first; **Pokaż wszystkie** shows the rest.
+- The filters of the **Testy** tab do not affect it. It is hidden when there are no results.
+
 Actions:
 - **Edytuj zawodnika** — open the existing athlete form in edit mode.
 - **Dodaj wynik testu** — open the existing single-result form, with the current athlete preselected.
@@ -255,6 +265,8 @@ Do not modify backend code as part of this frontend UC.
 - [ ] Athlete profile can be opened from the Results list.
 - [ ] All entry points open the same profile for the same athlete ID.
 - [ ] Athlete information is displayed correctly.
+- [ ] The best result of each test is shown regardless of the filters.
+- [ ] When access is denied, the page shows only a way back.
 - [ ] Athlete information can be edited using the existing form.
 - [ ] A result can be added with the current athlete preselected.
 - [ ] Test dropdown includes all tests with historical results, including inactive tests.

@@ -4,27 +4,10 @@ Ideas that were left for later during the project review and the UI work (Decemb
 
 **Size:** S = small change, M = several files or a new endpoint, L = its own project.
 
-## Suggested first
-
-1. Automatic backup of training photos (4.1), because a failed SD card would lose them.
-
-## 3. Screens
-
-| # | Improvement | Why | Size |
-| --- | --- | --- | --- |
-| 3.1 | Completing a training on a phone: one athlete per card | Only one segment is visible at a time, and nothing suggests scrolling. | M |
-| 3.2 | "Kolce" in the heading instead of "K" at each field | The meaning of "K" is explained only above the table. | S |
-| 3.3 | Best results in the athlete's profile heading | The profile use case now excludes personal bests, so decide first what counts: tests, competitions, or both. | M |
-| 3.4 | Number of athletes in the groups list, and deleting disabled when it is not possible | Now the user learns this only after trying. Needs new server data. | S |
-| 3.5 | Weekly spreadsheet export on the backup page | It exists on the server, but the page neither shows nor starts it. | M |
-| 3.6 | Only a way back when access is denied | "Spróbuj ponownie" cannot help there. | S |
-| 3.7 | Touch targets of about 44 px for sorting links and switches | Some are only 17–32 px high. Measure again before the change. | S |
-
 ## 4. Data safety
 
 | # | Improvement | Why | Size |
 | --- | --- | --- | --- |
-| 4.1 | **Automatic backup of training photos** | Only the database is copied automatically. Declined in December 2026; worth another look as photos accumulate. | M |
 | 4.2 | Record which PZLA ID each result came from | If a wrong ID is cleared and the right one is added later, the other person's results stay. Needs one database column. Declined in December 2026. | M |
 | 4.3 | A rule for a trainer removing all of their own athletes from an individual training | The trainer then loses access to that training. | S |
 
