@@ -367,49 +367,41 @@ describe('TrainingsPage', () => {
     expect(fixture.nativeElement.querySelector('.bulk-actions')).toBeNull();
   });
 
-  it('does not select import rows and disables the header when no trainings are visible', async () => {
+  it('offers selection only for visible trainings and never for imports', async () => {
     await createPage(() => of(trainings), true, () => of([pendingImport]));
+    const header = () => fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement | null;
     setSearch('no matching training');
-    const header = fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement;
-    expect(header.disabled).toBe(true);
-    header.click();
-    expect(fixture.componentInstance.selectedIds()).toEqual([]);
+    fixture.detectChanges();
+    expect(header()).toBeNull();
     setSearch('');
-    expect(header.disabled).toBe(false);
-    header.click();
+    fixture.detectChanges();
+    header()!.click();
     fixture.detectChanges();
     expect([...fixture.componentInstance.selectedIds()].sort()).toEqual([1, 2]);
     expect(fixture.nativeElement.querySelector('.import-row input[type="checkbox"]')).toBeNull();
   });
 
-  it('disables and clears the header state while stale trainings are loading or errored', async () => {
+  it('hides the table but keeps the selection while trainings are loading or errored', async () => {
     await createPage(() => of(trainings), true, () => of([pendingImport]));
     const page = fixture.componentInstance;
+    const header = () => fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement | null;
     page.selectedIds.set([1, 2]);
     fixture.detectChanges();
-    const header = fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement;
-    expect(header.checked).toBe(true);
+    expect(header()!.checked).toBe(true);
 
     page.loading.set(true);
     fixture.detectChanges();
-    expect(header.disabled).toBe(true);
-    expect(header.checked).toBe(false);
-    expect(header.indeterminate).toBe(false);
-    header.click();
-    expect(page.selectedIds()).toEqual([1, 2]);
-
+    expect(header()).toBeNull();
     page.loading.set(false);
     page.errorMessage.set('Błąd');
     fixture.detectChanges();
-    expect(header.disabled).toBe(true);
-    expect(header.checked).toBe(false);
-    expect(header.indeterminate).toBe(false);
-    expect(page.selectedIds()).toEqual([1, 2]);
+    expect(header()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.import-row')).toBeTruthy();
 
     page.errorMessage.set(null);
     fixture.detectChanges();
-    expect(header.disabled).toBe(false);
-    expect(header.checked).toBe(true);
+    expect(page.selectedIds()).toEqual([1, 2]);
+    expect(header()!.checked).toBe(true);
   });
 
   it('retains hidden selections and completes only after an explicit action', async () => {
@@ -776,7 +768,7 @@ describe('TrainingsPage', () => {
     expect(dateSort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
   });
 
-  it('shows imports at the top even when training filters exclude all trainings', async () => {
+  it('shows imports in their own section even when training filters exclude all trainings', async () => {
     const review = {
       ...pendingImport,
       id: 22,
@@ -786,8 +778,11 @@ describe('TrainingsPage', () => {
     };
     await createPage(() => of(trainings), true, () => of([review, pendingImport]));
     setSearch('nieznany');
-    const rows = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>;
+    expect(fixture.nativeElement.querySelector('tbody tr')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#imports-heading').textContent).toBe('Do weryfikacji (1)');
+    const rows = fixture.nativeElement.querySelectorAll('.import-row') as NodeListOf<HTMLElement>;
     expect(rows).toHaveLength(2);
+    expect(rows[0].querySelector('.status-badge--warning')).toBeTruthy();
     expect(rows[0].textContent).toContain('Rozpoznany trening');
     expect(rows[0].textContent).toContain('Zweryfikuj import');
     expect(rows[0].querySelector('a')?.getAttribute('href')).toContain('/training-imports/22/review');
@@ -795,18 +790,34 @@ describe('TrainingsPage', () => {
     expect(rows[1].textContent).toContain('Oczekuje na przetworzenie');
   });
 
-  it('keeps import and training actions inside table cells with separate button containers', async () => {
+  it('shows the import section only when there are imports and puts those waiting for a person first', async () => {
+    await createPage(() => of(trainings), true, () => of([]));
+    expect(fixture.nativeElement.querySelector('.import-section')).toBeNull();
+
+    fixture.componentInstance.imports.set([pendingImport]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#imports-heading').textContent).toBe('Importy w toku');
+
+    fixture.componentInstance.imports.set([pendingImport, { ...pendingImport, id: 30, status: 'FAILED' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#imports-heading').textContent).toBe('Do weryfikacji (1)');
+    const first = fixture.nativeElement.querySelector('.import-row') as HTMLElement;
+    expect(first.textContent).toContain('Import nr 30');
+    expect(first.querySelector('.status-badge--error')).toBeTruthy();
+  });
+
+  it('keeps training actions inside table cells with separate button containers', async () => {
     const review = { ...pendingImport, status: 'REVIEW_REQUIRED' as const };
     await createPage(() => of(trainings), true, () => of([review]));
+    expect(fixture.nativeElement.querySelector('.import-row a.button')).toBeTruthy();
 
     const cells = fixture.nativeElement.querySelectorAll('td.training-actions') as NodeListOf<HTMLTableCellElement>;
     expect(cells.length).toBeGreaterThan(1);
     for (const cell of cells) {
       expect(cell.querySelector(':scope > .training-action-buttons')).toBeTruthy();
     }
-    expect(cells[0].querySelector('.training-action-buttons a')).toBeTruthy();
-    expect(cells[1].querySelectorAll('.training-action-buttons .button')).toHaveLength(1);
-    expect(cells[1].querySelector('.training-action-buttons app-row-menu')).toBeTruthy();
+    expect(cells[0].querySelectorAll('.training-action-buttons .button')).toHaveLength(1);
+    expect(cells[0].querySelector('.training-action-buttons app-row-menu')).toBeTruthy();
   });
 
   it('refreshes only imports every five seconds until processing finishes', async () => {
@@ -904,13 +915,17 @@ describe('TrainingsPage', () => {
       fixture.detectChanges();
     };
     const dialog = () => fixture.nativeElement.querySelector('app-training-import-reject-confirmation') as HTMLElement;
+    const openImportMenu = () => {
+      (fixture.nativeElement.querySelector('.import-row app-row-menu button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
 
-    openRowMenu();
+    openImportMenu();
     click('Odrzuć import');
     expect(importsApi.reject).not.toHaveBeenCalled();
     click('Anuluj', dialog());
     expect(dialog()).toBeNull();
-    openRowMenu();
+    openImportMenu();
     click('Odrzuć import');
     importsApi.reject.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
     click('Odrzuć import', dialog());

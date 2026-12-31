@@ -70,8 +70,8 @@ import { AuthService } from './auth.service';
     .message p { margin: 0 0 .75rem; }
     .empty-state { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); margin: 0; padding: 1.25rem; }
     .session-card .button { flex: 0 0 auto; }
-    @media (min-width: 700px) { .page { padding-inline: var(--page-gutter-desktop); } }
-    @media (max-width: 560px) { .session-card { align-items: stretch; flex-direction: column; } .session-card .button { width: 100%; } }
+    @media (min-width: 601px) { .page { padding-inline: var(--page-gutter-desktop); } }
+    @media (max-width: 600px) { .session-card { align-items: stretch; flex-direction: column; } .session-card .button { width: 100%; } }
   `,
 })
 export class SessionManagementPage implements OnInit {

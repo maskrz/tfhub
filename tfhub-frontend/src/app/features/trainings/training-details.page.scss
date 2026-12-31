@@ -4,7 +4,7 @@
   display: grid;
   gap: 1rem;
   margin: 0 auto;
-  max-width: var(--page-width-wide);
+  max-width: var(--page-width);
   padding: var(--space-8) clamp(var(--page-gutter-mobile), 3vw, var(--page-gutter-desktop)) var(--space-12);
 }
 
@@ -58,15 +58,6 @@ h1 {
 }
 .summary-heading p { color: #59667e; margin: .35rem 0 0; }
 .training-type-badge { color: #59667e; display: inline-block; font-size: .85rem; margin-top: .35rem; }
-.status-badge {
-  background: #eef0f3;
-  border-radius: 2rem;
-  color: #626d7f;
-  font-size: .85rem;
-  font-weight: 650;
-  padding: .3rem .65rem;
-}
-.status-badge--completed { background: #e6f6ec; color: #236b3a; }
 .summary-controls { align-items: center; display: flex; gap: .75rem; margin-left: auto; }
 .section-heading h2 { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .copy-control { flex: none; position: relative; }

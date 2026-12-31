@@ -24,7 +24,7 @@ Dołączony zrzut ekranu jest odniesieniem dla układu widoku Zarządzanie testa
 
 Podstawowy fiolet to `#6A1B9A`, a stan hover/pressed to `#581583`. Na ciemnym nagłówku wskaźniki i fokus używają `#C49BFF`; jasny fiolet `#F4EBFA` może wyróżniać zaznaczenie. Zielony pozostaje kolorem semantycznym sukcesu i stanów aktywnych lub zakończonych; czerwony służy błędom i akcjom destrukcyjnym. Kolory wykresów zachowują znaczenie danych.
 
-Docelowe wspólne zasady układu to maksymalna szerokość 80 rem z wyjątkowym wariantem 100 rem dla gęstych widoków, odstępy boczne 1 rem na telefonie i 2 rem na komputerze oraz skala odstępów .25, .5, .75, 1, 1.5, 2 i 3 rem. Tytuł strony powinien mieć rozmiar `clamp(1.75rem, 3vw, 2.25rem)`, tytuł sekcji 1.25–1.5 rem, a tekst bazowy 1 rem z interlinią 1.5. Karty mają subtelne obramowanie, promień .75 rem i zwykle 1–1.5 rem odstępu wewnętrznego. Istniejące widoki będą dostosowywane stopniowo; nie wszystkie stosują jeszcze te wartości.
+Docelowe wspólne zasady układu to maksymalna szerokość 80 rem z wyjątkowym wariantem 100 rem dla gęstych widoków, odstępy boczne 1 rem na telefonie i 2 rem na komputerze oraz skala odstępów .25, .5, .75, 1, 1.5, 2 i 3 rem. Tytuł strony powinien mieć rozmiar `clamp(1.75rem, 3vw, 2.25rem)`, tytuł sekcji 1.25–1.5 rem, a tekst bazowy 1 rem z interlinią 1.5. Karty mają subtelne obramowanie, promień .75 rem i zwykle 1–1.5 rem odstępu wewnętrznego. Wariant 100 rem mają tylko uzupełnianie treningu i weryfikacja importu, bo ich tabele zawierają pola do wpisywania. Tytuł strony ma wszędzie ten sam rozmiar i położenie, a na stronach z odnośnikiem powrotu stoi pod nim.
 
 ## 2. Wspólny układ aplikacji
 
@@ -107,7 +107,7 @@ Stopka jest renderowana przez `AppShellComponent` i nie może być powielana w w
 - Dla danych listowych preferować karty na telefonach; na większych ekranach stosować tabele, jeśli ułatwiają porównywanie rekordów.
 - Zachować kolejność informacji, dostępność akcji oraz rozpoznawalność stanów również w układzie mobilnym.
 - Nie dodawać mobilnych funkcji lub akcji, których nie określają wymagania danego widoku.
-- Konkretne szerokości breakpointów nie są na tym etapie ustalone.
+- Układ zmienia się tylko przy trzech szerokościach: 600 px (formularze i okna w jednej kolumnie), 760 px (układ telefonu) i 1000 px (tabele z wieloma kolumnami lub akcjami stają się kartami). Nie dodawać innych.
 
 ## 7. Język interfejsu
 
@@ -163,6 +163,14 @@ Włączenie i wyłączenie zawodnika, testu lub konkurencji nie wymaga potwierdz
 
 Zachować czytelny kontrast tekstu oraz stanów. Animacje powinny być krótkie i respektować ustawienie ograniczenia ruchu systemowego. Kontrolki przełączające muszą obsługiwać klawiaturę i dostępny stan, np. `role="switch"` z `aria-checked`.
 
+### Statusy
+
+Status to etykieta `.status-badge` z `src/styles.scss`: szara dla zwykłego stanu, zielona (`--completed`) dla zakończonego lub aktywnego, żółta (`--warning`) dla czekającego na użytkownika i czerwona (`--error`) dla błędu. Tekst zawsze mówi to samo co kolor.
+
+### Zakładki
+
+Zakładki używają klas `.tabs`, `.tab` i `.tab--active`. Każda ładuje swoje dane sama przy otwarciu, bez przycisku „Pobierz”. Tak działają działy „Testy” i profil zawodnika („Testy”, „Zawody”, „Treningi biegowe”).
+
 ### Okna dialogowe
 
 Każde okno to `<dialog class="modal">` z częściami `.modal-header`, `.modal-content` i `.modal-footer` z `src/styles.scss`. Małe okna i potwierdzenia dodają `modal--small`, a szerokie formularze `modal--large`. Okno formularza ma w nagłówku przycisk „×”, a pola wymagane oznacza czerwona gwiazdka. Potwierdzenia nie mają „×”.
@@ -183,4 +191,4 @@ Dialogi formularzy powinny używać natywnego dialogu modalnego z dostępną naz
 
 ## 10. Otwarte kwestie
 
-- Konkretne breakpointy oraz szczegółowe zasady ikon i wyjątków układu.
+- Szczegółowe zasady ikon i wyjątków układu.

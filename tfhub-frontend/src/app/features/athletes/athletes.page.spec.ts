@@ -832,4 +832,75 @@ describe('AthletesPage', () => {
     saveButton.click();
     expect(updateAthlete).toHaveBeenCalledTimes(1);
   });
+
+  describe('PZLA synchronization window', () => {
+    const queued = { runId: 5, athleteId: 1, status: 'QUEUED' };
+    const dialog = () => fixture.nativeElement.querySelector('dialog.modal') as HTMLElement | null;
+    const startButton = () => dialog()!.querySelector('.button--primary') as HTMLButtonElement;
+    const groups = [{ id: 1, name: 'Sprint' }, { id: 2, name: 'Skoki' }];
+
+    async function openWindow(filteredGroups: number[] = []): Promise<Record<string, ReturnType<typeof vi.fn>>> {
+      await createPage();
+      const component = fixture.componentInstance;
+      component.groups.set(groups as never);
+      component.selectedGroupIds.set(filteredGroups);
+      component.openGroupSync();
+      fixture.detectChanges();
+      return TestBed.inject(CompetitionApiService) as never;
+    }
+
+    it('asks for a group and shows skipped athletes', async () => {
+      const competitionApi = await openWindow();
+      expect(startButton().disabled).toBe(true);
+      const select = dialog()!.querySelector('select') as HTMLSelectElement;
+      select.value = '2';
+      select.dispatchEvent(new Event('change'));
+      competitionApi['startGroupSync'].mockReturnValue(of({
+        groupId: 2, submitted: [], skipped: [{ athleteId: 99, reason: 'Brak identyfikatora PZLA' }],
+      }));
+      fixture.detectChanges();
+      startButton().click();
+      fixture.detectChanges();
+      expect(competitionApi['startGroupSync']).toHaveBeenCalledWith(2, 'CURRENT_SEASON');
+      expect(dialog()!.textContent).toContain('Brak identyfikatora PZLA');
+      expect(startButton().disabled).toBe(false);
+    });
+
+    it('takes the group from the filter only when exactly one is chosen', async () => {
+      await openWindow([2]);
+      expect(fixture.componentInstance.groupSyncGroupId()).toBe(2);
+      fixture.componentInstance.selectedGroupIds.set([1, 2]);
+      fixture.componentInstance.openGroupSync();
+      expect(fixture.componentInstance.groupSyncGroupId()).toBeNull();
+    });
+
+    it('stays busy until the runs end, also after the window is closed', async () => {
+      const competitionApi = await openWindow([1]);
+      competitionApi['startGroupSync'].mockReturnValue(of({ groupId: 1, submitted: [queued], skipped: [] }));
+      competitionApi['getSyncStatus'] = vi.fn(() => of({ ...queued, status: 'SUCCEEDED' }));
+      vi.useFakeTimers();
+      try {
+        startButton().click();
+        const component = fixture.componentInstance;
+        component.groupSyncOpen.set(false);
+        expect(component.groupSyncLoading()).toBe(true);
+        component.openGroupSync();
+        expect(component.groupSyncStatuses()).toHaveLength(1);
+        vi.advanceTimersByTime(3000);
+        expect(component.groupSyncLoading()).toBe(false);
+        expect(component.groupSyncStatuses()[0].status).toBe('SUCCEEDED');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('allows another try after the start fails', async () => {
+      const competitionApi = await openWindow([1]);
+      competitionApi['startGroupSync'].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+      startButton().click();
+      fixture.detectChanges();
+      expect(dialog()!.querySelector('[role="alert"]')).toBeTruthy();
+      expect(startButton().disabled).toBe(false);
+    });
+  });
 });

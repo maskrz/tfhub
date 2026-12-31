@@ -12,11 +12,12 @@ import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/mu
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionSyncMode, CompetitionSyncStatus, GroupCompetitionSyncResponse } from '../competition/competition.model';
+import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
 
 @Component({
-  imports: [FilterBarComponent, StatusFilterComponent, AthleteFormModalComponent, MultiSelectDropdownComponent, RouterLink],
+  imports: [FilterBarComponent, StatusFilterComponent, AthleteFormModalComponent, ModalDialogDirective, MultiSelectDropdownComponent, RouterLink],
   selector: 'app-athletes-page',
   styleUrl: './athletes.page.scss',
   templateUrl: './athletes.page.html',
@@ -42,6 +43,8 @@ export class AthletesPage implements OnInit {
   readonly formMode = signal<AthleteFormMode>('CREATE');
   readonly selectedAthlete = signal<AthleteResponse | null>(null);
   readonly successMessage = signal<string | null>(null);
+  readonly groupSyncOpen = signal(false);
+  readonly groupSyncGroupId = signal<number | null>(null);
   readonly groupSyncMode = signal<CompetitionSyncMode>('CURRENT_SEASON');
   readonly groupSyncLoading = signal(false);
   readonly groupSyncError = signal<string | null>(null);
@@ -126,6 +129,24 @@ export class AthletesPage implements OnInit {
     this.selectedGroupIds.set(groupIds);
   }
 
+  /** Starts with the only group of the coach or the only one chosen in the filter. */
+  openGroupSync(): void {
+    if (!this.groupSyncLoading()) {
+      this.groupSyncError.set(null);
+      this.groupSyncStatuses.set([]);
+      this.groupSyncSkipped.set([]);
+      const filtered = this.selectedGroupIds();
+      const groups = this.groups();
+      this.groupSyncGroupId.set(filtered.length === 1 && filtered[0] > 0 ? filtered[0]
+        : groups.length === 1 ? groups[0].id : null);
+    }
+    this.groupSyncOpen.set(true);
+  }
+
+  setGroupSyncGroup(event: Event): void {
+    if (event.target instanceof HTMLSelectElement) this.groupSyncGroupId.set(Number(event.target.value));
+  }
+
   setGroupSyncMode(event: Event): void {
     const select = event.target;
     if (!(select instanceof HTMLSelectElement)) return;
@@ -135,8 +156,8 @@ export class AthletesPage implements OnInit {
   }
 
   startGroupSync(): void {
-    const [groupId] = this.selectedGroupIds();
-    if (!groupId || groupId <= 0 || this.groupSyncLoading()) return;
+    const groupId = this.groupSyncGroupId();
+    if (groupId === null || this.groupSyncLoading()) return;
     this.groupSyncError.set(null);
     this.groupSyncStatuses.set([]);
     this.groupSyncSkipped.set([]);
@@ -147,9 +168,10 @@ export class AthletesPage implements OnInit {
         this.groupSyncError.set(error instanceof HttpErrorResponse && error.status === 403
           ? 'Brak uprawnień do synchronizacji grupy.'
           : 'Nie udało się rozpocząć synchronizacji grupy.');
+        this.groupSyncLoading.set(false);
         return EMPTY;
       }),
-      finalize(() => this.groupSyncLoading.set(false)),
+      takeUntilDestroyed(this.destroyRef),
     ).subscribe((response) => this.onGroupSyncStarted(response));
   }
 

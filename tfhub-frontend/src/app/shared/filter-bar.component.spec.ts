@@ -29,7 +29,7 @@ describe('FilterBarComponent', () => {
   it('opens the other filters with a button and keeps the group outside of them', () => {
     const { fixture, root } = create();
     const button = root.querySelector('button')!;
-    const panel = root.querySelector('#filter-panel')!;
+    const panel = root.querySelector('.panel')!;
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(getComputedStyle(panel).display).toBe('none');
     expect(panel.querySelector('#group')).toBeNull();

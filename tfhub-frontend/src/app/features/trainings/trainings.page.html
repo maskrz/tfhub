@@ -33,6 +33,70 @@
       (click)="setView('calendar')">Kalendarz</button>
   </div>
 
+  @if (view() === 'list') {
+    @if (importsError(); as message) {
+      <div class="feedback error imports-feedback" role="alert">
+        <p>{{ message }}</p>
+        <button type="button" class="button button--secondary retry-button" (click)="refreshImports()">
+          Spróbuj ponownie
+        </button>
+      </div>
+    }
+    @if (imports().length > 0) {
+      <section class="import-section" aria-labelledby="imports-heading">
+        <h2 id="imports-heading">{{ importsToCheck() ? 'Do weryfikacji (' + importsToCheck() + ')' : 'Importy w toku' }}</h2>
+        <ul>
+          @for (item of sortedImports(); track item.id) {
+            <li class="import-row">
+              <div class="import-info">
+                <strong>{{ item.name || 'Import ze zdjęcia' }}</strong>
+                <span class="import-detail">
+                  Import nr {{ item.id }} · {{ item.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }}
+                  · {{ item.trainingGroupName ?? item.athleteName }}{{ item.trainingDate ? ' · ' + formatDate(item.trainingDate) : '' }}
+                </span>
+                @if (item.possibleDuplicate) {
+                  <span class="import-warning">Możliwy duplikat</span>
+                }
+                @if (item.status === 'FAILED' && item.failureMessage) {
+                  <span class="import-error">{{ item.failureMessage }}</span>
+                }
+                @if (item.status === 'FAILED' && item.nextRetryAt) {
+                  <span class="import-detail">Zaplanowano automatyczne ponowienie.</span>
+                }
+                @if (importRetryErrors()[item.id]; as message) {
+                  <span class="import-error" role="alert">{{ message }}</span>
+                }
+              </div>
+              <span class="status-badge" [class.status-badge--warning]="item.status === 'REVIEW_REQUIRED'"
+                [class.status-badge--error]="item.status === 'FAILED'">{{ importStatusLabel(item.status) }}</span>
+              @if (item.status === 'FAILED' && item.canManage) {
+                <div class="training-action-buttons">
+                  <button type="button" class="button button--secondary"
+                    [disabled]="retryingImportIds().includes(item.id)"
+                    [attr.aria-label]="'Ponów przetwarzanie importu nr ' + item.id"
+                    (click)="retryImport(item)">
+                    {{ retryingImportIds().includes(item.id) ? 'Ponawianie...' : 'Ponów' }}
+                  </button>
+                  <app-row-menu [label]="'Więcej akcji: import nr ' + item.id">
+                    <button type="button" class="row-menu-item row-menu-item--danger"
+                      [disabled]="retryingImportIds().includes(item.id)"
+                      (click)="importToReject.set(item.id)">
+                      Odrzuć import
+                    </button>
+                  </app-row-menu>
+                </div>
+              } @else if (item.status === 'REVIEW_REQUIRED') {
+                <a class="button button--secondary" [routerLink]="['/training-imports', item.id, 'review']">
+                  {{ item.canManage ? 'Zweryfikuj import' : 'Podgląd importu' }}
+                </a>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+
   <app-filter-bar [searchLabel]="view() === 'list' ? 'Szukaj treningu' : undefined" [(query)]="query"
     [activeCount]="activeFilterCount()" [groupActive]="selectedGroupIds().length > 0">
     @if (hasStaffView) {
@@ -106,18 +170,6 @@
   </app-filter-bar>
 
   @if (view() === 'list') {
-  @if (importsLoading() && imports().length === 0) {
-    <p class="feedback imports-feedback" role="status">Ładowanie importów treningów...</p>
-  }
-  @if (importsError(); as message) {
-    <div class="feedback error imports-feedback" role="alert">
-      <p>{{ message }}</p>
-      <button type="button" class="button button--secondary retry-button" (click)="refreshImports()">
-        Spróbuj ponownie
-      </button>
-    </div>
-  }
-
   @if (loading()) {
     <p class="feedback" role="status">Ładowanie treningów...</p>
   } @else if (errorMessage(); as message) {
@@ -127,7 +179,7 @@
         Spróbuj ponownie
       </button>
     </div>
-  } @else if (visibleTrainings().length === 0 && imports().length === 0) {
+  } @else if (visibleTrainings().length === 0) {
     <p class="feedback" role="status">
       {{ hasSearchQuery ? 'Nie znaleziono treningów pasujących do wyszukiwania.' : 'Brak treningów do wyświetlenia.' }}
     </p>
@@ -154,7 +206,7 @@
     </div>
   }
 
-  @if (imports().length > 0 || (!loading() && !errorMessage() && visibleTrainings().length > 0)) {
+  @if (!loading() && !errorMessage() && visibleTrainings().length > 0) {
     <div class="table-surface" role="region" aria-label="Lista treningów" tabindex="0">
       <table>
         <thead>
@@ -201,68 +253,13 @@
               </button>
             </th>
             <th scope="col">Status</th>
-            @if (showActions) {
+            @if (canCreateTrainings) {
               <th scope="col" aria-label="Akcje"></th>
             }
           </tr>
         </thead>
         <tbody>
-          @for (item of imports(); track item.id) {
-            <tr class="import-row">
-              <td class="selection-cell"></td>
-              <td data-label="Trening">
-                <strong>{{ item.name || 'Import ze zdjęcia' }}</strong>
-                <span class="import-detail">Import nr {{ item.id }}</span>
-                <span class="import-detail">
-                  {{ item.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }}
-                </span>
-                @if (item.possibleDuplicate) {
-                  <span class="import-warning">Możliwy duplikat</span>
-                }
-              </td>
-              <td data-label="Data">{{ item.trainingDate ? formatDate(item.trainingDate) : '—' }}</td>
-              <td data-label="Przypisanie">{{ item.trainingGroupName ?? item.athleteName }}</td>
-              <td data-label="Uczestnicy">—</td>
-              <td data-label="Status">
-                <span class="status-badge">{{ importStatusLabel(item.status) }}</span>
-                @if (item.status === 'FAILED' && item.failureMessage) {
-                  <span class="import-error">{{ item.failureMessage }}</span>
-                }
-                @if (item.status === 'FAILED' && item.nextRetryAt) {
-                  <span class="import-detail">Zaplanowano automatyczne ponowienie.</span>
-                }
-              </td>
-              <td data-label="Akcje" class="training-actions">
-                <div class="training-action-buttons">
-                  @if (item.status === 'FAILED' && item.canManage) {
-                    <button type="button" class="button button--secondary"
-                      [disabled]="retryingImportIds().includes(item.id)"
-                      [attr.aria-label]="'Ponów przetwarzanie importu nr ' + item.id"
-                      (click)="retryImport(item)">
-                      {{ retryingImportIds().includes(item.id) ? 'Ponawianie...' : 'Ponów' }}
-                    </button>
-                    <app-row-menu [label]="'Więcej akcji: import nr ' + item.id">
-                      <button type="button" class="row-menu-item row-menu-item--danger"
-                        [disabled]="retryingImportIds().includes(item.id)"
-                        (click)="importToReject.set(item.id)">
-                        Odrzuć import
-                      </button>
-                    </app-row-menu>
-                    @if (importRetryErrors()[item.id]; as message) {
-                      <span class="import-error" role="alert">{{ message }}</span>
-                    }
-                  } @else if (item.status === 'REVIEW_REQUIRED') {
-                    <a class="button button--secondary" [routerLink]="['/training-imports', item.id, 'review']">
-                      {{ item.canManage ? 'Zweryfikuj import' : 'Podgląd importu' }}
-                    </a>
-                  } @else if (item.status !== 'FAILED') {
-                    <span class="import-detail">Przetwarzanie w toku.</span>
-                  }
-                </div>
-              </td>
-            </tr>
-          }
-          @for (training of (!loading() && !errorMessage() ? visibleTrainings() : []); track training.id) {
+          @for (training of visibleTrainings(); track training.id) {
             <tr>
               <td class="selection-cell" data-label="Wybór">
                 <label class="selection-target">
@@ -295,7 +292,7 @@
                   {{ training.status === 'COMPLETED' ? 'Zakończony' : 'Planowany' }}
                 </span>
               </td>
-              @if (showActions) {
+              @if (canCreateTrainings) {
               <td data-label="Akcje" class="training-actions">
                 @if (training.canManage) {
                 @let editLink = training.trainingType === 'TEMPO'

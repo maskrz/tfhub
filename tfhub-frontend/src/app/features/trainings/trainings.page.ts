@@ -28,6 +28,10 @@ function dateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function needsAttention(item: TrainingImportListItem): boolean {
+  return item.status === 'REVIEW_REQUIRED' || item.status === 'FAILED';
+}
+
 function currentMonthKey(): string {
   return dateKey(new Date()).slice(0, 7);
 }
@@ -66,6 +70,10 @@ export class TrainingsPage implements OnInit {
   readonly retryingImportIds = signal<number[]>([]);
   readonly importToReject = signal<number | null>(null);
   readonly view = signal<'list' | 'calendar'>('list');
+  /** Imports waiting for a person come first. */
+  readonly importsToCheck = computed(() => this.imports().filter(needsAttention).length);
+  readonly sortedImports = computed(() => [...this.imports()]
+    .sort((left, right) => Number(needsAttention(right)) - Number(needsAttention(left))));
   readonly importRetryErrors = signal<Record<number, string>>({});
   readonly query = signal('');
   readonly selectedGroupIds = signal<number[]>([]);
@@ -183,10 +191,6 @@ export class TrainingsPage implements OnInit {
 
   get canCreateTrainings(): boolean {
     return hasRole(this.auth.currentUser(), 'COACH');
-  }
-
-  get showActions(): boolean {
-    return this.canCreateTrainings || (this.hasStaffView && this.imports().length > 0);
   }
 
   exportSelected(): void {

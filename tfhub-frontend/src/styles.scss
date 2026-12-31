@@ -113,60 +113,6 @@ button, input { font: inherit; }
   }
 }
 
-.athlete-profile-section {
-  background: var(--surface-card);
-  border: 1px solid var(--surface-border);
-  border-radius: var(--card-radius);
-  min-width: 0;
-  padding: var(--space-4);
-}
-
-.athlete-profile-section__heading { margin: 0; }
-
-.athlete-profile-section__toggle {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: .45rem;
-  color: #172033;
-  cursor: pointer;
-  display: flex;
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
-  justify-content: space-between;
-  min-height: 2.75rem;
-  padding: .2rem;
-  text-align: left;
-  width: 100%;
-}
-
-.athlete-profile-section__toggle:focus-visible {
-  outline: 3px solid var(--button-focus);
-  outline-offset: 2px;
-}
-
-.athlete-profile-section__icon {
-  border-bottom: 2px solid currentColor;
-  border-right: 2px solid currentColor;
-  flex: 0 0 .65rem;
-  height: .65rem;
-  margin: -.3rem .4rem 0 1rem;
-  transform: rotate(45deg);
-  transition: transform 140ms ease;
-}
-
-.athlete-profile-section__toggle[aria-expanded='true'] .athlete-profile-section__icon {
-  margin-top: .3rem;
-  transform: rotate(225deg);
-}
-
-.athlete-profile-section__content {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
 .field-control:focus-visible {
   border-color: var(--field-border-focus);
   box-shadow: var(--field-focus-shadow);
@@ -209,6 +155,46 @@ button, input { font: inherit; }
   font-size: .85rem;
   font-weight: 600;
 }
+
+/* These cells explain themselves on phone cards. */
+td[data-label='Akcje']::before,
+td[data-label='Wybór']::before { display: none !important; }
+
+.status-badge {
+  background: #eef0f3;
+  border-radius: 2rem;
+  color: #626d7f;
+  display: inline-block;
+  font-size: .85rem;
+  font-weight: 650;
+  padding: .3rem .65rem;
+  white-space: nowrap;
+}
+.status-badge--completed { background: #e6f6ec; color: #236b3a; }
+.status-badge--warning { background: #fff3cd; color: #755300; }
+.status-badge--error { background: #fdeaea; color: #a12e2e; }
+
+/* Tabs inside a page: links or role="tab" buttons with .tab and .tab--active. */
+.tabs { border-bottom: 1px solid var(--surface-border); display: flex; gap: var(--space-2); }
+.tab {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-weight: 600;
+  margin-bottom: -1px;
+  min-height: 2.75rem;
+  padding: 0 .75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text-primary); }
+.tab:focus-visible { outline: 3px solid var(--button-focus); outline-offset: -3px; }
+.tab--active { border-bottom-color: var(--brand-primary); color: var(--brand-primary); }
 
 /* A from-to pair of fields in app-filter-bar. */
 .filter-range { display: flex; gap: .6rem; min-width: 0; }
@@ -354,7 +340,7 @@ button, input { font: inherit; }
 .modal-content .field > span:first-child { color: #20283a; font-weight: 650; }
 .required-mark { color: #bd3434; }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .modal { border-radius: .7rem; max-height: 94dvh; max-width: calc(100vw - 1rem); }
   .modal-header, .modal-content { padding: 1rem; }
   .modal-footer { padding: .8rem 1rem; }
@@ -422,5 +408,4 @@ button, input { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .button, .status-toggle, .status-toggle__track, .status-toggle__track::after { transition: none; }
-  .athlete-profile-section__icon { transition: none; }
 }

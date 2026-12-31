@@ -35,7 +35,7 @@
 .equipment { white-space: pre-wrap; }
 .retry-button { margin-left: .5rem; }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .defaults-grid { grid-template-columns: 1fr; }
   .training-import-list { max-height: 48dvh; }
 }

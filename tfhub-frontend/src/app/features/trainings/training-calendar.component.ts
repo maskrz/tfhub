@@ -7,6 +7,7 @@ interface CalendarDayCell {
   dayNumber: number;
   plannedCount: number;
   completedCount: number;
+  trainings: TrainingListItem[];
   isToday: boolean;
 }
 
@@ -54,26 +55,25 @@ export class TrainingCalendarComponent {
     const firstDay = new Date(year, month - 1, 1);
     const leadingCells = (firstDay.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month, 0).getDate();
-    const counts = new Map<string, { planned: number; completed: number }>();
+    const byDate = new Map<string, TrainingListItem[]>();
 
     for (const training of this.trainings()) {
       if (!training.trainingDate) continue;
-      const count = counts.get(training.trainingDate) ?? { planned: 0, completed: 0 };
-      if (training.status === 'PLANNED') count.planned += 1;
-      else count.completed += 1;
-      counts.set(training.trainingDate, count);
+      byDate.set(training.trainingDate, [...(byDate.get(training.trainingDate) ?? []), training]);
     }
 
     const today = dateKey(new Date());
     const cells: Array<CalendarDayCell | null> = Array(leadingCells).fill(null);
     for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
       const date = dateKey(new Date(year, month - 1, dayNumber));
-      const count = counts.get(date) ?? { planned: 0, completed: 0 };
+      const trainings = byDate.get(date) ?? [];
+      const plannedCount = trainings.filter((training) => training.status === 'PLANNED').length;
       cells.push({
         date,
         dayNumber,
-        plannedCount: count.planned,
-        completedCount: count.completed,
+        plannedCount,
+        completedCount: trainings.length - plannedCount,
+        trainings,
         isToday: date === today,
       });
     }

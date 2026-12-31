@@ -72,7 +72,7 @@ import {
   styles: `
     .field { display: grid; gap: .3rem; min-width: 0; }
     .field-grid { display: grid; gap: .7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    @media (max-width: 38rem) { .field-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } }
   `,
 })
 export class CompetitionResultFormComponent implements OnInit {

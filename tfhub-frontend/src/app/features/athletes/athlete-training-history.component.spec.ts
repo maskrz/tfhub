@@ -45,32 +45,22 @@ describe('AthleteTrainingHistoryComponent', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  function expandSection(): void {
-    const button = fixture.nativeElement.querySelector('.athlete-profile-section__toggle') as HTMLButtonElement;
-    button.click();
-    fixture.detectChanges();
-  }
-
-  it('starts unloaded, changes dates without requests, and fetches only on action', () => {
-    expect(api.getTrainingHistory).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('.athlete-profile-section__toggle')?.getAttribute('aria-expanded'))
-      .toBe('false');
-    expect(fixture.nativeElement.querySelector('.distance-picker')).toBeNull();
-    expandSection();
-    component.fromDate.set('2026-01-01');
-    component.toDate.set('2026-11-11');
-    expect(api.getTrainingHistory).not.toHaveBeenCalled();
-    const loadButton = [...fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>]
-      .find((button) => button.textContent?.includes('Pobierz dane'));
-    expect(loadButton).toBeDefined();
-    loadButton!.click();
-    fixture.detectChanges();
-    expect(api.getTrainingHistory).toHaveBeenCalledWith(8, { fromDate: '2026-01-01', toDate: '2026-11-11' });
+  it('loads the whole history at once and applies dates to it without new requests', () => {
+    expect(api.getTrainingHistory).toHaveBeenCalledWith(8, {});
     expect(component.history().map((row) => row.trainingId)).toEqual([2, 1]);
-    expect(fixture.nativeElement.querySelector('.distance-picker')).not.toBeNull();
+    expect(component.activeFilterCount()).toBe(0);
+
+    component.fromDate.set('2026-11-02');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(component.activeFilterCount()).toBe(1);
+    component.fromDate.set('2027-01-01');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Brak treningów dla wybranego zakresu dat.');
+
     component.clearDates();
-    expect(component.fromDate()).toBe('');
-    expect(component.toDate()).toBe('');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(api.getTrainingHistory).toHaveBeenCalledTimes(1);
   });
 
@@ -87,13 +77,12 @@ describe('AthleteTrainingHistoryComponent', () => {
     component.setQuickRange(12);
     expect(component.fromDate()).toBe('2023-03-31');
     component.fromDate.set('2025-01-01');
-    component.load();
+    fixture.detectChanges();
     expect(component.filterError()).toBeTruthy();
-    expect(api.getTrainingHistory).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('table')).toBeNull();
   });
 
   it('renders statuses, precision, spikes, accessible pending and authorized links', () => {
-    expandSection();
     component.load();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -116,7 +105,6 @@ describe('AthleteTrainingHistoryComponent', () => {
   });
 
   it('filters repeated distances without renumbering and preserves rows when none are selected', () => {
-    expandSection();
     component.load();
     fixture.detectChanges();
     expect(component.selectedDistances()).toEqual([200, 300]);
@@ -142,26 +130,24 @@ describe('AthleteTrainingHistoryComponent', () => {
     expect(component.error()).toContain('Nie udało się');
     expect(component.history()).toHaveLength(2);
     expect(component.selectedDistances()).toEqual([200]);
-    component.retry();
+    component.load();
     expect(component.selectedDistances()).toEqual([200, 300]);
   });
 
   it('shows loading and empty results and ignores a response for a previous athlete', () => {
-    expandSection();
     const pending = new Subject<AthleteTrainingHistory[]>();
-    api.getTrainingHistory.mockReturnValueOnce(pending);
+    const next = new Subject<AthleteTrainingHistory[]>();
+    api.getTrainingHistory.mockReturnValueOnce(pending).mockReturnValueOnce(next);
     component.load();
     expect(component.loading()).toBe(true);
     fixture.componentRef.setInput('athleteId', 9);
     fixture.detectChanges();
     pending.next(history);
     expect(component.loaded()).toBe(false);
-    api.getTrainingHistory.mockReturnValueOnce(of([]));
-    expandSection();
-    component.load();
+    next.next([]);
     fixture.detectChanges();
     expect(component.loaded()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('Brak treningów');
-    expect(fixture.nativeElement.textContent).toContain('Brak dystansów');
+    expect(fixture.nativeElement.textContent).toContain('Brak ukończonych treningów biegowych.');
+    expect(fixture.nativeElement.querySelector('.distance-picker')).toBeNull();
   });
 });

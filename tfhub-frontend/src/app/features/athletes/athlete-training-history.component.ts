@@ -4,13 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { formatResult } from '../trainings/training-time';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { formatDate } from '../../shared/format';
-import { AthleteTrainingHistory, AthleteTrainingHistoryFilters, AthleteTrainingHistorySegment } from './athlete-profile.model';
+import { AthleteTrainingHistory, AthleteTrainingHistorySegment } from './athlete-profile.model';
 import { AthletesApiService } from './athletes-api.service';
 
 @Component({
   selector: 'app-athlete-training-history',
-  imports: [RouterLink],
+  imports: [FilterBarComponent, RouterLink],
   templateUrl: './athlete-training-history.component.html',
   styleUrl: './athlete-training-history.component.scss',
 })
@@ -19,13 +20,19 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
 
   readonly fromDate = signal('');
   readonly toDate = signal('');
-  readonly filterError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = signal(false);
   readonly loaded = signal(false);
+  /** The whole history; the filters only choose what is shown. */
   readonly history = signal<AthleteTrainingHistory[]>([]);
   readonly selectedDistances = signal<number[]>([]);
-  readonly expanded = signal(false);
+  readonly filterError = computed(() => this.fromDate() && this.toDate() && this.fromDate() > this.toDate()
+    ? 'Data początkowa nie może być późniejsza niż data końcowa.' : null);
+  readonly visibleHistory = computed(() => this.history().filter((training) =>
+    (!this.fromDate() || training.trainingDate >= this.fromDate())
+    && (!this.toDate() || training.trainingDate <= this.toDate())));
+  readonly activeFilterCount = computed(() =>
+    [this.fromDate() || this.toDate(), this.distances().length > 0 && !this.allSelected()].filter(Boolean).length);
   readonly distances = computed(() => [...new Set(
     this.history().flatMap((training) => training.segments.map((segment) => segment.distanceM)),
   )].sort((a, b) => a - b));
@@ -34,31 +41,21 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
   private readonly api = inject(AthletesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private requestId = 0;
-  private retryFilters: AthleteTrainingHistoryFilters | null = null;
 
   ngOnChanges(): void {
-    this.requestId++;
-    this.expanded.set(false);
     this.fromDate.set('');
     this.toDate.set('');
-    this.filterError.set(null);
     this.error.set(null);
-    this.loading.set(false);
     this.loaded.set(false);
     this.history.set([]);
     this.selectedDistances.set([]);
-    this.retryFilters = null;
-  }
-
-  toggleExpanded(): void {
-    this.expanded.update((isExpanded) => !isExpanded);
+    this.load();
   }
 
   setDate(event: Event, bound: 'from' | 'to'): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     (bound === 'from' ? this.fromDate : this.toDate).set(input.value);
-    this.filterError.set(null);
   }
 
   setQuickRange(months: number): void {
@@ -67,29 +64,11 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
     const start = new Date(today.getFullYear(), today.getMonth() - months, Math.min(today.getDate(), lastDay));
     this.fromDate.set(this.dateValue(start));
     this.toDate.set(this.dateValue(today));
-    this.filterError.set(null);
   }
 
   clearDates(): void {
     this.fromDate.set('');
     this.toDate.set('');
-    this.filterError.set(null);
-  }
-
-  load(): void {
-    if (this.loading()) return;
-    const fromDate = this.fromDate();
-    const toDate = this.toDate();
-    if (fromDate && toDate && fromDate > toDate) {
-      this.filterError.set('Data początkowa nie może być późniejsza niż data końcowa.');
-      return;
-    }
-    this.filterError.set(null);
-    this.fetch({ ...(fromDate ? { fromDate } : {}), ...(toDate ? { toDate } : {}) });
-  }
-
-  retry(): void {
-    if (!this.loading() && this.retryFilters) this.fetch(this.retryFilters);
   }
 
   toggleDistance(distance: number, event: Event): void {
@@ -135,12 +114,11 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
-  private fetch(filters: AthleteTrainingHistoryFilters): void {
+  load(): void {
     const requestId = ++this.requestId;
-    this.retryFilters = { ...filters };
     this.loading.set(true);
     this.error.set(null);
-    this.api.getTrainingHistory(this.athleteId, filters).pipe(
+    this.api.getTrainingHistory(this.athleteId, {}).pipe(
       take(1),
       catchError((error: unknown) => {
         if (requestId === this.requestId) {

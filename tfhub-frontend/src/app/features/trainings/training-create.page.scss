@@ -136,7 +136,7 @@ form { display: grid; gap: 1rem; }
   padding-bottom: .5rem;
 }
 
-@media (max-width: 850px) {
+@media (max-width: 760px) {
   .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .details-grid .field:last-child { grid-column: 1 / -1; }
   .segment-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
@@ -209,7 +209,7 @@ form { display: grid; gap: 1rem; }
   .form-error > p { margin: 0 0 .75rem; }
   .form-error ul { margin: .5rem 0 0; padding-left: 1.25rem; }
 
-  @media (max-width: 850px) {
+  @media (max-width: 760px) {
     .edit-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .edit-details-grid .field:last-child { grid-column: 1 / -1; }
   }

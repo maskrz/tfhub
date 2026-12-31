@@ -1,5 +1,7 @@
 import { Component, computed, input, model, signal } from '@angular/core';
 
+let nextPanel = 0;
+
 /**
  * Filters above a list. The search field and an element marked `filterGroup` stay visible on a computer; a phone shows
  * only the search field. All other projected fields are behind the "Filtry" button. Fields that are hidden keep working.
@@ -22,7 +24,7 @@ import { Component, computed, input, model, signal } from '@angular/core';
     }
     <div class="group" [class.open]="open()"><ng-content select="[filterGroup]" /></div>
     @if (activeCount() !== undefined) {
-      <button type="button" class="button button--secondary toggle" aria-controls="filter-panel"
+      <button type="button" class="button button--secondary toggle" [attr.aria-controls]="panelId"
         [attr.aria-expanded]="open()" (click)="open.set(!open())">
         Filtry
         @if (activeCount()) { <span class="count count--wide">({{ activeCount() }})</span> }
@@ -30,7 +32,7 @@ import { Component, computed, input, model, signal } from '@angular/core';
         <span aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
       </button>
     }
-    <div id="filter-panel" class="panel" [class.open]="open()"><ng-content /></div>
+    <div [id]="panelId" class="panel" [class.open]="open()"><ng-content /></div>
   `,
   styles: `
     :host {
@@ -94,6 +96,7 @@ export class FilterBarComponent {
   /** Number of filters in use, without the search and the group. Leave out when there are no filters to show. */
   readonly activeCount = input<number>();
   readonly groupActive = input(false);
+  readonly panelId = `filter-panel-${nextPanel++}`;
   readonly open = signal(false);
   /** A phone hides the group too, so it counts there. */
   readonly phoneCount = computed(() => (this.activeCount() ?? 0) + (this.groupActive() ? 1 : 0));

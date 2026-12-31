@@ -18,7 +18,7 @@ The user selects "Zawodnicy" from the main application navigation.
 3. The view displays:
     - Page title: "Zawodnicy"
     - Subtitle: "Zarządzaj listą zawodników"
-    - "Dodaj zawodnika" primary action
+    - "Synchronizuj z PZLA" secondary action and "Dodaj zawodnika" primary action
     - Search input
     - Gender filter
     - Training-group multi-select filter
@@ -81,6 +81,13 @@ If the API cannot provide all required data in a single initial request, report 
 - Update the local list after a successful operation.
 - On API failure, restore the previous state and display a user-friendly error.
 - Do not physically delete athletes.
+
+## PZLA Synchronization
+"Synchronizuj z PZLA" opens a window for synchronizing the official results of one training group.
+- The user chooses the group and the range: "Aktualny sezon" (default) or "Pełna dostępna historia". The only accessible group, or the only group chosen in the filter, is preselected. Without a group the action is disabled.
+- After the start the window lists skipped athletes with the reason and the status of each run, refreshed every three seconds.
+- Closing the window does not stop the synchronization. Meanwhile the page button shows "Synchronizacja w toku…" and reopens the same window. A second one cannot start until all runs end.
+- Administrators can synchronize every group, coaches their own.
 
 ## Add and Edit Entry Points
 - "Dodaj zawodnika" opens the CREATE modal and shared form defined in FE-ATHLETE-002.

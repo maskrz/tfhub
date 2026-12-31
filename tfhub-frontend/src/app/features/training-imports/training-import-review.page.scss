@@ -42,7 +42,6 @@ fieldset { border: 0; display: grid; gap: 1rem; margin: 0; min-width: 0; padding
 }
 .summary-fields { display: flex; flex-wrap: wrap; gap: 1rem; }
 .training-summary p { color: #59667e; margin: .75rem 0 0; }
-.status-badge { background: #eef0f3; border-radius: 2rem; color: #626d7f; font-size: .85rem; font-weight: 650; padding: .3rem .65rem; }
 .definition-card { display: grid; gap: 1rem; }
 .definition-title { align-items: center; display: flex; gap: .5rem; }
 .definition-title h2 { font-size: var(--heading-section-size); }

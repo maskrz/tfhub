@@ -19,9 +19,11 @@
           @if (canManageAthlete()) {
             <p>Aliasy: {{ currentAthlete.aliases?.length ? currentAthlete.aliases?.join(', ') : 'brak' }}</p>
           }
-          <span class="status-badge" [class.status-badge--inactive]="!currentAthlete.active">
-            {{ currentAthlete.active ? 'Aktywny' : 'Nieaktywny' }}
-          </span>
+          @if (canManageAthlete()) {
+            <span class="status-badge" [class.status-badge--completed]="currentAthlete.active">
+              {{ currentAthlete.active ? 'Aktywny' : 'Nieaktywny' }}
+            </span>
+          }
         </div>
         @if (canManageAthlete()) {
           <div class="athlete-actions">
@@ -33,7 +35,7 @@
               [disabled]="!currentAthlete.active || lookupLoading()"
               (click)="openAddResult()"
             >
-              Dodaj wynik
+              Dodaj wynik testu
             </button>
             }
           </div>
@@ -47,27 +49,31 @@
       }
     </section>
 
-    <section class="athlete-profile-section" aria-labelledby="results-heading">
-      <h2 class="athlete-profile-section__heading"><button
-        class="athlete-profile-section__toggle"
-        type="button"
-        aria-controls="results-section-content"
-        [attr.aria-expanded]="resultsExpanded()"
-        (click)="toggleResultsSection()"
-      >
-        <span id="results-heading">Wyniki testów</span>
-        <span class="athlete-profile-section__icon" aria-hidden="true"></span>
-      </button></h2>
+    <div class="tabs" role="tablist" aria-label="Wyniki zawodnika" (keydown)="onTabKey($event)">
+      @for (item of tabs; track item.id) {
+        <button type="button" class="tab" role="tab" aria-controls="profile-panel" [id]="'profile-tab-' + item.id"
+          [class.tab--active]="tab() === item.id" [attr.aria-selected]="tab() === item.id"
+          [attr.tabindex]="tab() === item.id ? 0 : -1" (click)="selectTab(item.id)">{{ item.label }}</button>
+      }
+    </div>
 
-      @if (resultsExpanded()) {
-      <div id="results-section-content" class="athlete-profile-section__content">
-      <section class="history-filters">
-      <div class="filters">
+    <div id="profile-panel" class="profile-card" role="tabpanel" [attr.aria-labelledby]="'profile-tab-' + tab()">
+    @if (tab() === 'tests') {
+      <div class="tab-content">
+      @if (tests().length > 0) {
+      <app-filter-bar [activeCount]="testFilterCount()">
+        <div class="filter-range" role="group" aria-label="Zakres dat">
+          <label class="filter-field">
+            <span>Od</span>
+            <input class="field-control" type="date" [value]="fromDate()" (input)="onDateChange($event, 'from')" />
+          </label>
+          <label class="filter-field">
+            <span>Do</span>
+            <input class="field-control" type="date" [value]="toDate()" (input)="onDateChange($event, 'to')" />
+          </label>
+        </div>
         <fieldset class="test-picker">
           <legend>Testy</legend>
-          @if (tests().length === 0) {
-            <p class="no-tests">Ten zawodnik nie ma jeszcze wyników.</p>
-          } @else {
             <input
               class="field-control test-search"
               type="search"
@@ -103,37 +109,17 @@
             <button class="button button--secondary select-all-button" type="button" (click)="toggleAllTests()">
               {{ allTestsSelected() ? 'Odznacz wszystkie' : 'Zaznacz wszystkie' }}
             </button>
-          }
         </fieldset>
-
-        <div class="date-actions">
-          <div class="date-range" role="group" aria-label="Zakres dat">
-            <label class="filter-field">
-              <span>Od</span>
-              <input class="field-control" type="date" [value]="fromDate()" (input)="onDateChange($event, 'from')" />
-            </label>
-            <label class="filter-field">
-              <span>Do</span>
-              <input class="field-control" type="date" [value]="toDate()" (input)="onDateChange($event, 'to')" />
-            </label>
-          </div>
-          <button
-            class="button button--primary load-button"
-            type="button"
-            [disabled]="historyLoading() || profileLoading() || tests().length === 0"
-            (click)="loadResults()"
-          >
-            {{ historyLoading() ? 'Pobieranie wyników…' : 'Pobierz wyniki' }}
-          </button>
-        </div>
+      </app-filter-bar>
+      }
         @if (filterError(); as message) {
           <p class="feedback error filter-error" role="alert">{{ message }}</p>
         }
-      </div>
-    </section>
 
-    @if (!historyLoaded() && historyLoading()) {
-      <p class="feedback" role="status">Pobieranie historii wyników…</p>
+    @if (tests().length === 0) {
+      <p class="no-tests" role="status">Ten zawodnik nie ma jeszcze wyników.</p>
+    } @else if (!historyLoaded() && historyLoading()) {
+      <p class="feedback" role="status">Ładowanie wyników…</p>
     } @else if (!historyLoaded() && historyError(); as message) {
       <div class="feedback error" role="alert">
         <p>{{ message }}</p>
@@ -141,16 +127,16 @@
       </div>
     }
 
-    @if (historyLoaded()) {
-    <section class="profile-card history-card" aria-labelledby="matrix-heading">
+    @if (historyLoaded() && tests().length > 0 && !filterError()) {
+    <section class="history-card" aria-labelledby="matrix-heading">
       @if (historyError()) {
         <p class="feedback error" role="alert">{{ historyError() }}</p>
       }
       <div class="section-title matrix-title">
-        <h3 id="matrix-heading">Zestawienie wyników</h3>
+        <h2 id="matrix-heading">Zestawienie wyników</h2>
       </div>
 
-      @if (history().length === 0) {
+      @if (visibleHistory().length === 0) {
         <p class="feedback empty-state" role="status">Brak wyników dla wybranych filtrów.</p>
       } @else {
         <div class="matrix-scroll">
@@ -202,9 +188,9 @@
       }
     </section>
 
-    <section class="profile-card chart-card" aria-labelledby="chart-heading">
+    <section class="chart-card" aria-labelledby="chart-heading">
       <div class="section-title">
-        <h3 id="chart-heading">Wykres postępów</h3>
+        <h2 id="chart-heading">Wykres postępów</h2>
       </div>
 
       @if (chart(); as profileChart) {
@@ -298,17 +284,9 @@
     </section>
     }
       </div>
-      }
-    </section>
-    <section class="athlete-profile-section" aria-labelledby="competition-results-heading">
-      <h2 class="athlete-profile-section__heading"><button class="athlete-profile-section__toggle" type="button"
-        aria-controls="competition-results-content" [attr.aria-expanded]="competitionResultsExpanded()"
-        (click)="toggleCompetitionResultsSection()">
-        <span id="competition-results-heading">Wyniki zawodów</span>
-        <span class="athlete-profile-section__icon" aria-hidden="true"></span>
-      </button></h2>
-      @if (competitionResultsExpanded()) {
-      <div id="competition-results-content" class="athlete-profile-section__content competition-results-card">
+    }
+    @if (tab() === 'competitions') {
+      <div class="competition-results-card">
       <div class="section-title competition-results-heading">
         <div>
           @if (competitionSyncStatus(); as sync) {
@@ -342,7 +320,7 @@
             } @else {
               <p class="feedback">Uzupełnij identyfikator PZLA w edycji profilu, aby włączyć synchronizację.</p>
             }
-            <button type="button" class="button button--secondary" (click)="openCompetitionResultForm()">Dodaj wynik</button>
+            <button type="button" class="button button--secondary" (click)="openCompetitionResultForm()">Dodaj wynik zawodów</button>
           </div>
         }
       </div>
@@ -421,9 +399,11 @@
         }
       }
       </div>
-      }
-    </section>
-    <app-athlete-training-history [athleteId]="athleteId" />
+    }
+    @if (runningOpened()) {
+      <app-athlete-training-history [athleteId]="athleteId" [hidden]="tab() !== 'running'" />
+    }
+    </div>
   }
 </div>
 

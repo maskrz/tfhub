@@ -74,6 +74,7 @@ describe('AthleteProfilePage', () => {
     getById: ReturnType<typeof vi.fn>;
     getTestsWithResults: ReturnType<typeof vi.fn>;
     getResultHistory: ReturnType<typeof vi.fn>;
+    getTrainingHistory: ReturnType<typeof vi.fn>;
     getAll: ReturnType<typeof vi.fn>;
     updateAthlete: ReturnType<typeof vi.fn>;
   };
@@ -99,6 +100,7 @@ describe('AthleteProfilePage', () => {
       })),
       getTestsWithResults: vi.fn(() => of(tests)),
       getResultHistory: vi.fn(historyRequest),
+      getTrainingHistory: vi.fn(() => of([])),
       getAll: vi.fn(() => of([athlete])),
       updateAthlete: vi.fn(),
     };
@@ -132,15 +134,8 @@ describe('AthleteProfilePage', () => {
     fixture.detectChanges();
   }
 
-  function expandResultsSection(): void {
-    const button = fixture.nativeElement.querySelector('.athlete-profile-section__toggle') as HTMLButtonElement;
-    button.click();
-    fixture.detectChanges();
-  }
-
-  function toggleCompetitionSection(): void {
-    const button = fixture.nativeElement.querySelector('[aria-controls="competition-results-content"]') as HTMLButtonElement;
-    button.click();
+  function openTab(id: 'tests' | 'competitions' | 'running'): void {
+    (fixture.nativeElement.querySelector(`#profile-tab-${id}`) as HTMLButtonElement).click();
     fixture.detectChanges();
   }
 
@@ -150,20 +145,35 @@ describe('AthleteProfilePage', () => {
     expect(athletesApi.getTestsWithResults).toHaveBeenCalledWith(8);
     expect(fixture.nativeElement.textContent).toContain('Jan Kowalski');
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Jan Kowalski');
-    expect([...fixture.nativeElement.querySelectorAll('h2.athlete-profile-section__heading')]
-      .map((heading: HTMLElement) => heading.textContent?.trim())).toEqual([
-      'Wyniki testów', 'Wyniki zawodów', 'Wyniki treningów biegowych',
-    ]);
+    const tabs = [...fixture.nativeElement.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Testy', 'Zawody', 'Treningi biegowe']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
     expect(fixture.nativeElement.textContent).toContain('Aktywny');
     expect(fixture.nativeElement.textContent).toContain('Rocznik 2010');
-    expect(athletesApi.getResultHistory).not.toHaveBeenCalled();
-    const toggles = fixture.nativeElement.querySelectorAll('.athlete-profile-section__toggle') as NodeListOf<HTMLButtonElement>;
-    expect(toggles).toHaveLength(3);
-    expect([...toggles].map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false']);
-    expect(fixture.nativeElement.querySelector('#results-section-content')).toBeNull();
-    expect(fixture.nativeElement.querySelector('#training-history-content')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.history-card')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.chart-card')).toBeNull();
+    expect(athletesApi.getResultHistory).toHaveBeenCalledWith(8, { testIds: [3, 5] });
+    expect(competitionApi.getAthleteResults).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('app-athlete-training-history')).toBeNull();
+  });
+
+  it('loads the running history when its tab is opened and keeps it in place afterwards', async () => {
+    await createPage();
+    openTab('running');
+    expect(athletesApi.getTrainingHistory).toHaveBeenCalledOnce();
+    const history = fixture.nativeElement.querySelector('app-athlete-training-history') as HTMLElement;
+    expect(history.hidden).toBe(false);
+    openTab('tests');
+    expect(history.hidden).toBe(true);
+    openTab('running');
+    expect(athletesApi.getTrainingHistory).toHaveBeenCalledOnce();
+  });
+
+  it('moves between tabs with the arrow keys', async () => {
+    await createPage();
+    const tabs = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
+    tabs.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    expect(fixture.componentInstance.tab()).toBe('running');
+    tabs.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(fixture.componentInstance.tab()).toBe('tests');
   });
 
   it('keeps the competition result dialog open on Escape while saving', async () => {
@@ -183,11 +193,10 @@ describe('AthleteProfilePage', () => {
 
   it('displays separate official results and allows ADMIN to select and start synchronization', async () => {
     await createPage({ ...athlete, pzlaId: '163067' });
-    toggleCompetitionSection();
+    openTab('competitions');
 
     expect(competitionApi.getAthleteResults).toHaveBeenCalledWith(8);
     expect(competitionApi.getAthleteSyncStatus).toHaveBeenCalledWith(8);
-    expect(fixture.nativeElement.textContent).toContain('Wyniki zawodów');
     expect(fixture.nativeElement.textContent).toContain('14,18');
     expect(fixture.nativeElement.textContent).toContain('Mistrzostwa');
     expect(fixture.nativeElement.textContent).toContain('-1,4 m/s');
@@ -213,7 +222,7 @@ describe('AthleteProfilePage', () => {
 
   it.each(['ADMIN', 'COACH', 'ATHLETE'])('filters official results by season and discipline for %s', async (role) => {
     await createPage(athlete, () => of(results), role);
-    toggleCompetitionSection();
+    openTab('competitions');
     competitionApi.getAthleteResults.mockReturnValue(of([
       competitionResult,
       { ...competitionResult, id: 22, eventId: 5, eventName: 'Skok w dal', seasonType: 'INDOOR', originalMark: '5.10' },
@@ -260,7 +269,7 @@ describe('AthleteProfilePage', () => {
 
   it('retains valid filters on refresh and clears filters whose options disappear', async () => {
     await createPage();
-    toggleCompetitionSection();
+    openTab('competitions');
     const component = fixture.componentInstance;
     component.selectedCompetitionSeason.set('2025:OUTDOOR');
     component.selectedCompetitionEvent.set('3');
@@ -283,14 +292,14 @@ describe('AthleteProfilePage', () => {
     await createPage(athlete, () => of(results), 'ADMIN', route);
     route.next(convertToParamMap({ id: '8' }));
     fixture.detectChanges();
-    toggleCompetitionSection();
+    openTab('competitions');
     fixture.componentInstance.selectedCompetitionSeason.set('2025:OUTDOOR');
     fixture.componentInstance.selectedCompetitionEvent.set('3');
     route.next(convertToParamMap({ id: '9' }));
     fixture.detectChanges();
     expect(fixture.componentInstance.selectedCompetitionSeason()).toBe('');
     expect(fixture.componentInstance.selectedCompetitionEvent()).toBe('');
-    expect(fixture.componentInstance.competitionResultsExpanded()).toBe(false);
+    expect(fixture.componentInstance.tab()).toBe('tests');
   });
 
   it('ignores results of the previous athlete that arrive after navigation', async () => {
@@ -298,30 +307,23 @@ describe('AthleteProfilePage', () => {
     const pending = new Subject<AthleteProfileResult[]>();
     await createPage(athlete, () => pending, 'ADMIN', route);
     route.next(convertToParamMap({ id: '8' }));
-    fixture.componentInstance.loadResults();
     expect(fixture.componentInstance.historyLoading()).toBe(true);
+    athletesApi.getResultHistory.mockReturnValue(of([]));
     route.next(convertToParamMap({ id: '9' }));
     pending.next(results);
     expect(fixture.componentInstance.history()).toEqual([]);
     expect(fixture.componentInstance.historyLoading()).toBe(false);
   });
 
-  it('collapses competition results independently without losing filters or requesting data again', async () => {
+  it('keeps competition filters and data when switching tabs', async () => {
     await createPage({ ...athlete, pzlaId: '163067' });
-    const button = fixture.nativeElement.querySelector('[aria-controls="competition-results-content"]') as HTMLButtonElement;
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(fixture.nativeElement.querySelector('#competition-results-content')).toBeNull();
-    toggleCompetitionSection();
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.querySelector('#competition-results-content').textContent).toContain('14,18');
+    openTab('competitions');
     const season = fixture.nativeElement.querySelector('.competition-filters select') as HTMLSelectElement;
     season.value = '2025:OUTDOOR';
     season.dispatchEvent(new Event('change'));
-    toggleCompetitionSection();
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(fixture.nativeElement.querySelector('#competition-results-content')).toBeNull();
-    expect(fixture.componentInstance.resultsExpanded()).toBe(false);
-    toggleCompetitionSection();
+    openTab('tests');
+    expect(fixture.nativeElement.querySelector('.competition-results-card')).toBeNull();
+    openTab('competitions');
     expect((fixture.nativeElement.querySelector('.competition-filters select') as HTMLSelectElement).value)
       .toBe('2025:OUTDOOR');
     expect(competitionApi.getAthleteResults).toHaveBeenCalledOnce();
@@ -352,6 +354,7 @@ describe('AthleteProfilePage', () => {
 
   it('reloads competition results only when the PZLA ID was changed', async () => {
     await createPage({ ...athlete, pzlaId: '163067' });
+    openTab('competitions');
 
     fixture.componentInstance.onAthleteSaved({ ...athlete, pzlaId: '163067' });
     expect(competitionApi.getAthleteResults).toHaveBeenCalledTimes(1);
@@ -364,6 +367,7 @@ describe('AthleteProfilePage', () => {
     await createPage(athleteWithAlias, () => of(results), 'ATHLETE');
     expect(fixture.nativeElement.textContent).not.toContain('Aliasy:');
     expect(fixture.nativeElement.querySelector('.athlete-actions')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.athlete-details').textContent).not.toContain('Aktywny');
 
     setUserRole('ADMIN');
     fixture.detectChanges();
@@ -387,12 +391,10 @@ describe('AthleteProfilePage', () => {
   it('shows results and chart only after the first request succeeds', async () => {
     const response = new Subject<AthleteProfileResult[]>();
     await createPage(athlete, () => response);
-    expandResultsSection();
-    (fixture.nativeElement.querySelector('.load-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.history-card')).toBeNull();
     expect(fixture.nativeElement.querySelector('.chart-card')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Pobieranie historii wyników');
+    expect(fixture.nativeElement.textContent).toContain('Ładowanie wyników');
     response.next(results);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.history-card')).not.toBeNull();
@@ -401,8 +403,6 @@ describe('AthleteProfilePage', () => {
 
   it('shows empty states after a successful empty response', async () => {
     await createPage(athlete, () => of([]));
-    expandResultsSection();
-    (fixture.nativeElement.querySelector('.load-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.history-card')?.textContent).toContain('Brak wyników dla wybranych filtrów.');
     expect(fixture.nativeElement.querySelector('.chart-card')?.textContent).toContain('Brak wyników do przedstawienia na wykresie.');
@@ -410,8 +410,6 @@ describe('AthleteProfilePage', () => {
 
   it('shows the initial request error and allows retry without displaying the sections', async () => {
     await createPage(athlete, () => throwError(() => new HttpErrorResponse({ status: 500 })));
-    expandResultsSection();
-    (fixture.nativeElement.querySelector('.load-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.history-card')).toBeNull();
     expect(fixture.nativeElement.querySelector('.chart-card')).toBeNull();
@@ -429,78 +427,58 @@ describe('AthleteProfilePage', () => {
     expect((fixture.nativeElement.querySelector('.athlete-actions .button--primary') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('loads selected tests and date filters only after explicit request, retaining duplicate same-cell results', async () => {
+  it('applies test and date filters at once without new requests, retaining duplicate same-cell results', async () => {
     await createPage();
-    expandResultsSection();
-    const checkboxes = fixture.nativeElement.querySelectorAll('.test-option input') as NodeListOf<HTMLInputElement>;
-    checkboxes[0].checked = true;
-    checkboxes[0].dispatchEvent(new Event('change'));
-    checkboxes[1].checked = true;
-    checkboxes[1].dispatchEvent(new Event('change'));
-    const from = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
-    from.value = '2024-01-01';
-    from.dispatchEvent(new Event('input'));
-    const to = fixture.nativeElement.querySelectorAll('input[type="date"]')[1] as HTMLInputElement;
-    to.value = '2024-12-31';
-    to.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.load-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(athletesApi.getResultHistory).toHaveBeenCalledWith(8, {
-      testIds: [3, 5],
-      fromDate: '2024-01-01',
-      toDate: '2024-12-31',
-    });
-    expect(fixture.nativeElement.querySelectorAll('.matrix tbody tr')).toHaveLength(2);
+    const component = fixture.componentInstance;
+    const values = () => fixture.nativeElement.querySelectorAll('.matrix tbody tr .result-value').length;
     expect(fixture.nativeElement.querySelectorAll('.matrix tbody tr:first-child .result-value')).toHaveLength(2);
-    expect(fixture.nativeElement.textContent).toContain('Trening');
-    expect(fixture.nativeElement.textContent).toContain('Zawody');
-    expect(fixture.nativeElement.querySelectorAll('.matrix tbody tr .result-value')).toHaveLength(3);
+    expect(values()).toBe(3);
+    expect(component.testFilterCount()).toBe(0);
+
+    const from = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
+    from.value = '2024-06-01';
+    from.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(values()).toBe(1);
+    expect(component.testFilterCount()).toBe(1);
+
+    const checkboxes = fixture.nativeElement.querySelectorAll('.test-option input') as NodeListOf<HTMLInputElement>;
+    checkboxes[1].checked = false;
+    checkboxes[1].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(component.testFilterCount()).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('Brak wyników dla wybranych filtrów.');
+    expect(athletesApi.getResultHistory).toHaveBeenCalledOnce();
   });
 
-  it('toggles all tests without loading results and preserves selection order when completing a partial selection', async () => {
+  it('asks for at least one test and restores the selection with one button', async () => {
     await createPage();
-    expandResultsSection();
     const component = fixture.componentInstance;
     const button = fixture.nativeElement.querySelector('.select-all-button') as HTMLButtonElement;
-    const checkboxes = fixture.nativeElement.querySelectorAll('.test-option input') as NodeListOf<HTMLInputElement>;
-
-    expect(button.previousElementSibling?.classList.contains('test-options')).toBe(true);
     expect(button.textContent).toContain('Odznacz wszystkie');
     button.click();
     fixture.detectChanges();
     expect(component.selectedTestIds()).toEqual([]);
-    expect([...checkboxes].every((checkbox) => !checkbox.checked)).toBe(true);
-    expect(button.textContent).toContain('Zaznacz wszystkie');
-
-    component.loadResults();
-    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Wybierz co najmniej jeden test.');
+    expect(fixture.nativeElement.querySelector('.history-card')).toBeNull();
     button.click();
     fixture.detectChanges();
+    expect(component.selectedTestIds()).toEqual([3, 5]);
     expect(fixture.nativeElement.textContent).not.toContain('Wybierz co najmniej jeden test.');
-    checkboxes[0].checked = false;
-    checkboxes[0].dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(button.textContent).toContain('Zaznacz wszystkie');
-    button.click();
-    fixture.detectChanges();
-    expect(component.selectedTestIds()).toEqual([5, 3]);
-    expect([...checkboxes].every((checkbox) => checkbox.checked)).toBe(true);
-    expect(button.textContent).toContain('Odznacz wszystkie');
-    expect(fixture.nativeElement.textContent).not.toContain('Wybierz co najmniej jeden test.');
-    expect(athletesApi.getResultHistory).not.toHaveBeenCalled();
+  });
 
-    (fixture.nativeElement.querySelector('.load-button') as HTMLButtonElement).click();
-    expect(athletesApi.getResultHistory).toHaveBeenCalledWith(8, { testIds: [5, 3] });
+  it('shows a test added with a new result without changing the chosen filters', async () => {
+    await createPage();
+    const component = fixture.componentInstance;
+    component.selectedTestIds.set([3]);
+    athletesApi.getTestsWithResults.mockReturnValue(of([...tests, { ...tests[0], id: 7, name: 'Bieg 200 m' }]));
+    component.onResultSaved(null as never);
+    expect(component.selectedTestIds()).toEqual([3, 7]);
+    expect(athletesApi.getResultHistory).toHaveBeenLastCalledWith(8, { testIds: [3, 5, 7] });
   });
 
   it('groups tests by category and filters them by name, limiting select-all to the visible tests', async () => {
     await createPage();
-    expandResultsSection();
     const component = fixture.componentInstance;
     const titles = () => [...fixture.nativeElement.querySelectorAll('.test-group__title')]
       .map((title) => (title as HTMLElement).textContent?.trim());
@@ -525,31 +503,20 @@ describe('AthleteProfilePage', () => {
 
   it('does not show the select-all action when there are no tests', async () => {
     await createPage();
-    expandResultsSection();
     fixture.componentInstance.tests.set([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.select-all-button')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Ten zawodnik nie ma jeszcze wyników.');
   });
 
-  it('rejects a reversed date range without requesting results', async () => {
+  it('rejects a reversed date range', async () => {
     await createPage();
-    expandResultsSection();
-    const filters = fixture.nativeElement.querySelector('.history-filters') as HTMLElement;
-    const dateActions = filters.querySelector('.date-actions') as HTMLElement;
-    expect(dateActions.querySelector('.date-range')).not.toBeNull();
-    expect(dateActions.querySelector('.load-button')).not.toBeNull();
-    const dates = fixture.nativeElement.querySelectorAll('input[type="date"]') as NodeListOf<HTMLInputElement>;
-    dates[0].value = '2025-01-01';
-    dates[0].dispatchEvent(new Event('input'));
-    dates[1].value = '2024-01-01';
-    dates[1].dispatchEvent(new Event('input'));
-    (fixture.nativeElement.querySelector('.load-button') as HTMLButtonElement).click();
+    fixture.componentInstance.fromDate.set('2025-01-01');
+    fixture.componentInstance.toDate.set('2024-01-01');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Data początkowa nie może być późniejsza');
-    expect(filters.querySelector('.filter-error')).not.toBeNull();
-    expect(dateActions.querySelector('.load-button')).not.toBeNull();
-    expect(athletesApi.getResultHistory).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.filter-error').textContent)
+      .toContain('Data początkowa nie może być późniejsza');
+    expect(fixture.nativeElement.querySelector('.history-card')).toBeNull();
   });
 
   it('shows a not-found message when the athlete does not exist', async () => {
@@ -557,6 +524,7 @@ describe('AthleteProfilePage', () => {
       getById: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
       getTestsWithResults: vi.fn(() => of([])),
       getResultHistory: vi.fn(() => of([])),
+      getTrainingHistory: vi.fn(() => of([])),
       getAll: vi.fn(() => of([])),
       updateAthlete: vi.fn(),
     };
@@ -579,10 +547,7 @@ describe('AthleteProfilePage', () => {
 
   it('preserves profile results when a refresh request fails', async () => {
     await createPage(athlete, () => of(results));
-    expandResultsSection();
     const component = fixture.componentInstance;
-    component.selectedTestIds.set([3, 5]);
-    component.loadResults();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.matrix .result-value')).toHaveLength(3);
@@ -590,7 +555,7 @@ describe('AthleteProfilePage', () => {
     athletesApi.getResultHistory.mockImplementationOnce(() =>
       throwError(() => new HttpErrorResponse({ status: 500 })),
     );
-    component.loadResults();
+    component.retryHistory();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Nie udało się pobrać historii wyników.');
@@ -599,7 +564,6 @@ describe('AthleteProfilePage', () => {
 
   it('opens result editing after a double click and preselects the athlete for new results', async () => {
     await createPage();
-    expandResultsSection();
     const component = fixture.componentInstance;
     component.history.set(results);
     component.historyLoaded.set(true);

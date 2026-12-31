@@ -61,6 +61,16 @@ describe('TrainingCalendarComponent', () => {
     expect(day.querySelector('.calendar-status-dot--completed')).toBeTruthy();
   });
 
+  it('lists up to three training names in a day and counts the rest', async () => {
+    await createComponent([1, 2, 3, 4, 5].map((id) => training(id, '2026-11-12', id === 2 ? 'COMPLETED' : 'PLANNED')));
+
+    const day = fixture.nativeElement.querySelector('[aria-label^="2026-11-12"]') as HTMLElement;
+    const names = [...day.querySelectorAll('.calendar-day-name')];
+    expect(names.map((name) => name.textContent)).toEqual(['Trening 1', 'Trening 2', 'Trening 3']);
+    expect(names[1].classList).toContain('calendar-day-name--completed');
+    expect(day.querySelector('.calendar-day-more')?.textContent).toBe('+2 więcej');
+  });
+
   it('shows selected-day trainings with group, status, and existing details links', async () => {
     await createComponent([
       training(1, '2026-11-12'),

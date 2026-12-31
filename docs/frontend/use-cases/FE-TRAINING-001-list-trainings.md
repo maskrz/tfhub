@@ -32,7 +32,7 @@ The view must follow the existing TFHUB visual design and interaction patterns.
 10. The user can initiate training creation (FE-TRAINING-002), subject to the existing role permissions.
 11. The user can start an OCR import by selecting **Importuj → Ze zdjęcia** (FE-TRAINING-006).
 12. The user can start a JSON training import or export selected trainings as specified by FE-TRAINING-011.
-13. Active OCR imports are shown as separate rows above persisted trainings in **Lista**, independently of training filters and sorting.
+13. Active OCR imports are shown in their own section above the filters in **Lista**, independently of training filters and sorting.
 
 ## 5. Displayed Information
 
@@ -51,6 +51,8 @@ Each item includes its status. The default filter displays all trainings; users 
 
 Retrieve active import summaries separately from `GET /api/training-imports`. Show their group, processing status, duplicate warning, recognized name and training date when available, and a distinct import identifier; do not present them as persisted sessions. Accepted and rejected imports are not included. Pending values that are not yet recognized are displayed as unavailable. Failed imports display the safe failure message when available and provide retry. Review-required imports link to the draft review screen.
 
+The section is shown only when there are imports. Its heading is **Do weryfikacji (n)**, where n counts imports that need a person (review required or failed), or **Importy w toku** when all are still being processed. Those needing a person come first. **Wymaga weryfikacji** is yellow and a failure is red.
+
 ## 6. Search, Filtering, and Sorting
 
 - Provide search and filtering only where appropriate for the available training data and consistent with existing TFHUB list views.
@@ -63,7 +65,7 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 - ATHLETE accounts see the page as **Moje treningi**, without the group and training-type filters, because they receive only their own FREE_TEXT trainings.
 - Provide a training-type filter for **Wszystkie typy**, **Trening tempowy**, and **Trening ogólny**.
 - Load completed trainings through UC-501's `includeCompleted` option; apply the selected status filter to the returned data.
-- Training search, filters and sorting do not hide or reorder active import rows.
+- Training search, filters and sorting do not hide or reorder active imports.
 - The group, status, and training-type filters are shared by **Lista** and **Kalendarz**. Their selected values remain unchanged when switching views or months.
 - In **Kalendarz**, show only the group, status, and training-type filters; search and date-range filters remain available only in **Lista**. Their values are retained when switching views but do not filter Calendar.
 - Calendar group options continue to come from the existing authorized training-list response. Group filtering remains local and must not broaden backend visibility.
@@ -71,7 +73,7 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 ## 6.1 Calendar View
 
 - Display a compact monthly calendar with seven columns, Monday first, previous/next month controls, and **Dzisiaj**.
-- Calendar cells show the day number, a training count when nonzero, and restrained planned/completed indicators. Do not show training names or descriptions inside cells.
+- On a computer, calendar cells show the day number and up to three training names, coloured by status, followed by **+n więcej**. On a phone they show the training count and planned/completed dots instead. Do not show descriptions inside cells.
 - Selecting a day displays its trainings below the calendar. Each entry shows its name, status, and group when available, and links to the existing FE-TRAINING-004 details route.
 - Show undated trainings in a separate **Bez daty** section below the selected-day list.
 - When entering Calendar, select today if it is in the displayed month; otherwise select the first day with trainings, falling back to the first of the month.

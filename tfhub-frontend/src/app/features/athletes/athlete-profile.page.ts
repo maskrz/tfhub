@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { EMPTY, Subscription, catchError, filter, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { AthleteResponse, Gender } from './athlete.model';
-import { AthleteProfileResult, AthleteResultHistoryFilters } from './athlete-profile.model';
+import { AthleteProfileResult } from './athlete-profile.model';
 import { AthletesApiService } from './athletes-api.service';
 import { TestCategory, TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
@@ -16,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AthleteTrainingHistoryComponent } from './athlete-training-history.component';
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionResultFormComponent } from '../competition/competition-result-form.component';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { ConfirmService } from '../../shared/confirm.service';
 import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
@@ -81,10 +82,13 @@ interface ProfileChart {
   plotBottom: number;
 }
 
+type ProfileTab = 'tests' | 'competitions' | 'running';
+
 const chartColors = ['#2585d8', '#159c68', '#db8a2f', '#8558c7', '#d55252', '#259da5', '#b64f9a', '#777f31'];
 
 @Component({
   imports: [
+    FilterBarComponent,
     TrashIconComponent,
     AthleteFormModalComponent,
     ResultFormModalComponent,
@@ -107,7 +111,7 @@ export class AthleteProfilePage implements OnInit {
   readonly selectedTestIds = signal<number[]>([]);
   readonly fromDate = signal('');
   readonly toDate = signal('');
-  readonly filterError = signal<string | null>(null);
+  /** Every result of the athlete; the filters only choose what is shown. */
   readonly history = signal<AthleteProfileResult[]>([]);
   readonly historyLoaded = signal(false);
   readonly historyLoading = signal(false);
@@ -119,8 +123,14 @@ export class AthleteProfilePage implements OnInit {
   readonly lookupLoading = signal(false);
   readonly lookupError = signal<string | null>(null);
   readonly selectedSeriesIds = signal<number[]>([]);
-  readonly resultsExpanded = signal(false);
-  readonly competitionResultsExpanded = signal(false);
+  readonly tabs: { id: ProfileTab; label: string }[] = [
+    { id: 'tests', label: 'Testy' },
+    { id: 'competitions', label: 'Zawody' },
+    { id: 'running', label: 'Treningi biegowe' },
+  ];
+  readonly tab = signal<ProfileTab>('tests');
+  /** The running history keeps its data and filters after its first opening. */
+  readonly runningOpened = signal(false);
   readonly competitionResults = signal<CompetitionResult[]>([]);
   readonly selectedCompetitionSeason = signal('');
   readonly selectedCompetitionEvent = signal('');
@@ -159,10 +169,25 @@ export class AthleteProfilePage implements OnInit {
   /** Test results: only the group's trainers. */
   readonly canEditResults = computed(() => this.athlete()?.canTrain ?? false);
   readonly scaleGroupByTestId = signal<Map<number, number>>(new Map());
+  readonly filterError = computed(() => {
+    if (this.fromDate() && this.toDate() && this.fromDate() > this.toDate()) {
+      return 'Data początkowa nie może być późniejsza niż data końcowa.';
+    }
+    return this.tests().length > 0 && this.selectedTestIds().length === 0 ? 'Wybierz co najmniej jeden test.' : null;
+  });
+  readonly testFilterCount = computed(() =>
+    [this.fromDate() || this.toDate(), this.selectedTestIds().length < this.tests().length].filter(Boolean).length);
+  readonly visibleHistory = computed(() => {
+    const testIds = new Set(this.selectedTestIds());
+    const from = this.fromDate();
+    const to = this.toDate();
+    return this.history().filter((result) => testIds.has(result.testId)
+      && (!from || result.resultDate >= from) && (!to || result.resultDate <= to));
+  });
   readonly chart = computed(() => this.buildChart());
   readonly matrixRows = computed(() => {
     const rows = new Map<string, Map<number, MatrixCell[]>>();
-    for (const result of this.history()) {
+    for (const result of this.visibleHistory()) {
       let cells = rows.get(result.resultDate);
       if (!cells) {
         cells = new Map<number, MatrixCell[]>();
@@ -214,7 +239,7 @@ export class AthleteProfilePage implements OnInit {
   private competitionResultsRequestId = 0;
   private competitionSyncPoll: Subscription | null = null;
   private historyRequestId = 0;
-  private appliedFilters: AthleteResultHistoryFilters | null = null;
+  private competitionsOpened = false;
   private athleteLookup: AthleteResponse[] | null = null;
   private testLookup: TestResponse[] | null = null;
   private loadedAthleteId = 0;
@@ -240,8 +265,10 @@ export class AthleteProfilePage implements OnInit {
           this.selectedTestIds.set([]);
           this.fromDate.set('');
           this.toDate.set('');
-          this.resultsExpanded.set(false);
-          this.competitionResultsExpanded.set(false);
+          this.testSearch.set('');
+          this.tab.set('tests');
+          this.runningOpened.set(false);
+          this.competitionsOpened = false;
           this.loadedAthleteId = id;
         }
         this.athleteId = id;
@@ -253,12 +280,24 @@ export class AthleteProfilePage implements OnInit {
     return gender === 'MALE' ? 'Mężczyzna' : 'Kobieta';
   }
 
-  toggleResultsSection(): void {
-    this.resultsExpanded.update((expanded) => !expanded);
+  /** Each tab loads its data the first time it is opened. */
+  selectTab(tab: ProfileTab): void {
+    this.tab.set(tab);
+    if (tab === 'running') this.runningOpened.set(true);
+    if (tab === 'competitions' && !this.competitionsOpened) {
+      this.competitionsOpened = true;
+      this.loadCompetitionData();
+    }
   }
 
-  toggleCompetitionResultsSection(): void {
-    this.competitionResultsExpanded.update((expanded) => !expanded);
+  onTabKey(event: KeyboardEvent): void {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = this.tabs.findIndex((item) => item.id === this.tab());
+    const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length].id;
+    this.selectTab(next);
+    document.getElementById(`profile-tab-${next}`)?.focus();
   }
 
   setTestSelected(testId: number, event: Event): void {
@@ -269,7 +308,6 @@ export class AthleteProfilePage implements OnInit {
         ? ids.includes(testId) ? ids : [...ids, testId]
         : ids.filter((id) => id !== testId),
     );
-    this.filterError.set(null);
   }
 
   toggleAllTests(): void {
@@ -280,7 +318,6 @@ export class AthleteProfilePage implements OnInit {
       const selected = this.selectedTestIds();
       this.selectedTestIds.set([...selected, ...visibleIds.filter((id) => !selected.includes(id))]);
     }
-    this.filterError.set(null);
   }
 
   onTestSearch(event: Event): void {
@@ -304,13 +341,6 @@ export class AthleteProfilePage implements OnInit {
     if (!(input instanceof HTMLInputElement)) return;
     if (bound === 'from') this.fromDate.set(input.value);
     else this.toDate.set(input.value);
-    this.filterError.set(null);
-  }
-
-  loadResults(): void {
-    const filters = this.currentFilters();
-    if (!filters) return;
-    this.fetchHistory(filters);
   }
 
   retryProfile(): void {
@@ -318,8 +348,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   retryHistory(): void {
-    if (this.appliedFilters) this.fetchHistory(this.appliedFilters);
-    else this.loadResults();
+    this.fetchHistory();
   }
 
   openAthleteEdit(): void {
@@ -333,7 +362,7 @@ export class AthleteProfilePage implements OnInit {
   onAthleteSaved(athlete: AthleteResponse): void {
     const pzlaIdChanged = (this.athlete()?.pzlaId ?? null) !== (athlete.pzlaId ?? null);
     this.athlete.set(athlete);
-    if (pzlaIdChanged) this.loadCompetitionData();
+    if (pzlaIdChanged && this.competitionsOpened) this.loadCompetitionData();
     this.isAthleteFormOpen.set(false);
     this.successMessage.set('Dane zawodnika zostały zapisane.');
   }
@@ -597,7 +626,6 @@ export class AthleteProfilePage implements OnInit {
     this.historyLoaded.set(false);
     this.historyLoading.set(false);
     this.historyError.set(null);
-    this.appliedFilters = null;
 
     forkJoin({
       athlete: this.athletesApi.getById(this.athleteId),
@@ -625,7 +653,8 @@ export class AthleteProfilePage implements OnInit {
         this.selectedTestIds.set(preservedSelection.length > 0
           ? preservedSelection
           : tests.map((test) => test.id));
-        this.loadCompetitionData();
+        this.fetchHistory();
+        if (this.competitionsOpened) this.loadCompetitionData();
       });
   }
 
@@ -719,37 +748,17 @@ export class AthleteProfilePage implements OnInit {
     this.competitionSyncLoading.set(false);
   }
 
-  private currentFilters(): AthleteResultHistoryFilters | null {
-    const fromDate = this.fromDate();
-    const toDate = this.toDate();
-    if (fromDate && toDate && fromDate > toDate) {
-      this.filterError.set('Data początkowa nie może być późniejsza niż data końcowa.');
-      return null;
-    }
-    const testIds = this.selectedTestIds();
-    if (testIds.length === 0) {
-      this.filterError.set('Wybierz co najmniej jeden test.');
-      return null;
-    }
-    this.filterError.set(null);
-    return {
-      testIds: [...testIds],
-      ...(fromDate ? { fromDate } : {}),
-      ...(toDate ? { toDate } : {}),
-    };
-  }
-
-  private fetchHistory(filters: AthleteResultHistoryFilters): void {
+  private fetchHistory(): void {
     const requestId = ++this.historyRequestId;
-    const requestFilters = {
-      ...filters,
-      testIds: [...filters.testIds],
-    };
+    const testIds = this.tests().map((test) => test.id);
+    if (testIds.length === 0) {
+      this.history.set([]);
+      return;
+    }
     this.historyLoading.set(true);
     this.historyError.set(null);
-    this.successMessage.set(null);
     this.athletesApi
-      .getResultHistory(this.athleteId, requestFilters)
+      .getResultHistory(this.athleteId, { testIds })
       .pipe(
         take(1),
         catchError((error: unknown) => {
@@ -765,7 +774,6 @@ export class AthleteProfilePage implements OnInit {
       )
       .subscribe((results) => {
         if (requestId !== this.historyRequestId) return;
-        this.appliedFilters = requestFilters;
         this.history.set([...results].sort((left, right) =>
           left.resultDate.localeCompare(right.resultDate) ||
           left.testId - right.testId ||
@@ -810,6 +818,7 @@ export class AthleteProfilePage implements OnInit {
   private refreshTestsAndHistory(): void {
     const profileRequestId = this.profileRequestId;
     const currentSelection = [...this.selectedTestIds()];
+    const known = new Set(this.tests().map((test) => test.id));
     this.athletesApi
       .getTestsWithResults(this.athleteId)
       .pipe(
@@ -825,16 +834,17 @@ export class AthleteProfilePage implements OnInit {
       .subscribe((tests) => {
         if (profileRequestId !== this.profileRequestId) return;
         this.tests.set(tests);
-        const available = new Set(tests.map((test) => test.id));
-        this.selectedTestIds.set(currentSelection.filter((id) => available.has(id)));
-        if (this.historyLoaded() && this.appliedFilters) {
-          this.fetchHistory(this.appliedFilters);
-        }
+        const available = tests.map((test) => test.id);
+        this.selectedTestIds.set([
+          ...currentSelection.filter((id) => available.includes(id)),
+          ...available.filter((id) => !known.has(id)),
+        ]);
+        this.fetchHistory();
       });
   }
 
   private buildChart(): ProfileChart | null {
-    const results = this.history();
+    const results = this.visibleHistory();
     const selectedTests = this.selectedTests();
     if (results.length === 0 || selectedTests.length === 0) return null;
 

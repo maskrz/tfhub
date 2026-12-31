@@ -34,7 +34,7 @@ form { display: grid; gap: 1.25rem; }
 .value-unit { color: #526078; font-size: .9rem; font-weight: 650; }
 .athlete-value .field-error { grid-column: 1 / -1; }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .shared-fields { grid-template-columns: minmax(0, 1fr); }
   .selected-unit { margin: 0; }
   .athlete-row { grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem); }

@@ -17,7 +17,7 @@ Allow an authorized user to upload one training-sheet photo and start an asynchr
 2. The frontend loads available groups and, when individual assignment is selected, active accessible athletes.
 3. The user selects the type, one group or (for FREE_TEXT) one athlete, and one training-sheet image.
 4. The frontend submits `trainingType`, either `trainingGroupId` or `athleteId`, and the image as multipart form data to `POST /api/training-imports`.
-5. On success, the modal closes and the training list refreshes active import rows, showing a duplicate warning when indicated.
+5. On success, the modal closes and the training list refreshes the import section, showing a duplicate warning when indicated.
 6. The training list polls `GET /api/training-imports` every five seconds while an import is `PENDING`, `PROCESSING`, or `FAILED` with a scheduled automatic retry.
 7. A `REVIEW_REQUIRED` row links to draft review. A `FAILED` row displays the safe processing error and offers retry on the training list.
 
@@ -35,7 +35,7 @@ Allow an authorized user to upload one training-sheet photo and start an asynchr
 
 Display understandable Polish labels for `PENDING`, `PROCESSING`, `REVIEW_REQUIRED` and `FAILED`. Refresh the import list while processing is active or an automatic retry is scheduled, stop polling when the page is left or no import requires it, and do not use WebSockets.
 
-For `FAILED`, display the safe backend failure message and a **Ponów przetwarzanie** action in its training-list row. Disable repeated retry while the request is pending. Call `POST /api/training-imports/{importId}/retry`; on success refresh the list and resume polling. Retry uses the same retained optimized JPEG and must not create another import.
+For `FAILED`, display the safe backend failure message and a **Ponów** action in the import section. Disable repeated retry while the request is pending. Call `POST /api/training-imports/{importId}/retry`; on success refresh the list and resume polling. Retry uses the same retained optimized JPEG and must not create another import.
 
 The frontend must not display raw model responses or internal storage paths. Acceptance is always a separate explicit action in FE-TRAINING-008.
 
@@ -61,7 +61,7 @@ The frontend must not display raw model responses or internal storage paths. Acc
 1. COACH users can upload only for groups or athletes allowed by UC-506.
 2. The user must select exactly one eligible target and one image; individual assignment is available for FREE_TEXT only.
 3. The upload is sent as multipart data to UC-506 and does not wait for OCR completion.
-4. Success refreshes the active-import rows and displays the possible-duplicate warning.
+4. Success refreshes the import section and displays the possible-duplicate warning.
 5. Active processing and scheduled automatic retries are polled; `REVIEW_REQUIRED` links to review and `FAILED` permits retry.
 6. Retry calls UC-507, is not repeatable while pending, and resumes status polling.
 7. Upload or retry failure does not display success or create a misleading UI state.

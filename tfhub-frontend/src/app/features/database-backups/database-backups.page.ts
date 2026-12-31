@@ -14,26 +14,50 @@ import { DatabaseBackupStatus, DatabaseBackupsApiService } from './database-back
       @if (message(); as text) { <p role="status">{{ text }}</p> }
       @if (status(); as backup) {
         <dl>
-          <dt>Status ostatniej kopii</dt>
-          <dd>{{ label(backup.status) }}</dd>
-          <dt>Ostatnia udana kopia</dt>
-          <dd>{{ backup.lastSuccessfulAt ? formatDateTime(backup.lastSuccessfulAt) : 'Brak' }}</dd>
-          <dt>Rozmiar ostatniej udanej kopii</dt>
-          <dd>{{ backup.fileSize === null ? 'Brak' : formatFileSize(backup.fileSize) }}</dd>
-          <dt>Ostatnia znana liczba zapisanych kopii</dt>
-          <dd>{{ backup.storedCount }}</dd>
-          @if (backup.lastError) { <dt>Ostatni błąd</dt><dd role="alert">{{ backup.lastError }}</dd> }
+          <div><dt>Status ostatniej kopii</dt>
+          <dd><span class="status-badge" [class.status-badge--completed]="backup.status === 'SUCCESS'"
+            [class.status-badge--error]="backup.status === 'FAILED'"
+            [class.status-badge--warning]="backup.status === 'NEVER'">{{ label(backup.status) }}</span></dd></div>
+          <div><dt>Ostatnia udana kopia</dt>
+          <dd>{{ backup.lastSuccessfulAt ? formatDateTime(backup.lastSuccessfulAt) : 'Brak' }}</dd></div>
+          <div><dt>Rozmiar ostatniej udanej kopii</dt>
+          <dd>{{ backup.fileSize === null ? 'Brak' : formatFileSize(backup.fileSize) }}</dd></div>
+          <div><dt>Ostatnia znana liczba zapisanych kopii</dt>
+          <dd>{{ backup.storedCount }}</dd></div>
+          @if (backup.lastError) { <div><dt>Ostatni błąd</dt><dd role="alert">{{ backup.lastError }}</dd></div> }
         </dl>
       }
-      <button class="button button--primary" type="button" [disabled]="pending() || status()?.status === 'RUNNING'"
-        (click)="start()">Utwórz kopię</button>
-      <button class="button button--secondary" type="button" [disabled]="pending()" (click)="refresh()">Odśwież</button>
+      <div class="actions">
+        <button class="button button--secondary" type="button" [disabled]="pending()" (click)="refresh()">Odśwież</button>
+        <button class="button button--primary" type="button" [disabled]="pending() || status()?.status === 'RUNNING'"
+          (click)="start()">Utwórz kopię</button>
+      </div>
       <p>Odtwarzanie bazy wykonuje administrator serwera zgodnie z instrukcją operacyjną.</p>
     </section>
   `,
-  styles: `.page { margin: 0 auto; max-width: var(--page-width); padding: var(--space-8); }
-    dl { display: grid; gap: .5rem; } dt { font-weight: 650; } dd { margin: 0 0 .5rem; }
-    button + button { margin-left: .5rem; } .error { color: #a12e2e; }`,
+  styles: `
+    .page {
+      margin: 0 auto;
+      max-width: var(--page-width);
+      padding: var(--space-8) clamp(var(--page-gutter-mobile), 3vw, var(--page-gutter-desktop)) var(--space-12);
+    }
+    h1 { color: #141c2b; font-size: var(--heading-page-size); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; margin: 0 0 .75rem; }
+    p { color: var(--text-muted); margin: 0 0 1rem; }
+    dl {
+      background: var(--surface-card);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--card-radius);
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+      margin: 0 0 1rem;
+      padding: 1.25rem;
+    }
+    dt { color: var(--text-muted); font-size: .85rem; font-weight: 600; }
+    dd { margin: .3rem 0 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-bottom: 1rem; }
+    .error { color: #a12e2e; }
+  `,
 })
 export class DatabaseBackupsPage implements OnInit {
   readonly formatDateTime = formatDateTime;

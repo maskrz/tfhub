@@ -26,7 +26,7 @@ form { display: grid; gap: 1.15rem; }
 .value-input input { flex: 1; min-width: 0; }
 .value-unit { color: #526078; font-weight: 650; min-width: 2rem; }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   form { gap: .9rem; }
   .value-input { gap: .5rem; }
 }

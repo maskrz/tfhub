@@ -43,6 +43,15 @@
                   <span class="calendar-status-dot calendar-status-dot--completed"></span>
                 }
               </span>
+              <span class="calendar-day-names" aria-hidden="true">
+                @for (training of day.trainings.slice(0, 3); track training.id) {
+                  <span class="calendar-day-name" [class.calendar-day-name--completed]="training.status === 'COMPLETED'"
+                    [title]="training.name">{{ training.name }}</span>
+                }
+                @if (day.trainings.length > 3) {
+                  <span class="calendar-day-more">+{{ day.trainings.length - 3 }} więcej</span>
+                }
+              </span>
             }
           </button>
         } @else {

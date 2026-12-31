@@ -23,37 +23,33 @@ Use the athlete ID in the route. Do not rely on the athlete's name as an identif
 
 ## Page layout
 
-The page consists of the following sections, in this order:
+The page shows the athlete information and, below it, three tabs:
 
-1. Athlete information.
-2. **Wyniki testów** — result filters, matrix and progress chart.
-3. **Wyniki zawodów** — separately stored official and manually managed competition results.
-4. **Wyniki treningów biegowych** — running training history.
+1. **Testy** — result filters, matrix and progress chart. Opened first.
+2. **Zawody** — separately stored official and manually managed competition results.
+3. **Treningi biegowe** — running training history.
 
 Follow the existing TFHUB application layout, shared header, footer, typography, colors, spacing, and component guidelines.
 
 All UI text must be in Polish.
 
-The **Wyniki testów** and **Wyniki treningów biegowych** sections use the same card background, border, heading style and spacing. Both start collapsed and expand/collapse from a heading button with a visible chevron icon and correct `aria-expanded`/`aria-controls` state. Their contents are not shown while collapsed.
+Each tab loads its data by itself the first time it is opened, without a button. Switching tabs keeps the filters and does not request the data again. The tabs follow the ARIA tab pattern, including the left and right arrow keys. Opening another athlete returns to **Testy** and clears the filters.
 
 ATHLETE accounts open their trainings from **Moje treningi** in the main navigation.
 
 ## Running training history
 
-The section heading is **Wyniki treningów biegowych** and its content follows the shared collapsible section behavior above.
+Display a separate history backed by UC-511. Opening the tab requests the whole
+history. Both dates are initially empty. Dates, quick ranges for the last 1, 3, 6
+or 12 calendar months and clearing the dates apply at once to the loaded data.
+Quick ranges end on the current local date, include both boundaries and clamp the
+start to the last day of the target month. Show an error for a reversed range.
 
-Display a separate history section backed by UC-511. Initially both dates are
-empty and no history is requested. Date changes, quick ranges for the last
-1, 3, 6 or 12 calendar months, and clearing dates do not fetch; the user selects
-**Pobierz dane**. Quick ranges end on the current local date, include both
-boundaries and clamp the start to the last day of the target month. Reject a
-reversed range.
-
-After a successful request, display a distance multi-select derived from all
-returned segments, initially selecting all distances. Selecting or clearing
-distances filters only the displayed segment cells; all session dates remain
-visible and segment sequence numbers and total counts never change. Reset the
-selection after each successful request, not after a failed request.
+Display a distance multi-select derived from all returned segments, initially
+selecting all distances. Selecting or clearing distances filters only the
+displayed segment cells; all session dates remain visible and segment sequence
+numbers and total counts never change. Reset the selection after each successful
+request, not after a failed request.
 
 Show sessions newest first and their ordered segments with distance,
 sequence/total, time and `K` when spikes were used. Show `X` for completed
@@ -72,12 +68,12 @@ Display:
 - First name and last name.
 - Birth year.
 - Gender.
-- Active/inactive status.
+- Active/inactive status, for users who can manage the athlete. An athlete does not see their own status.
 - Aliases for ADMIN/COACH, or a clear empty state if none are configured. Do not display aliases to ATHLETE accounts.
 
 Actions:
 - **Edytuj zawodnika** — open the existing athlete form in edit mode.
-- **Dodaj wynik** — open the existing single-result form, with the current athlete preselected.
+- **Dodaj wynik testu** — open the existing single-result form, with the current athlete preselected.
 
 Requirements:
 - Reuse existing forms and API operations.
@@ -91,11 +87,12 @@ Display:
 - Multi-select test dropdown.
 - Start date.
 - End date.
-- **Wczytaj wyniki** button.
+
+The tests are behind the shared **Filtry** button, which shows how many filters are in use.
 
 ### Test selection
 
-Populate the dropdown using the backend operation that returns tests for which this athlete has at least one result.
+Populate the list using the backend operation that returns tests for which this athlete has at least one result.
 
 Requirements:
 - Include tests with historical results even if they are inactive.
@@ -113,13 +110,9 @@ Validate that the start date is not later than the end date.
 
 ### Loading results
 
-Results must not be fetched automatically whenever a filter changes.
+Fetch all results of the athlete when the profile opens and again after a result is saved. Test and date filters apply at once to the loaded results, without a button and without another request.
 
-Fetch results only after the coach clicks **Wczytaj wyniki**.
-
-Show the results matrix and progress chart sections only after a successful results request, including an empty response.
-
-Send the selected test IDs and optional date range to the backend.
+Show the results matrix and progress chart after a successful request, including an empty response. Hide them while the filters are invalid (reversed dates or no test selected).
 
 Show an appropriate loading state while fetching data.
 
@@ -265,7 +258,7 @@ Do not modify backend code as part of this frontend UC.
 - [ ] Test dropdown includes all tests with historical results, including inactive tests.
 - [ ] Multiple tests can be selected.
 - [ ] Optional start and end dates can be specified.
-- [ ] Results are fetched only after clicking Wczytaj wyniki.
+- [ ] Each tab loads its data when first opened, and filters apply at once.
 - [ ] Results matrix displays dates as rows and tests as columns.
 - [ ] Dates are ordered oldest to newest.
 - [ ] Multiple results for the same test and date are displayed separately in one cell.
@@ -291,7 +284,7 @@ Do not modify backend code as part of this frontend UC.
 
 Display the athlete's official competition results separately from **Wyniki testów**. Each row shows date, discipline, original result mark and unit, wind when available, season/indoor-outdoor classification, and competition/location. Do not display placing or field-event attempts.
 
-The **Wyniki zawodów** section is initially collapsed and can be expanded or collapsed independently of the other profile sections. Collapsing it preserves its filters and does not interrupt synchronization.
+Switching to another tab keeps the filters and does not interrupt synchronization. The button for a manual result is **Dodaj wynik zawodów**.
 
 Provide immediate, combinable filters for discipline and season (year together with indoor/outdoor classification). Include results with missing season metadata as explicit options. Populate filter choices from the athlete's loaded results and provide a clear-filters action and a distinct empty-filtered-results message.
 
@@ -299,7 +292,7 @@ The ADMIN competition-event catalog is accessible from the “Zarządzanie” me
 
 ADMIN and coaches of the athlete's group can create, edit, or delete competition results and trigger PZLA synchronization. They enter an optional digits-only PZLA athlete ID in the athlete edit form. Replacing an existing ID requires confirmation, because it deletes the results imported so far; adding or clearing the ID deletes nothing. Editing or deleting a result with source PZLA shows a warning that the next synchronization covering its season undoes the change. Provide **Aktualny sezon** and **Pełna dostępna historia** synchronization modes, latest-attempt status/error, and last successful synchronization timestamp. ATHLETE can read only their own competition results; COACH reads only results for athletes in assigned groups.
 
-Display loading, empty, retryable failure, and synchronization-in-progress states. Do not overwrite or otherwise modify TFHub test results. Group-wide synchronization is available to ADMIN and the group's coaches from the athlete list after selecting one group.
+Display loading, empty, retryable failure, and synchronization-in-progress states. Do not overwrite or otherwise modify TFHub test results. Group-wide synchronization is available to ADMIN and the group's coaches from the athlete list (FE-ATHLETE-001).
 
 ## Out of scope
 
