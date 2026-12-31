@@ -2,11 +2,7 @@ export type CompetitionSeasonType = 'INDOOR' | 'OUTDOOR' | 'UNKNOWN';
 export type CompetitionResultSource = 'PZLA' | 'MANUAL';
 export type CompetitionSyncMode = 'CURRENT_SEASON' | 'FULL_HISTORY';
 export type CompetitionSyncState =
-  | 'QUEUED'
-  | 'RUNNING'
-  | 'SUCCEEDED'
-  | 'FAILED'
-  | 'NOT_SYNCHRONIZED';
+  'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'NOT_SYNCHRONIZED';
 
 export interface CompetitionEvent {
   id: number;

@@ -7,7 +7,9 @@
       aria-label="Anuluj i zamknij okno"
       [disabled]="saving()"
       (click)="cancel()"
-    >×</button>
+    >
+      ×
+    </button>
   </div>
   <div class="modal-content">
     <app-account-form
@@ -18,7 +20,9 @@
     />
   </div>
   <footer class="modal-footer">
-    <button type="button" class="button button--secondary" [disabled]="saving()" (click)="cancel()">Anuluj</button>
+    <button type="button" class="button button--secondary" [disabled]="saving()" (click)="cancel()">
+      Anuluj
+    </button>
     <button type="submit" form="account-form" class="button button--primary" [disabled]="saving()">
       {{ saving() ? 'Zapisywanie...' : 'Zapisz' }}
     </button>

@@ -22,35 +22,93 @@ import { TestingSessionCreatePage } from './testing-session-create.page';
 class LoginStub {}
 
 describe('testing session routing', () => {
-  const session: TestingSession = { canManage: true, canDelete: true, groups: [],
-    id: 8, ownerId: 1, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
-    resultType: 'TRAINING', attemptTarget: 3, status: 'ACTIVE', participants: [{
-      id: 4, athleteId: 5, athleteName: 'Athlete', sequenceNumber: 1, status: 'PENDING',
-      finalValue: null, resultId: null, attempts: [],
-    }],
+  const session: TestingSession = {
+    canManage: true,
+    canDelete: true,
+    groups: [],
+    id: 8,
+    ownerId: 1,
+    ownerName: 'Coach',
+    protocol: 'CMJ',
+    testId: 1,
+    date: '2026-12-21',
+    resultType: 'TRAINING',
+    attemptTarget: 3,
+    status: 'ACTIVE',
+    participants: [
+      {
+        id: 4,
+        athleteId: 5,
+        athleteName: 'Athlete',
+        sequenceNumber: 1,
+        status: 'PENDING',
+        finalValue: null,
+        resultId: null,
+        attempts: [],
+      },
+    ],
   };
-  const list = vi.fn(() => of({ items: [{ ...session, testName: 'Skok', participantCount: 0 }], total: 1 }));
+  const list = vi.fn(() =>
+    of({ items: [{ ...session, testName: 'Skok', participantCount: 0 }], total: 1 }),
+  );
   const get = vi.fn((id: number) => of({ ...session, id }));
   const create = vi.fn(() => of(session));
-  const ensureSession = vi.fn(() => of<{ roles: UserRole[]; athleteId: number | null } | null>(
-    { roles: ['COACH'], athleteId: null }));
+  const ensureSession = vi.fn(() =>
+    of<{ roles: UserRole[]; athleteId: number | null } | null>({
+      roles: ['COACH'],
+      athleteId: null,
+    }),
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.setItem('tfhub.testing-session', '8');
-    TestBed.configureTestingModule({ providers: [
-      provideRouter([...routes.filter(route => route.path?.startsWith('testing-sessions')),
-        { path: 'login', component: LoginStub }]),
-      provideLocationMocks(),
-      { provide: AuthService, useValue: { ensureSession, currentUser: signal({ roles: ['COACH'], athleteId: null }) } },
-      { provide: TestingSessionsApiService, useValue: { list, get, create } },
-      { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
-      { provide: TestsApiService, useValue: { getAll: () => of([{ id: 1, name: 'Skok', unit: 'm',
-        category: 'DISTANCE', higherIsBetter: true, active: true, contactMatCode: 'CMJ' }]) } },
-      { provide: TrainingGroupsApiService, useValue: { getAssigned: () => of([{ id: 1, name: 'Grupa' }]) } },
-      { provide: ContactMatService, useValue: { connected: signal(false), status: signal(null),
-        error: signal(null), supported: true, known: signal(false) } },
-    ] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          ...routes.filter((route) => route.path?.startsWith('testing-sessions')),
+          { path: 'login', component: LoginStub },
+        ]),
+        provideLocationMocks(),
+        {
+          provide: AuthService,
+          useValue: { ensureSession, currentUser: signal({ roles: ['COACH'], athleteId: null }) },
+        },
+        { provide: TestingSessionsApiService, useValue: { list, get, create } },
+        { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
+        {
+          provide: TestsApiService,
+          useValue: {
+            getAll: () =>
+              of([
+                {
+                  id: 1,
+                  name: 'Skok',
+                  unit: 'm',
+                  category: 'DISTANCE',
+                  higherIsBetter: true,
+                  active: true,
+                  contactMatCode: 'CMJ',
+                },
+              ]),
+          },
+        },
+        {
+          provide: TrainingGroupsApiService,
+          useValue: { getAssigned: () => of([{ id: 1, name: 'Grupa' }]) },
+        },
+        {
+          provide: ContactMatService,
+          useValue: {
+            connected: signal(false),
+            status: signal(null),
+            error: signal(null),
+            supported: true,
+            known: signal(false),
+          },
+        },
+      ],
+    });
   });
 
   afterEach(() => sessionStorage.removeItem('tfhub.testing-session'));
@@ -78,7 +136,9 @@ describe('testing session routing', () => {
     page.guestNames = ['Gość'];
     void page.save(false);
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
-    expect((harness.routeDebugElement!.componentInstance as TestingSessionPage).session()?.id).toBe(8);
+    expect((harness.routeDebugElement!.componentInstance as TestingSessionPage).session()?.id).toBe(
+      8,
+    );
   });
 
   it('cancels a previous workspace load when the session URL changes', async () => {

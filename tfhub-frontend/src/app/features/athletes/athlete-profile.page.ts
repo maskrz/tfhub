@@ -2,7 +2,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EMPTY, Subscription, catchError, filter, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
+import {
+  EMPTY,
+  Subscription,
+  catchError,
+  filter,
+  finalize,
+  forkJoin,
+  map,
+  interval,
+  switchMap,
+  take,
+  takeWhile,
+} from 'rxjs';
 import { AthleteBestResultsComponent } from './athlete-best-results.component';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { AthleteResponse, Gender } from './athlete.model';
@@ -86,7 +98,16 @@ interface ProfileChart {
 
 type ProfileTab = 'tests' | 'competitions' | 'running';
 
-const chartColors = ['#2585d8', '#159c68', '#db8a2f', '#8558c7', '#d55252', '#259da5', '#b64f9a', '#777f31'];
+const chartColors = [
+  '#2585d8',
+  '#159c68',
+  '#db8a2f',
+  '#8558c7',
+  '#d55252',
+  '#259da5',
+  '#b64f9a',
+  '#777f31',
+];
 
 @Component({
   imports: [
@@ -140,14 +161,22 @@ export class AthleteProfilePage implements OnInit {
   readonly selectedCompetitionSeason = signal('');
   readonly selectedCompetitionEvent = signal('');
   readonly competitionSeasonOptions = computed(() => {
-    const options = new Map<string, { key: string; season: number | null; type: CompetitionResult['seasonType'] }>();
+    const options = new Map<
+      string,
+      { key: string; season: number | null; type: CompetitionResult['seasonType'] }
+    >();
     for (const result of this.competitionResults()) {
       const key = this.competitionSeasonKey(result);
       options.set(key, { key, season: result.season, type: result.seasonType });
     }
-    return [...options.values()].sort((left, right) =>
-      (right.season ?? -1) - (left.season ?? -1)
-      || this.competitionSeasonLabel(left.type).localeCompare(this.competitionSeasonLabel(right.type), 'pl'));
+    return [...options.values()].sort(
+      (left, right) =>
+        (right.season ?? -1) - (left.season ?? -1) ||
+        this.competitionSeasonLabel(left.type).localeCompare(
+          this.competitionSeasonLabel(right.type),
+          'pl',
+        ),
+    );
   });
   readonly competitionEventOptions = computed(() => {
     const events = new Map<number, string>();
@@ -156,9 +185,15 @@ export class AthleteProfilePage implements OnInit {
       .map(([id, name]) => ({ id, name }))
       .sort((left, right) => left.name.localeCompare(right.name, 'pl') || left.id - right.id);
   });
-  readonly filteredCompetitionResults = computed(() => this.competitionResults().filter((result) =>
-    (!this.selectedCompetitionSeason() || this.competitionSeasonKey(result) === this.selectedCompetitionSeason())
-    && (!this.selectedCompetitionEvent() || String(result.eventId) === this.selectedCompetitionEvent())));
+  readonly filteredCompetitionResults = computed(() =>
+    this.competitionResults().filter(
+      (result) =>
+        (!this.selectedCompetitionSeason() ||
+          this.competitionSeasonKey(result) === this.selectedCompetitionSeason()) &&
+        (!this.selectedCompetitionEvent() ||
+          String(result.eventId) === this.selectedCompetitionEvent()),
+    ),
+  );
   readonly competitionResultsLoading = signal(false);
   readonly competitionResultsError = signal<string | null>(null);
   readonly competitionSyncStatus = signal<CompetitionSyncStatus | null>(null);
@@ -169,8 +204,9 @@ export class AthleteProfilePage implements OnInit {
   readonly selectedCompetitionResult = signal<CompetitionResult | null>(null);
   readonly deletingCompetitionResultId = signal<number | null>(null);
   /** The athlete's record, PZLA ID and competition results: administrators and the group's trainers. */
-  readonly canManageAthlete = computed(() =>
-    hasRole(this.auth.currentUser(), 'ADMIN') || (this.athlete()?.canTrain ?? false));
+  readonly canManageAthlete = computed(
+    () => hasRole(this.auth.currentUser(), 'ADMIN') || (this.athlete()?.canTrain ?? false),
+  );
   /** Test results: only the group's trainers. */
   readonly canEditResults = computed(() => this.athlete()?.canTrain ?? false);
   readonly scaleGroupByTestId = signal<Map<number, number>>(new Map());
@@ -178,16 +214,27 @@ export class AthleteProfilePage implements OnInit {
     if (this.fromDate() && this.toDate() && this.fromDate() > this.toDate()) {
       return 'Data początkowa nie może być późniejsza niż data końcowa.';
     }
-    return this.tests().length > 0 && this.selectedTestIds().length === 0 ? 'Wybierz co najmniej jeden test.' : null;
+    return this.tests().length > 0 && this.selectedTestIds().length === 0
+      ? 'Wybierz co najmniej jeden test.'
+      : null;
   });
-  readonly testFilterCount = computed(() =>
-    [this.fromDate() || this.toDate(), this.selectedTestIds().length < this.tests().length].filter(Boolean).length);
+  readonly testFilterCount = computed(
+    () =>
+      [
+        this.fromDate() || this.toDate(),
+        this.selectedTestIds().length < this.tests().length,
+      ].filter(Boolean).length,
+  );
   readonly visibleHistory = computed(() => {
     const testIds = new Set(this.selectedTestIds());
     const from = this.fromDate();
     const to = this.toDate();
-    return this.history().filter((result) => testIds.has(result.testId)
-      && (!from || result.resultDate >= from) && (!to || result.resultDate <= to));
+    return this.history().filter(
+      (result) =>
+        testIds.has(result.testId) &&
+        (!from || result.resultDate >= from) &&
+        (!to || result.resultDate <= to),
+    );
   });
   readonly chart = computed(() => this.buildChart());
   readonly matrixRows = computed(() => {
@@ -215,7 +262,9 @@ export class AthleteProfilePage implements OnInit {
   readonly testSearch = signal('');
   readonly visibleTestGroups = computed(() => {
     const query = this.testSearch().trim().toLocaleLowerCase('pl');
-    const visible = this.tests().filter((test) => test.name.toLocaleLowerCase('pl').includes(query));
+    const visible = this.tests().filter((test) =>
+      test.name.toLocaleLowerCase('pl').includes(query),
+    );
     return (['TIME', 'DISTANCE', 'SPEED'] as const)
       .map((category) => ({
         category,
@@ -251,34 +300,32 @@ export class AthleteProfilePage implements OnInit {
   private nextScaleGroupId = 1;
 
   ngOnInit(): void {
-    this.route.paramMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const idValue = params.get('id') ?? '';
-        const id = /^\d+$/.test(idValue) ? Number(idValue) : 0;
-        if (!Number.isSafeInteger(id) || id <= 0) {
-          this.profileError.set('Nieprawidłowy identyfikator zawodnika.');
-          this.profileLoading.set(false);
-          return;
-        }
-        if (this.loadedAthleteId !== id) {
-          this.invalidateCompetitionRequests();
-          this.competitionResults.set([]);
-          this.selectedCompetitionSeason.set('');
-          this.selectedCompetitionEvent.set('');
-          this.competitionSyncStatus.set(null);
-          this.selectedTestIds.set([]);
-          this.fromDate.set('');
-          this.toDate.set('');
-          this.testSearch.set('');
-          this.tab.set('tests');
-          this.runningOpened.set(false);
-          this.competitionsOpened = false;
-          this.loadedAthleteId = id;
-        }
-        this.athleteId = id;
-        this.loadProfile();
-      });
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const idValue = params.get('id') ?? '';
+      const id = /^\d+$/.test(idValue) ? Number(idValue) : 0;
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.profileError.set('Nieprawidłowy identyfikator zawodnika.');
+        this.profileLoading.set(false);
+        return;
+      }
+      if (this.loadedAthleteId !== id) {
+        this.invalidateCompetitionRequests();
+        this.competitionResults.set([]);
+        this.selectedCompetitionSeason.set('');
+        this.selectedCompetitionEvent.set('');
+        this.competitionSyncStatus.set(null);
+        this.selectedTestIds.set([]);
+        this.fromDate.set('');
+        this.toDate.set('');
+        this.testSearch.set('');
+        this.tab.set('tests');
+        this.runningOpened.set(false);
+        this.competitionsOpened = false;
+        this.loadedAthleteId = id;
+      }
+      this.athleteId = id;
+      this.loadProfile();
+    });
   }
 
   genderLabel(gender: Gender): string {
@@ -310,13 +357,17 @@ export class AthleteProfilePage implements OnInit {
     if (!(checkbox instanceof HTMLInputElement)) return;
     this.selectedTestIds.update((ids) =>
       checkbox.checked
-        ? ids.includes(testId) ? ids : [...ids, testId]
+        ? ids.includes(testId)
+          ? ids
+          : [...ids, testId]
         : ids.filter((id) => id !== testId),
     );
   }
 
   toggleAllTests(): void {
-    const visibleIds = this.visibleTestGroups().flatMap((group) => group.tests.map((test) => test.id));
+    const visibleIds = this.visibleTestGroups().flatMap((group) =>
+      group.tests.map((test) => test.id),
+    );
     if (this.allTestsSelected()) {
       this.selectedTestIds.update((ids) => ids.filter((id) => !visibleIds.includes(id)));
     } else {
@@ -385,21 +436,26 @@ export class AthleteProfilePage implements OnInit {
     if (!this.canManageAthlete() || !athlete?.pzlaId || this.competitionSyncLoading()) return;
     this.competitionSyncError.set(null);
     this.competitionSyncLoading.set(true);
-    this.competitionApi.startAthleteSync(this.athleteId, this.competitionSyncMode()).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.competitionSyncLoading.set(false);
-        this.competitionSyncError.set(error instanceof HttpErrorResponse && error.status === 409
-          ? 'Synchronizacja tego zawodnika już trwa.'
-          : 'Nie udało się rozpocząć synchronizacji PZLA.');
-        return EMPTY;
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((status) => {
-      this.competitionSyncStatus.set(status);
-      if (status.runId !== null) this.watchCompetitionSync(status.runId);
-      else this.competitionSyncLoading.set(false);
-    });
+    this.competitionApi
+      .startAthleteSync(this.athleteId, this.competitionSyncMode())
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.competitionSyncLoading.set(false);
+          this.competitionSyncError.set(
+            error instanceof HttpErrorResponse && error.status === 409
+              ? 'Synchronizacja tego zawodnika już trwa.'
+              : 'Nie udało się rozpocząć synchronizacji PZLA.',
+          );
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((status) => {
+        this.competitionSyncStatus.set(status);
+        if (status.runId !== null) this.watchCompetitionSync(status.runId);
+        else this.competitionSyncLoading.set(false);
+      });
   }
 
   retryCompetitionData(): void {
@@ -426,31 +482,41 @@ export class AthleteProfilePage implements OnInit {
   deleteCompetitionResult(result: CompetitionResult): void {
     if (!this.canManageAthlete() || this.deletingCompetitionResultId() !== null) return;
     const description = `${result.eventName}, ${formatMark(result.originalMark)} ${result.unit}, ${this.formatDate(result.resultDate)}.`;
-    this.confirm.ask({
-      title: 'Usunąć wynik zawodów?',
-      message: description + (result.source === 'PZLA'
-        ? ' Wynik pochodzi z PZLA i wróci przy następnej synchronizacji obejmującej ten sezon.'
-        : ' Tej operacji nie można cofnąć.'),
-      confirmLabel: 'Usuń wynik',
-      danger: true,
-    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.sendCompetitionResultDeletion(result));
+    this.confirm
+      .ask({
+        title: 'Usunąć wynik zawodów?',
+        message:
+          description +
+          (result.source === 'PZLA'
+            ? ' Wynik pochodzi z PZLA i wróci przy następnej synchronizacji obejmującej ten sezon.'
+            : ' Tej operacji nie można cofnąć.'),
+        confirmLabel: 'Usuń wynik',
+        danger: true,
+      })
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.sendCompetitionResultDeletion(result));
   }
 
   private sendCompetitionResultDeletion(result: CompetitionResult): void {
     this.deletingCompetitionResultId.set(result.id);
     this.competitionResultsError.set(null);
-    this.competitionApi.deleteResult(result.id).pipe(
-      take(1),
-      catchError(() => {
-        this.competitionResultsError.set('Nie udało się usunąć wyniku zawodów.');
-        return EMPTY;
-      }),
-      finalize(() => this.deletingCompetitionResultId.set(null)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.setCompetitionResults(this.competitionResults().filter((item) => item.id !== result.id));
-      this.successMessage.set('Wynik zawodów został usunięty.');
-    });
+    this.competitionApi
+      .deleteResult(result.id)
+      .pipe(
+        take(1),
+        catchError(() => {
+          this.competitionResultsError.set('Nie udało się usunąć wyniku zawodów.');
+          return EMPTY;
+        }),
+        finalize(() => this.deletingCompetitionResultId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.setCompetitionResults(
+          this.competitionResults().filter((item) => item.id !== result.id),
+        );
+        this.successMessage.set('Wynik zawodów został usunięty.');
+      });
   }
 
   competitionSeasonLabel(type: CompetitionResult['seasonType']): string {
@@ -477,12 +543,18 @@ export class AthleteProfilePage implements OnInit {
 
   private setCompetitionResults(results: CompetitionResult[]): void {
     this.competitionResults.set(results);
-    if (this.selectedCompetitionSeason()
-        && !results.some((result) => this.competitionSeasonKey(result) === this.selectedCompetitionSeason())) {
+    if (
+      this.selectedCompetitionSeason() &&
+      !results.some(
+        (result) => this.competitionSeasonKey(result) === this.selectedCompetitionSeason(),
+      )
+    ) {
       this.selectedCompetitionSeason.set('');
     }
-    if (this.selectedCompetitionEvent()
-        && !results.some((result) => String(result.eventId) === this.selectedCompetitionEvent())) {
+    if (
+      this.selectedCompetitionEvent() &&
+      !results.some((result) => String(result.eventId) === this.selectedCompetitionEvent())
+    ) {
       this.selectedCompetitionEvent.set('');
     }
   }
@@ -497,11 +569,16 @@ export class AthleteProfilePage implements OnInit {
 
   competitionSyncStatusLabel(status: CompetitionSyncStatus['status']): string {
     switch (status) {
-      case 'QUEUED': return 'Oczekuje';
-      case 'RUNNING': return 'W trakcie';
-      case 'SUCCEEDED': return 'Zakończona powodzeniem';
-      case 'FAILED': return 'Niepowodzenie';
-      case 'NOT_SYNCHRONIZED': return 'Jeszcze nie synchronizowano';
+      case 'QUEUED':
+        return 'Oczekuje';
+      case 'RUNNING':
+        return 'W trakcie';
+      case 'SUCCEEDED':
+        return 'Zakończona powodzeniem';
+      case 'FAILED':
+        return 'Niepowodzenie';
+      case 'NOT_SYNCHRONIZED':
+        return 'Jeszcze nie synchronizowano';
     }
   }
 
@@ -523,9 +600,9 @@ export class AthleteProfilePage implements OnInit {
 
     this.lookupLoading.set(true);
     forkJoin({
-      athletes: this.athletesApi.getAll().pipe(
-        map((athletes) => athletes.filter((athlete) => athlete.canTrain)),
-      ),
+      athletes: this.athletesApi
+        .getAll()
+        .pipe(map((athletes) => athletes.filter((athlete) => athlete.canTrain))),
       tests: this.testsApi.getAll(),
     })
       .pipe(
@@ -657,9 +734,9 @@ export class AthleteProfilePage implements OnInit {
         this.tests.set(tests);
         const existingIds = new Set(tests.map((test) => test.id));
         const preservedSelection = this.selectedTestIds().filter((id) => existingIds.has(id));
-        this.selectedTestIds.set(preservedSelection.length > 0
-          ? preservedSelection
-          : tests.map((test) => test.id));
+        this.selectedTestIds.set(
+          preservedSelection.length > 0 ? preservedSelection : tests.map((test) => test.id),
+        );
         this.fetchHistory();
         if (this.competitionsOpened) this.loadCompetitionData();
       });
@@ -675,74 +752,95 @@ export class AthleteProfilePage implements OnInit {
     const resultsRequestId = ++this.competitionResultsRequestId;
     this.competitionResultsLoading.set(true);
     this.competitionResultsError.set(null);
-    this.competitionApi.getAthleteResults(this.athleteId).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        if (routeRequestId === this.competitionRouteRequestId
-            && resultsRequestId === this.competitionResultsRequestId) {
-          this.competitionResultsError.set(error instanceof HttpErrorResponse && error.status === 403
-            ? 'Brak dostępu do wyników zawodów tego zawodnika.'
-            : 'Nie udało się pobrać wyników zawodów.');
-        }
-        return EMPTY;
-      }),
-      finalize(() => {
-        if (routeRequestId === this.competitionRouteRequestId
-            && resultsRequestId === this.competitionResultsRequestId) this.competitionResultsLoading.set(false);
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((results) => {
-      if (routeRequestId === this.competitionRouteRequestId
-          && resultsRequestId === this.competitionResultsRequestId) this.setCompetitionResults(results);
-    });
+    this.competitionApi
+      .getAthleteResults(this.athleteId)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          if (
+            routeRequestId === this.competitionRouteRequestId &&
+            resultsRequestId === this.competitionResultsRequestId
+          ) {
+            this.competitionResultsError.set(
+              error instanceof HttpErrorResponse && error.status === 403
+                ? 'Brak dostępu do wyników zawodów tego zawodnika.'
+                : 'Nie udało się pobrać wyników zawodów.',
+            );
+          }
+          return EMPTY;
+        }),
+        finalize(() => {
+          if (
+            routeRequestId === this.competitionRouteRequestId &&
+            resultsRequestId === this.competitionResultsRequestId
+          )
+            this.competitionResultsLoading.set(false);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((results) => {
+        if (
+          routeRequestId === this.competitionRouteRequestId &&
+          resultsRequestId === this.competitionResultsRequestId
+        )
+          this.setCompetitionResults(results);
+      });
   }
 
   private loadCompetitionSyncStatus(routeRequestId: number): void {
-    this.competitionApi.getAthleteSyncStatus(this.athleteId).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        if (routeRequestId === this.competitionRouteRequestId) {
-          this.competitionSyncError.set(error instanceof HttpErrorResponse && error.status === 403
-            ? 'Brak dostępu do statusu synchronizacji.'
-            : 'Nie udało się pobrać statusu synchronizacji.');
+    this.competitionApi
+      .getAthleteSyncStatus(this.athleteId)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          if (routeRequestId === this.competitionRouteRequestId) {
+            this.competitionSyncError.set(
+              error instanceof HttpErrorResponse && error.status === 403
+                ? 'Brak dostępu do statusu synchronizacji.'
+                : 'Nie udało się pobrać statusu synchronizacji.',
+            );
+          }
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((status) => {
+        if (routeRequestId !== this.competitionRouteRequestId) return;
+        this.competitionSyncStatus.set(status);
+        if ((status.status === 'QUEUED' || status.status === 'RUNNING') && status.runId !== null) {
+          this.watchCompetitionSync(status.runId);
         }
-        return EMPTY;
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((status) => {
-      if (routeRequestId !== this.competitionRouteRequestId) return;
-      this.competitionSyncStatus.set(status);
-      if ((status.status === 'QUEUED' || status.status === 'RUNNING') && status.runId !== null) {
-        this.watchCompetitionSync(status.runId);
-      }
-    });
+      });
   }
 
   private watchCompetitionSync(runId: number): void {
     this.competitionSyncPoll?.unsubscribe();
     const routeRequestId = this.competitionRouteRequestId;
     this.competitionSyncLoading.set(true);
-    this.competitionSyncPoll = interval(3000).pipe(
-      switchMap(() => this.competitionApi.getSyncStatus(runId)),
-      takeWhile((status) => status.status === 'QUEUED' || status.status === 'RUNNING', true),
-      catchError(() => {
-        if (routeRequestId === this.competitionRouteRequestId) {
-          this.competitionSyncError.set('Nie udało się odświeżyć statusu synchronizacji.');
+    this.competitionSyncPoll = interval(3000)
+      .pipe(
+        switchMap(() => this.competitionApi.getSyncStatus(runId)),
+        takeWhile((status) => status.status === 'QUEUED' || status.status === 'RUNNING', true),
+        catchError(() => {
+          if (routeRequestId === this.competitionRouteRequestId) {
+            this.competitionSyncError.set('Nie udało się odświeżyć statusu synchronizacji.');
+          }
+          return EMPTY;
+        }),
+        finalize(() => {
+          if (routeRequestId === this.competitionRouteRequestId)
+            this.competitionSyncLoading.set(false);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((status) => {
+        if (routeRequestId !== this.competitionRouteRequestId) return;
+        this.competitionSyncStatus.set(status);
+        if (status.status !== 'QUEUED' && status.status !== 'RUNNING') {
+          this.competitionSyncLoading.set(false);
+          this.loadCompetitionData();
         }
-        return EMPTY;
-      }),
-      finalize(() => {
-        if (routeRequestId === this.competitionRouteRequestId) this.competitionSyncLoading.set(false);
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((status) => {
-      if (routeRequestId !== this.competitionRouteRequestId) return;
-      this.competitionSyncStatus.set(status);
-      if (status.status !== 'QUEUED' && status.status !== 'RUNNING') {
-        this.competitionSyncLoading.set(false);
-        this.loadCompetitionData();
-      }
-    });
+      });
   }
 
   private invalidateCompetitionRequests(): void {
@@ -781,11 +879,14 @@ export class AthleteProfilePage implements OnInit {
       )
       .subscribe((results) => {
         if (requestId !== this.historyRequestId) return;
-        this.history.set([...results].sort((left, right) =>
-          left.resultDate.localeCompare(right.resultDate) ||
-          left.testId - right.testId ||
-          left.id - right.id,
-        ));
+        this.history.set(
+          [...results].sort(
+            (left, right) =>
+              left.resultDate.localeCompare(right.resultDate) ||
+              left.testId - right.testId ||
+              left.id - right.id,
+          ),
+        );
         this.historyLoaded.set(true);
         this.historyError.set(null);
       });
@@ -798,9 +899,9 @@ export class AthleteProfilePage implements OnInit {
     }
     this.lookupLoading.set(true);
     forkJoin({
-      athletes: this.athletesApi.getAll().pipe(
-        map((athletes) => athletes.filter((athlete) => athlete.canTrain)),
-      ),
+      athletes: this.athletesApi
+        .getAll()
+        .pipe(map((athletes) => athletes.filter((athlete) => athlete.canTrain))),
       tests: this.testsApi.getAll(),
     })
       .pipe(
@@ -857,7 +958,12 @@ export class AthleteProfilePage implements OnInit {
     for (const result of this.visibleHistory()) {
       const key = `${result.testId}:${result.resultDate}`;
       const current = best.get(key);
-      if (!current || (higherIsBetter.get(result.testId) ? result.value > current.value : result.value < current.value)) {
+      if (
+        !current ||
+        (higherIsBetter.get(result.testId)
+          ? result.value > current.value
+          : result.value < current.value)
+      ) {
         best.set(key, result);
       }
     }
@@ -889,12 +995,16 @@ export class AthleteProfilePage implements OnInit {
     const dates = [...new Set(results.map((result) => result.resultDate))].sort();
     const minDate = Date.parse(`${dates[0]}T00:00:00Z`);
     const maxDate = Date.parse(`${dates[dates.length - 1]}T00:00:00Z`);
-    const xForDate = (date: string) => maxDate === minDate
-      ? (plotLeft + plotRight) / 2
-      : plotLeft + (Date.parse(`${date}T00:00:00Z`) - minDate) / (maxDate - minDate) * (plotRight - plotLeft);
+    const xForDate = (date: string) =>
+      maxDate === minDate
+        ? (plotLeft + plotRight) / 2
+        : plotLeft +
+          ((Date.parse(`${date}T00:00:00Z`) - minDate) / (maxDate - minDate)) *
+            (plotRight - plotLeft);
 
     const scales: ChartScale[] = groups.map(([key, group], index) => {
-      const values = results.filter((result) => group.tests.some((test) => test.id === result.testId))
+      const values = results
+        .filter((result) => group.tests.some((test) => test.id === result.testId))
         .map((result) => result.value);
       const range = this.valueRange(values);
       const axisX = plotLeft - index * 52;
@@ -915,13 +1025,15 @@ export class AthleteProfilePage implements OnInit {
     });
 
     const series: ChartSeries[] = seriesTests.map((test) => {
-      const scaleIndex = groups.findIndex(([, group]) => group.tests.some((item) => item.id === test.id));
+      const scaleIndex = groups.findIndex(([, group]) =>
+        group.tests.some((item) => item.id === test.id),
+      );
       const scale = scales[scaleIndex];
       const scaleMin = Math.min(...scale.ticks.map((tick) => tick.value));
       const scaleMax = Math.max(...scale.ticks.map((tick) => tick.value));
       const testResults = results.filter((result) => result.testId === test.id);
       const pointY = (value: number) =>
-        plotBottom - (value - scaleMin) / (scaleMax - scaleMin) * (plotBottom - plotTop);
+        plotBottom - ((value - scaleMin) / (scaleMax - scaleMin)) * (plotBottom - plotTop);
       const points: ChartPoint[] = testResults.map((result) => ({
         id: result.id,
         x: xForDate(result.resultDate),
@@ -942,9 +1054,10 @@ export class AthleteProfilePage implements OnInit {
       };
     });
 
-    const dateIndices = dates.length <= 6
-      ? dates.map((_, index) => index)
-      : Array.from({ length: 6 }, (_, index) => Math.round(index * (dates.length - 1) / 5));
+    const dateIndices =
+      dates.length <= 6
+        ? dates.map((_, index) => index)
+        : Array.from({ length: 6 }, (_, index) => Math.round((index * (dates.length - 1)) / 5));
 
     return {
       scales,
@@ -979,11 +1092,23 @@ export class AthleteProfilePage implements OnInit {
   private niceStep(value: number): number {
     const magnitude = 10 ** Math.floor(Math.log10(Math.abs(value) || 1));
     const normalized = value / magnitude;
-    const rounded = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+    const rounded =
+      normalized <= 1
+        ? 1
+        : normalized <= 2
+          ? 2
+          : normalized <= 2.5
+            ? 2.5
+            : normalized <= 5
+              ? 5
+              : 10;
     return rounded * magnitude;
   }
 
-  private getErrorMessage(error: unknown, request: 'profile' | 'history' | 'tests' | 'lookup'): string {
+  private getErrorMessage(
+    error: unknown,
+    request: 'profile' | 'history' | 'tests' | 'lookup',
+  ): string {
     if (error instanceof HttpErrorResponse && error.status === 401) {
       return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
     }

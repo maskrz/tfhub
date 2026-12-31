@@ -109,7 +109,9 @@
               />
               <span class="value-unit" aria-hidden="true">{{ currentTest()?.unit ?? '—' }}</span>
               @if (resultError(athlete.id); as message) {
-                <span class="field-error" [id]="'multiple-result-error-' + athlete.id">{{ message }}</span>
+                <span class="field-error" [id]="'multiple-result-error-' + athlete.id">{{
+                  message
+                }}</span>
               }
             </div>
           </div>

@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subscription, catchError, finalize, take } from 'rxjs';
@@ -20,21 +30,26 @@ class TaskLoader<T> {
 
   private running: Subscription | null = null;
 
-  constructor(private readonly request: () => Observable<T>, private readonly destroyRef: DestroyRef) {}
+  constructor(
+    private readonly request: () => Observable<T>,
+    private readonly destroyRef: DestroyRef,
+  ) {}
 
   load(): void {
     this.running?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
-    this.running = this.request().pipe(
-      take(1),
-      catchError(() => {
-        this.failed.set(true);
-        return EMPTY;
-      }),
-      finalize(() => this.loading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((data) => this.data.set(data));
+    this.running = this.request()
+      .pipe(
+        take(1),
+        catchError(() => {
+          this.failed.set(true);
+          return EMPTY;
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((data) => this.data.set(data));
   }
 }
 
@@ -60,15 +75,29 @@ export class DashboardTasksComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly trainings = new TaskLoader<DueTrainings>(
-    () => this.trainingsApi.getDue(localDateKey(new Date()), this.groupIds()), this.destroyRef);
-  readonly imports = new TaskLoader<TrainingImportListItem[]>(() => this.importsApi.getActive(), this.destroyRef);
-  readonly sessions = new TaskLoader<TestingSessionSummary[]>(() => this.sessionsApi.running(), this.destroyRef);
+    () => this.trainingsApi.getDue(localDateKey(new Date()), this.groupIds()),
+    this.destroyRef,
+  );
+  readonly imports = new TaskLoader<TrainingImportListItem[]>(
+    () => this.importsApi.getActive(),
+    this.destroyRef,
+  );
+  readonly sessions = new TaskLoader<TestingSessionSummary[]>(
+    () => this.sessionsApi.running(),
+    this.destroyRef,
+  );
 
   readonly formatDate = formatDate;
 
-  readonly importsToCheck = computed(() => (this.imports.data() ?? []).filter((item) => item.canManage
-    && (item.status === 'REVIEW_REQUIRED' || item.status === 'FAILED')
-    && this.inSelectedGroups(item.trainingGroupId)).length);
+  readonly importsToCheck = computed(
+    () =>
+      (this.imports.data() ?? []).filter(
+        (item) =>
+          item.canManage &&
+          (item.status === 'REVIEW_REQUIRED' || item.status === 'FAILED') &&
+          this.inSelectedGroups(item.trainingGroupId),
+      ).length,
+  );
 
   constructor() {
     effect(() => {

@@ -1,18 +1,29 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <div><h1 id="page-title">Konta</h1></div>
-    <button type="button" class="button button--primary" (click)="openCreateForm()">Dodaj konto</button>
+    <button type="button" class="button button--primary" (click)="openCreateForm()">
+      Dodaj konto
+    </button>
   </div>
 
   @if (successMessage(); as message) {
     <p class="feedback success" role="status" aria-live="polite">{{ message }}</p>
   }
 
-  <app-filter-bar searchLabel="Szukaj konta" searchHint="Filtruj według nazwy użytkownika, imienia lub nazwiska"
-    [(query)]="usernameFilter" [activeCount]="activeFilterCount()">
+  <app-filter-bar
+    searchLabel="Szukaj konta"
+    searchHint="Filtruj według nazwy użytkownika, imienia lub nazwiska"
+    [(query)]="usernameFilter"
+    [activeCount]="activeFilterCount()"
+  >
     <label class="filter-field">
       <span>Rola</span>
-      <select class="field-control select-with-arrow" aria-label="Filtruj według roli" [value]="roleFilter()" (change)="onRoleChange($event)">
+      <select
+        class="field-control select-with-arrow"
+        aria-label="Filtruj według roli"
+        [value]="roleFilter()"
+        (change)="onRoleChange($event)"
+      >
         <option value="">Wszystkie role</option>
         <option value="ADMIN">Administrator</option>
         <option value="COACH">Trener</option>
@@ -31,7 +42,9 @@
   } @else if (errorMessage(); as message) {
     <div class="feedback error" role="alert">
       <p>{{ message }}</p>
-      <button type="button" class="button button--primary retry-button" (click)="retry()">Spróbuj ponownie</button>
+      <button type="button" class="button button--primary retry-button" (click)="retry()">
+        Spróbuj ponownie
+      </button>
     </div>
   } @else if (visibleAccounts().length === 0) {
     <p class="feedback" role="status">Nie znaleziono kont pasujących do wybranych filtrów.</p>
@@ -50,8 +63,11 @@
         <tbody>
           @for (account of visibleAccounts(); track account.id) {
             <tr [class.inactive-row]="!account.active">
-              <td data-label="Nazwa użytkownika"><strong>{{ account.username }}</strong>
-                @if (fullName(account); as name) { <div class="muted">{{ name }}</div> }
+              <td data-label="Nazwa użytkownika">
+                <strong>{{ account.username }}</strong>
+                @if (fullName(account); as name) {
+                  <div class="muted">{{ name }}</div>
+                }
               </td>
               <td data-label="Rola">{{ roleLabels(account) }}</td>
               <td data-label="Przypisania">
@@ -66,17 +82,35 @@
                 }
               </td>
               <td data-label="Status">
-                <button type="button" class="status-toggle" role="switch"
-                  [attr.aria-label]="'Status konta: ' + account.username" [attr.aria-checked]="account.active"
-                  [attr.aria-busy]="statusUpdatingId() === account.id" [disabled]="statusUpdatingId() !== null"
-                  (click)="toggleStatus(account)">
+                <button
+                  type="button"
+                  class="status-toggle"
+                  role="switch"
+                  [attr.aria-label]="'Status konta: ' + account.username"
+                  [attr.aria-checked]="account.active"
+                  [attr.aria-busy]="statusUpdatingId() === account.id"
+                  [disabled]="statusUpdatingId() !== null"
+                  (click)="toggleStatus(account)"
+                >
                   <span>{{ account.active ? 'Aktywne' : 'Nieaktywne' }}</span>
                   <span class="status-toggle__track" aria-hidden="true"></span>
                 </button>
               </td>
               <td data-label="Akcje" class="action-cell">
-                <button type="button" class="button button--secondary" (click)="openEditForm(account)">Edytuj</button>
-                <button type="button" class="button button--secondary" (click)="openPasswordReset(account)">Zmień hasło</button>
+                <button
+                  type="button"
+                  class="button button--secondary"
+                  (click)="openEditForm(account)"
+                >
+                  Edytuj
+                </button>
+                <button
+                  type="button"
+                  class="button button--secondary"
+                  (click)="openPasswordReset(account)"
+                >
+                  Zmień hasło
+                </button>
               </td>
             </tr>
           }

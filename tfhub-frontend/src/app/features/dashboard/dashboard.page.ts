@@ -10,14 +10,20 @@ import { AthletesApiService } from '../athletes/athletes-api.service';
 import { MultipleResultsFormModalComponent } from '../results/multiple-results-form-modal.component';
 import { CreateMultipleResultsResponse, ResultResponse } from '../results/result.model';
 import { ResultFormModalComponent } from '../results/result-form-modal.component';
-import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select.component';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select.component';
 import { formatDate, formatValue } from '../../shared/format';
 import { TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
 import { ClubRecords, DashboardOverview } from './statistics.model';
 import { StatisticsApiService } from './statistics-api.service';
 import { DashboardTasksComponent } from './dashboard-tasks.component';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
@@ -56,7 +62,10 @@ export class DashboardPage implements OnInit {
   readonly groups = signal<TrainingGroup[]>([]);
   readonly selectedGroupIds = signal<number[]>([]);
   readonly testOptions = computed<SearchableSelectOption[]>(() =>
-    (this.overview()?.availableTests ?? []).map((test) => ({ value: String(test.id), label: test.name })),
+    (this.overview()?.availableTests ?? []).map((test) => ({
+      value: String(test.id),
+      label: test.name,
+    })),
   );
 
   private readonly statisticsApi = inject(StatisticsApiService);
@@ -73,14 +82,17 @@ export class DashboardPage implements OnInit {
 
   ngOnInit(): void {
     if (isStaff(this.auth.currentUser())) {
-      this.groupsApi.getAccessible().pipe(
-        take(1),
-        catchError((error: unknown) => {
-          this.lookupError.set(this.getErrorMessage(error, 'lookups'));
-          return EMPTY;
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      ).subscribe((groups) => this.groups.set(groups));
+      this.groupsApi
+        .getAccessible()
+        .pipe(
+          take(1),
+          catchError((error: unknown) => {
+            this.lookupError.set(this.getErrorMessage(error, 'lookups'));
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((groups) => this.groups.set(groups));
     }
     this.refreshOverview();
   }
@@ -115,7 +127,9 @@ export class DashboardPage implements OnInit {
         const nextTestId = validTest ? currentTestId : String(overview.availableTests[0]?.id ?? '');
         this.selectedTestId.set(nextTestId);
         this.selectedSeason.set(
-          currentSeason && overview.availableSeasons.includes(Number(currentSeason)) ? currentSeason : '',
+          currentSeason && overview.availableSeasons.includes(Number(currentSeason))
+            ? currentSeason
+            : '',
         );
         this.loadRecords();
       });

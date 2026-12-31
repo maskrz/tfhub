@@ -26,15 +26,22 @@ export function homeUrl(user: Pick<AuthenticatedUser, 'roles' | 'athleteId'>): s
   return user.athleteId !== null ? `/athletes/${user.athleteId}` : '/sessions';
 }
 
-export function displayName(user: { username: string; firstName: string | null; lastName: string | null }): string {
+export function displayName(user: {
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+}): string {
   return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
 }
 
 export function roleLabel(role: UserRole): string {
   switch (role) {
-    case 'ADMIN': return 'Administrator';
-    case 'COACH': return 'Trener';
-    case 'ATHLETE': return 'Zawodnik';
+    case 'ADMIN':
+      return 'Administrator';
+    case 'COACH':
+      return 'Trener';
+    case 'ATHLETE':
+      return 'Zawodnik';
   }
 }
 

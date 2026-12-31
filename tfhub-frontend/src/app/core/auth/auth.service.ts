@@ -25,9 +25,9 @@ export class AuthService {
   }
 
   login(username: string, password: string): Observable<AuthenticatedUser> {
-    return this.http.post<AuthenticatedUser>('/api/auth/login', { username, password }).pipe(
-      tap((user) => this.currentUser.set(user)),
-    );
+    return this.http
+      .post<AuthenticatedUser>('/api/auth/login', { username, password })
+      .pipe(tap((user) => this.currentUser.set(user)));
   }
 
   logout(): Observable<void> {

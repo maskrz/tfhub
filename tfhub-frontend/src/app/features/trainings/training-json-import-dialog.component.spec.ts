@@ -2,7 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import {
   FreeTextTrainingTransfer,
   TempoTrainingTransfer,
@@ -29,7 +32,8 @@ describe('TrainingJsonImportDialogComponent', () => {
       lastName: 'Kowalska',
       birthYear: 2005,
       gender: 'FEMALE',
-      active: true, canTrain: true,
+      active: true,
+      canTrain: true,
       trainingGroupId: 1,
     },
     {
@@ -38,7 +42,8 @@ describe('TrainingJsonImportDialogComponent', () => {
       lastName: 'Nowak',
       birthYear: 2004,
       gender: 'MALE',
-      active: true, canTrain: true,
+      active: true,
+      canTrain: true,
       trainingGroupId: 2,
     },
   ];
@@ -67,14 +72,16 @@ describe('TrainingJsonImportDialogComponent', () => {
     const component = fixture.componentInstance;
     component.file.set(new File(['json'], 'trainings.json', { type: 'application/json' }));
     component.document.set({ formatVersion: 1, trainings });
-    component.rows.set(trainings.map((training) => ({
-      training,
-      selected: true,
-      trainingDate: '',
-      trainingGroupId: null,
-      assignmentType: 'GROUP',
-      athleteIds: [],
-    })));
+    component.rows.set(
+      trainings.map((training) => ({
+        training,
+        selected: true,
+        trainingDate: '',
+        trainingGroupId: null,
+        assignmentType: 'GROUP',
+        athleteIds: [],
+      })),
+    );
     fixture.detectChanges();
   }
 
@@ -83,10 +90,12 @@ describe('TrainingJsonImportDialogComponent', () => {
     const tempo: TempoTrainingTransfer = {
       name: 'Interwały',
       trainingType: 'TEMPO',
-      definitions: [{
-        name: 'Wariant A',
-        segments: [{ distanceM: 400, restAfterSeconds: 60 }],
-      }],
+      definitions: [
+        {
+          name: 'Wariant A',
+          segments: [{ distanceM: 400, restAfterSeconds: 60 }],
+        },
+      ],
     };
     const freeText: FreeTextTrainingTransfer = {
       name: 'Mobilność',
@@ -98,13 +107,20 @@ describe('TrainingJsonImportDialogComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Rozgrzewka');
     expect(fixture.nativeElement.textContent).toContain('400 m');
-    expect([...fixture.nativeElement.querySelectorAll('.training-checkbox input')]
-      .every((checkbox) => (checkbox as HTMLInputElement).checked)).toBe(true);
+    expect(
+      [...fixture.nativeElement.querySelectorAll('.training-checkbox input')].every(
+        (checkbox) => (checkbox as HTMLInputElement).checked,
+      ),
+    ).toBe(true);
 
-    const commonGroup = fixture.nativeElement.querySelector('#common-training-group') as HTMLSelectElement;
+    const commonGroup = fixture.nativeElement.querySelector(
+      '#common-training-group',
+    ) as HTMLSelectElement;
     commonGroup.value = '2';
     commonGroup.dispatchEvent(new Event('change'));
-    const commonDate = fixture.nativeElement.querySelector('#common-training-date') as HTMLInputElement;
+    const commonDate = fixture.nativeElement.querySelector(
+      '#common-training-date',
+    ) as HTMLInputElement;
     commonDate.value = '2026-03-10';
     commonDate.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -114,7 +130,9 @@ describe('TrainingJsonImportDialogComponent', () => {
       '2026-03-10',
     ]);
 
-    const firstGroup = fixture.nativeElement.querySelector('#training-group-0') as HTMLSelectElement;
+    const firstGroup = fixture.nativeElement.querySelector(
+      '#training-group-0',
+    ) as HTMLSelectElement;
     firstGroup.value = '1';
     firstGroup.dispatchEvent(new Event('change'));
     const firstCheckbox = fixture.nativeElement.querySelector(
@@ -171,30 +189,36 @@ describe('TrainingJsonImportDialogComponent', () => {
     const metadata = trainingsApi.importJson.mock.calls[0][1];
     expect(metadata).toEqual({
       formatVersion: 1,
-      trainings: [{
-        selected: true,
-        trainingDate: null,
-        assignmentType: 'ATHLETES',
-        trainingGroupId: null,
-        athleteIds: [10],
-      }],
+      trainings: [
+        {
+          selected: true,
+          trainingDate: null,
+          assignmentType: 'ATHLETES',
+          trainingGroupId: null,
+          athleteIds: [10],
+        },
+      ],
     });
   });
 
   it('filters athletes by name while retaining selections across searches', async () => {
     await createDialog();
-    showDocument([{
-      name: 'Ćwiczenia',
-      trainingType: 'FREE_TEXT',
-      sections: [{ title: 'Główna część', content: 'Skoki' }],
-      equipment: null,
-    }]);
+    showDocument([
+      {
+        name: 'Ćwiczenia',
+        trainingType: 'FREE_TEXT',
+        sections: [{ title: 'Główna część', content: 'Skoki' }],
+        equipment: null,
+      },
+    ]);
     const mode = fixture.nativeElement.querySelector('#assignment-mode-0') as HTMLSelectElement;
     mode.value = 'ATHLETES';
     mode.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    const dropdown = fixture.nativeElement.querySelector('app-multi-select-dropdown') as HTMLElement;
+    const dropdown = fixture.nativeElement.querySelector(
+      'app-multi-select-dropdown',
+    ) as HTMLElement;
     (dropdown.querySelector('button.trigger') as HTMLButtonElement).click();
     fixture.detectChanges();
     const search = dropdown.querySelector('input[type="search"]') as HTMLInputElement;

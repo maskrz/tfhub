@@ -36,12 +36,14 @@ describe('AuthService', () => {
   });
 
   it('lists sessions and revokes an opaque session handle', () => {
-    const sessions = [{
-      id: 'opaque-session-handle',
-      createdAt: '2026-11-24T10:00:00Z',
-      lastActivityAt: '2026-11-24T11:00:00Z',
-      current: true,
-    }];
+    const sessions = [
+      {
+        id: 'opaque-session-handle',
+        createdAt: '2026-11-24T10:00:00Z',
+        lastActivityAt: '2026-11-24T11:00:00Z',
+        current: true,
+      },
+    ];
     service.getSessions().subscribe((result) => expect(result).toEqual(sessions));
     const listRequest = httpTesting.expectOne('/api/auth/sessions');
     expect(listRequest.request.method).toBe('GET');
@@ -54,17 +56,33 @@ describe('AuthService', () => {
   });
 
   it('stays signed in when logging out fails', () => {
-    const user = { authenticated: true as const, userId: 1, username: 'u', firstName: null, lastName: null, roles: [], athleteId: null };
+    const user = {
+      authenticated: true as const,
+      userId: 1,
+      username: 'u',
+      firstName: null,
+      lastName: null,
+      roles: [],
+      athleteId: null,
+    };
     service.currentUser.set(user);
     let failed = false;
-    service.logout().subscribe({ error: () => { failed = true; } });
+    service.logout().subscribe({
+      error: () => {
+        failed = true;
+      },
+    });
     httpTesting.expectOne('/api/auth/logout').flush(null, { status: 500, statusText: 'Error' });
     expect(failed).toBe(true);
     expect(service.currentUser()).toEqual(user);
 
     let completed = false;
-    service.logout().subscribe(() => { completed = true; });
-    httpTesting.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    service.logout().subscribe(() => {
+      completed = true;
+    });
+    httpTesting
+      .expectOne('/api/auth/logout')
+      .flush(null, { status: 204, statusText: 'No Content' });
     httpTesting.expectOne('/api/csrf').flush(null, { status: 500, statusText: 'Error' });
     expect(completed).toBe(true);
     expect(service.currentUser()).toBeNull();

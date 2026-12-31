@@ -9,7 +9,8 @@ export function parseRestDuration(input: string): number | null {
     const secondsPart = Number(mixed[2] ?? 0);
     const seconds = Number(mixed[1]) * 60 + secondsPart;
     return secondsPart < 60 && Number.isSafeInteger(seconds) && seconds <= MAX_REST_SECONDS
-      ? seconds : null;
+      ? seconds
+      : null;
   }
 
   const match = /^(\d+(?:,\d+)?)(\s*s)?$/i.exec(value);

@@ -66,7 +66,8 @@ describe('TestManagementPage', () => {
         of(body.active ? activeTest : inactiveTest),
       ),
       changeContactMatCode: vi.fn((_id: number, code: TestResponse['contactMatCode']) =>
-        of({ ...activeTest, contactMatCode: code })),
+        of({ ...activeTest, contactMatCode: code }),
+      ),
       ...overrides,
     };
     await TestBed.configureTestingModule({
@@ -98,20 +99,24 @@ describe('TestManagementPage', () => {
   }
 
   function showInactiveForTest(): void {
-    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const status = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     status.value = '';
     status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
   function visibleTestNames(): string[] {
-    return Array.from(fixture.nativeElement.querySelectorAll('tbody tr')).map((row) =>
-      (row as HTMLElement).querySelector('td strong')?.textContent?.trim() ?? '',
+    return Array.from(fixture.nativeElement.querySelectorAll('tbody tr')).map(
+      (row) => (row as HTMLElement).querySelector('td strong')?.textContent?.trim() ?? '',
     );
   }
 
   function openCreate(): void {
-    (fixture.nativeElement.querySelector('.page-heading .button--primary') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('.page-heading .button--primary') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
   }
 
@@ -133,9 +138,15 @@ describe('TestManagementPage', () => {
 
   it('shows the unit, the better direction and the mat protocol', async () => {
     await createPage(() => of([activeTest, { ...speedTest, contactMatCode: 'DJ' }]));
-    const cells = Array.from(fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>, (row) =>
-      Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim()).slice(2, 5));
-    expect(cells).toEqual([['s', 'Niższy', '—'], ['m/s', 'Wyższy', 'DJ']]);
+    const cells = Array.from(
+      fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>,
+      (row) =>
+        Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim()).slice(2, 5),
+    );
+    expect(cells).toEqual([
+      ['s', 'Niższy', '—'],
+      ['m/s', 'Wyższy', 'DJ'],
+    ]);
   });
 
   it('loads the complete list once and displays only active tests by default', async () => {
@@ -149,7 +160,9 @@ describe('TestManagementPage', () => {
   it('filters inactive tests locally without an additional request', async () => {
     await createPage();
 
-    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const status = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     status.value = '';
     status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -157,9 +170,9 @@ describe('TestManagementPage', () => {
     expect(api.getAll).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('Skok w dal');
     expect(fixture.nativeElement.querySelectorAll('.status-toggle')).toHaveLength(2);
-    expect(fixture.nativeElement.querySelector('.status-toggle')?.getAttribute('aria-checked')).toBe(
-      'true',
-    );
+    expect(
+      fixture.nativeElement.querySelector('.status-toggle')?.getAttribute('aria-checked'),
+    ).toBe('true');
   });
 
   it('searches locally, ignoring case and whitespace without an additional request', async () => {
@@ -175,7 +188,9 @@ describe('TestManagementPage', () => {
 
   it('sorts by name ascending by default and toggles to descending', async () => {
     await createPage(() => of([speedTest, inactiveTest, activeTest]));
-    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const status = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     status.value = '';
     status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -202,16 +217,16 @@ describe('TestManagementPage', () => {
 
     expect(visibleTestNames()).toEqual(['Bieg na 40 m', 'Skok w dal', 'Sprint']);
     expect(
-      Array.from(fixture.nativeElement.querySelectorAll('tbody tr td:nth-child(2)')).map(
-        (cell) => (cell as HTMLElement).textContent?.trim(),
+      Array.from(fixture.nativeElement.querySelectorAll('tbody tr td:nth-child(2)')).map((cell) =>
+        (cell as HTMLElement).textContent?.trim(),
       ),
     ).toEqual(['Czas', 'Dystans', 'Prędkość']);
     expect(categorySort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
     categorySort.click();
     fixture.detectChanges();
     expect(
-      Array.from(fixture.nativeElement.querySelectorAll('tbody tr td:nth-child(2)')).map(
-        (cell) => (cell as HTMLElement).textContent?.trim(),
+      Array.from(fixture.nativeElement.querySelectorAll('tbody tr td:nth-child(2)')).map((cell) =>
+        (cell as HTMLElement).textContent?.trim(),
       ),
     ).toEqual(['Prędkość', 'Dystans', 'Czas']);
     expect(categorySort.closest('th')?.getAttribute('aria-sort')).toBe('descending');
@@ -262,10 +277,14 @@ describe('TestManagementPage', () => {
     await createPage();
     openCreate();
 
-    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain('Dodaj test');
+    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain(
+      'Dodaj test',
+    );
     expect((fixture.nativeElement.querySelector('#test-name') as HTMLInputElement).value).toBe('');
     expect((fixture.nativeElement.querySelector('#test-unit') as HTMLSelectElement).value).toBe('');
-    expect((fixture.nativeElement.querySelector('#test-category') as HTMLSelectElement).value).toBe('');
+    expect((fixture.nativeElement.querySelector('#test-category') as HTMLSelectElement).value).toBe(
+      '',
+    );
     expect(
       (fixture.nativeElement.querySelector('#test-higher-is-better') as HTMLInputElement).checked,
     ).toBe(false);
@@ -275,7 +294,9 @@ describe('TestManagementPage', () => {
   it('uses the shared button hierarchy and communicates row status as a switch', async () => {
     await createPage();
 
-    const addButton = fixture.nativeElement.querySelector('.page-heading button') as HTMLButtonElement;
+    const addButton = fixture.nativeElement.querySelector(
+      '.page-heading button',
+    ) as HTMLButtonElement;
     const statusToggle = fixture.nativeElement.querySelector('.status-toggle') as HTMLButtonElement;
     const editButton = fixture.nativeElement.querySelector('.edit-button') as HTMLButtonElement;
     expect(addButton.classList.contains('button--primary')).toBe(true);
@@ -288,16 +309,26 @@ describe('TestManagementPage', () => {
     expect(statusToggle.nextElementSibling).toBe(editButton);
     expect(editButton.classList.contains('button--secondary')).toBe(true);
     expect(editButton.querySelector('svg')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj testu');
-    expect(fixture.nativeElement.querySelector('.category-filter > span')?.textContent).toBe('Kategoria');
+    expect(
+      fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent,
+    ).toBe('Szukaj testu');
+    expect(fixture.nativeElement.querySelector('.category-filter > span')?.textContent).toBe(
+      'Kategoria',
+    );
     expect(statusToggle.getAttribute('aria-checked')).toBe('true');
-    expect((fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement).value).toBe('true');
+    expect(
+      (
+        fixture.nativeElement.querySelector(
+          '[aria-label="Filtruj według statusu"]',
+        ) as HTMLSelectElement
+      ).value,
+    ).toBe('true');
 
     openCreate();
     expect(
-      (fixture.nativeElement.querySelector('.cancel-button') as HTMLButtonElement).classList.contains(
-        'button--secondary',
-      ),
+      (
+        fixture.nativeElement.querySelector('.cancel-button') as HTMLButtonElement
+      ).classList.contains('button--secondary'),
     ).toBe(true);
     expect(
       (fixture.nativeElement.querySelector('.save-button') as HTMLButtonElement).classList.contains(
@@ -382,9 +413,9 @@ describe('TestManagementPage', () => {
     const saveButton = fixture.nativeElement.querySelector('.save-button') as HTMLButtonElement;
     expect(api.createTest).toHaveBeenCalledTimes(1);
     expect(saveButton.disabled).toBe(true);
-    expect((fixture.nativeElement.querySelector('.cancel-button') as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(
+      (fixture.nativeElement.querySelector('.cancel-button') as HTMLButtonElement).disabled,
+    ).toBe(true);
     saveButton.click();
     expect(api.createTest).toHaveBeenCalledTimes(1);
   });
@@ -404,11 +435,15 @@ describe('TestManagementPage', () => {
     await createPage();
     openEdit();
 
-    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain('Edytuj test');
+    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain(
+      'Edytuj test',
+    );
     expect((fixture.nativeElement.querySelector('#test-name') as HTMLInputElement).value).toBe(
       activeTest.name,
     );
-    expect((fixture.nativeElement.querySelector('#test-unit') as HTMLSelectElement).value).toBe('s');
+    expect((fixture.nativeElement.querySelector('#test-unit') as HTMLSelectElement).value).toBe(
+      's',
+    );
     expect((fixture.nativeElement.querySelector('#test-category') as HTMLSelectElement).value).toBe(
       'TIME',
     );
@@ -454,10 +489,15 @@ describe('TestManagementPage', () => {
     const codedTest: TestResponse = { ...activeTest, contactMatCode: 'POGO' };
     await createPage(() => of([codedTest]));
     openEdit();
-    expect((fixture.nativeElement.querySelector('#test-contact-mat-code') as HTMLSelectElement).value).toBe('POGO');
+    expect(
+      (fixture.nativeElement.querySelector('#test-contact-mat-code') as HTMLSelectElement).value,
+    ).toBe('POGO');
     setSelect('#test-contact-mat-code', '');
     submitForm();
-    expect(api.updateTest).toHaveBeenCalledWith(1, expect.objectContaining({ contactMatCode: null }));
+    expect(api.updateTest).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ contactMatCode: null }),
+    );
   });
 
   it('rejects a code with the wrong unit before saving', async () => {
@@ -471,7 +511,9 @@ describe('TestManagementPage', () => {
 
   it('keeps entered edit values after an API error', async () => {
     const updateTest = vi.fn(() =>
-      throwError(() => new HttpErrorResponse({ status: 409, error: { title: 'Test already exists' } })),
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { title: 'Test already exists' } }),
+      ),
     );
     await createPage(undefined, { updateTest });
     openEdit();
@@ -506,7 +548,9 @@ describe('TestManagementPage', () => {
 
   it('activates an inactive test with the matching action label', async () => {
     await createPage();
-    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const status = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     status.value = '';
     status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -525,9 +569,7 @@ describe('TestManagementPage', () => {
   });
 
   it('shows a status API error without changing the test', async () => {
-    const changeStatus = vi.fn(() =>
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    const changeStatus = vi.fn(() => throwError(() => new HttpErrorResponse({ status: 500 })));
     await createPage(undefined, { changeStatus });
     (fixture.nativeElement.querySelector('.status-toggle') as HTMLButtonElement).click();
     await fixture.whenStable();

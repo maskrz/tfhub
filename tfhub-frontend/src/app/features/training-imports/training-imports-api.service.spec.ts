@@ -66,7 +66,6 @@ describe('TrainingImportsApiService', () => {
       possibleDuplicate: false,
       latestAttempt: null,
     });
-
   });
 
   it('uploads a FREE_TEXT image for an athlete without a group', () => {

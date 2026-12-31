@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { TrainingsApiService } from './trainings-api.service';
 import { TrainingListItem } from './training.model';

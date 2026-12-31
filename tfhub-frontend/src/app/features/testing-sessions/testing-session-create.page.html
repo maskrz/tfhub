@@ -1,7 +1,9 @@
 <main class="testing">
   <a class="back-link" routerLink="/testing-sessions">← Wróć do sesji z matą</a>
   <h1>Dodaj sesję</h1>
-  @if (error(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
+  @if (error(); as message) {
+    <p class="feedback error" role="alert">{{ message }}</p>
+  }
   @if (loading()) {
     <p class="feedback" role="status">Ładowanie danych...</p>
   } @else if (!loaded()) {
@@ -9,45 +11,117 @@
   } @else {
     <section class="card">
       <div class="configuration">
-        <label class="filter-field"><span>Data sesji</span><input class="field-control" type="date" [(ngModel)]="date"></label>
-        <label class="filter-field"><span>Test</span><select class="field-control select-with-arrow" [(ngModel)]="testId">
-          <option [ngValue]="0">Wybierz test</option>
-          @for (test of matTests(); track test.id) { <option [ngValue]="test.id">{{ test.name }} ({{ test.contactMatCode }})</option> }
-        </select></label>
+        <label class="filter-field"
+          ><span>Data sesji</span><input class="field-control" type="date" [(ngModel)]="date"
+        /></label>
+        <label class="filter-field"
+          ><span>Test</span
+          ><select class="field-control select-with-arrow" [(ngModel)]="testId">
+            <option [ngValue]="0">Wybierz test</option>
+            @for (test of matTests(); track test.id) {
+              <option [ngValue]="test.id">{{ test.name }} ({{ test.contactMatCode }})</option>
+            }
+          </select></label
+        >
       </div>
-      @if (!matTests().length) { <p>Brak aktywnych testów z kodem maty. Administrator może przypisać kod w definicjach testów.</p> }
+      @if (!matTests().length) {
+        <p>
+          Brak aktywnych testów z kodem maty. Administrator może przypisać kod w definicjach testów.
+        </p>
+      }
       <div class="filter-field">
         <span>Grupy</span>
-        <app-multi-select-dropdown [options]="groups()" [selectedIds]="groupIds()" label="Grupy" controlId="create-session-groups"
-          emptySummary="Wybierz grupy" (selectedIdsChange)="selectGroups($event)" />
+        <app-multi-select-dropdown
+          [options]="groups()"
+          [selectedIds]="groupIds()"
+          label="Grupy"
+          controlId="create-session-groups"
+          emptySummary="Wybierz grupy"
+          (selectedIdsChange)="selectGroups($event)"
+        />
       </div>
       <p class="muted">Sesję może prowadzić każdy trener, który trenuje wszystkie wybrane grupy.</p>
       <h3>Zawodnicy</h3>
       <div class="filter-field">
         <span>Zawodnicy z bazy</span>
-        <app-multi-select-dropdown [options]="athleteOptions()" [selectedIds]="selected"
-          label="Zawodnicy z bazy" controlId="create-athlete-options" emptySummary="Wybierz zawodników"
-          [searchable]="true" searchLabel="Szukaj zawodnika" (selectedIdsChange)="selected = $event" />
+        <app-multi-select-dropdown
+          [options]="athleteOptions()"
+          [selectedIds]="selected"
+          label="Zawodnicy z bazy"
+          controlId="create-athlete-options"
+          emptySummary="Wybierz zawodników"
+          [searchable]="true"
+          searchLabel="Szukaj zawodnika"
+          (selectedIdsChange)="selected = $event"
+        />
       </div>
-      <button type="button" class="button button--secondary whole-group" [disabled]="!groupAthletes().length || selected.length === groupAthletes().length"
-        (click)="selectWholeGroup()">{{ groupIds().length > 1 ? 'Zaznacz całe grupy' : 'Zaznacz całą grupę' }}</button>
+      <button
+        type="button"
+        class="button button--secondary whole-group"
+        [disabled]="!groupAthletes().length || selected.length === groupAthletes().length"
+        (click)="selectWholeGroup()"
+      >
+        {{ groupIds().length > 1 ? 'Zaznacz całe grupy' : 'Zaznacz całą grupę' }}
+      </button>
       <div class="add-athlete">
-        <label class="filter-field"><span>Osoba spoza bazy</span>
-          <input class="field-control" type="text" maxlength="201" [(ngModel)]="newGuestName" placeholder="Imię i nazwisko">
+        <label class="filter-field"
+          ><span>Osoba spoza bazy</span>
+          <input
+            class="field-control"
+            type="text"
+            maxlength="201"
+            [(ngModel)]="newGuestName"
+            placeholder="Imię i nazwisko"
+          />
         </label>
-        <button type="button" class="button button--secondary" [disabled]="!newGuestName.trim()" (click)="addGuest()">Dodaj osobę</button>
+        <button
+          type="button"
+          class="button button--secondary"
+          [disabled]="!newGuestName.trim()"
+          (click)="addGuest()"
+        >
+          Dodaj osobę
+        </button>
       </div>
       @for (name of guestNames; track $index; let index = $index) {
-        <div class="order-row"><span>{{ name }} <small>(gość)</small></span>
-          <button type="button" class="button button--secondary" [attr.aria-label]="'Usuń osobę: ' + name" (click)="removeGuest(index)">Usuń</button>
+        <div class="order-row">
+          <span>{{ name }} <small>(gość)</small></span>
+          <button
+            type="button"
+            class="button button--secondary"
+            [attr.aria-label]="'Usuń osobę: ' + name"
+            (click)="removeGuest(index)"
+          >
+            Usuń
+          </button>
         </div>
       }
-      <p class="muted">Wyniki gości pozostaną w sesji i nie zostaną dodane do wyników zawodników.</p>
-      @if (leftOut().length) { <p class="muted" role="status">Nie dodano osób, których nie możesz już testować: {{ leftOut().join(', ') }}.</p> }
+      <p class="muted">
+        Wyniki gości pozostaną w sesji i nie zostaną dodane do wyników zawodników.
+      </p>
+      @if (leftOut().length) {
+        <p class="muted" role="status">
+          Nie dodano osób, których nie możesz już testować: {{ leftOut().join(', ') }}.
+        </p>
+      }
       <div class="actions">
         <a class="button button--secondary" routerLink="/testing-sessions">Anuluj</a>
-        <button class="button button--secondary" type="button" [disabled]="!canSave" (click)="save(false)">Zapisz na później</button>
-        <button class="button button--primary" type="button" [disabled]="!canSave" (click)="save(true)">Rozpocznij</button>
+        <button
+          class="button button--secondary"
+          type="button"
+          [disabled]="!canSave"
+          (click)="save(false)"
+        >
+          Zapisz na później
+        </button>
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="!canSave"
+          (click)="save(true)"
+        >
+          Rozpocznij
+        </button>
       </div>
     </section>
   }

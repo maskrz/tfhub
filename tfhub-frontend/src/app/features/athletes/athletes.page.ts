@@ -8,16 +8,37 @@ import { AthletesApiService } from './athletes-api.service';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
-import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  MultiSelectDropdownComponent,
+  MultiSelectOption,
+} from '../../shared/multi-select-dropdown.component';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { CompetitionApiService } from '../competition/competition-api.service';
-import { CompetitionSyncMode, CompetitionSyncStatus, GroupCompetitionSyncResponse } from '../competition/competition.model';
+import {
+  CompetitionSyncMode,
+  CompetitionSyncStatus,
+  GroupCompetitionSyncResponse,
+} from '../competition/competition.model';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
-import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
+import {
+  ActiveFilter,
+  StatusFilterComponent,
+  matchesActiveFilter,
+} from '../../shared/status-filter.component';
 
 @Component({
-  imports: [FilterBarComponent, StatusFilterComponent, AthleteFormModalComponent, ModalDialogDirective, MultiSelectDropdownComponent, RouterLink],
+  imports: [
+    FilterBarComponent,
+    StatusFilterComponent,
+    AthleteFormModalComponent,
+    ModalDialogDirective,
+    MultiSelectDropdownComponent,
+    RouterLink,
+  ],
   selector: 'app-athletes-page',
   styleUrl: './athletes.page.scss',
   templateUrl: './athletes.page.html',
@@ -50,9 +71,14 @@ export class AthletesPage implements OnInit {
   readonly groupSyncError = signal<string | null>(null);
   readonly groupSyncStatuses = signal<CompetitionSyncStatus[]>([]);
   readonly groupSyncSkipped = signal<GroupCompetitionSyncResponse['skipped']>([]);
-  readonly activeFilterCount = computed(() => [
-    this.selectedGender(), this.birthYearFrom() || this.birthYearTo(), this.statusFilter() !== 'true',
-  ].filter(Boolean).length);
+  readonly activeFilterCount = computed(
+    () =>
+      [
+        this.selectedGender(),
+        this.birthYearFrom() || this.birthYearTo(),
+        this.statusFilter() !== 'true',
+      ].filter(Boolean).length,
+  );
   readonly visibleAthletes = computed(() => {
     const terms = this.query().trim().toLowerCase().split(/\s+/).filter(Boolean);
     const gender = this.selectedGender();
@@ -61,43 +87,46 @@ export class AthletesPage implements OnInit {
     const yearTo = this.parseYear(this.birthYearTo());
     const direction = this.sortDirection() === 'asc' ? 1 : -1;
 
-    return this.allAthletes().filter((athlete) => {
-      if (!matchesActiveFilter(this.statusFilter(), athlete.active)) return false;
-      if (gender && athlete.gender !== gender) return false;
-      if (selectedGroupIds.length > 0) {
-        const groupMatches = athlete.trainingGroupId === null || athlete.trainingGroupId === undefined
-          ? selectedGroupIds.includes(0)
-          : selectedGroupIds.includes(athlete.trainingGroupId);
-        if (!groupMatches) return false;
-      }
-      if (yearFrom !== null && athlete.birthYear < yearFrom) return false;
-      if (yearTo !== null && athlete.birthYear > yearTo) return false;
-      const firstName = athlete.firstName.toLowerCase();
-      const lastName = athlete.lastName.toLowerCase();
-      return terms.every(
-        (term) =>
-          firstName.includes(term) ||
-          lastName.includes(term) ||
-          this.genderLabel(athlete.gender).toLowerCase().includes(term),
-      );
-    }).sort((left, right) => {
-      if (this.sortColumn() === 'birthYear') {
-        return (left.birthYear - right.birthYear) * direction;
-      }
+    return this.allAthletes()
+      .filter((athlete) => {
+        if (!matchesActiveFilter(this.statusFilter(), athlete.active)) return false;
+        if (gender && athlete.gender !== gender) return false;
+        if (selectedGroupIds.length > 0) {
+          const groupMatches =
+            athlete.trainingGroupId === null || athlete.trainingGroupId === undefined
+              ? selectedGroupIds.includes(0)
+              : selectedGroupIds.includes(athlete.trainingGroupId);
+          if (!groupMatches) return false;
+        }
+        if (yearFrom !== null && athlete.birthYear < yearFrom) return false;
+        if (yearTo !== null && athlete.birthYear > yearTo) return false;
+        const firstName = athlete.firstName.toLowerCase();
+        const lastName = athlete.lastName.toLowerCase();
+        return terms.every(
+          (term) =>
+            firstName.includes(term) ||
+            lastName.includes(term) ||
+            this.genderLabel(athlete.gender).toLowerCase().includes(term),
+        );
+      })
+      .sort((left, right) => {
+        if (this.sortColumn() === 'birthYear') {
+          return (left.birthYear - right.birthYear) * direction;
+        }
 
-      const leftValue = this.sortColumn() === 'name'
-        ? left.lastName
-        : this.genderLabel(left.gender);
-      const rightValue = this.sortColumn() === 'name'
-        ? right.lastName
-        : this.genderLabel(right.gender);
-      const comparison = leftValue.localeCompare(rightValue, 'pl', { sensitivity: 'base' });
-      if (comparison !== 0 || this.sortColumn() !== 'name') {
-        return comparison * direction;
-      }
+        const leftValue =
+          this.sortColumn() === 'name' ? left.lastName : this.genderLabel(left.gender);
+        const rightValue =
+          this.sortColumn() === 'name' ? right.lastName : this.genderLabel(right.gender);
+        const comparison = leftValue.localeCompare(rightValue, 'pl', { sensitivity: 'base' });
+        if (comparison !== 0 || this.sortColumn() !== 'name') {
+          return comparison * direction;
+        }
 
-      return left.firstName.localeCompare(right.firstName, 'pl', { sensitivity: 'base' }) * direction;
-    });
+        return (
+          left.firstName.localeCompare(right.firstName, 'pl', { sensitivity: 'base' }) * direction
+        );
+      });
   });
 
   private readonly api = inject(AthletesApiService);
@@ -137,14 +166,20 @@ export class AthletesPage implements OnInit {
       this.groupSyncSkipped.set([]);
       const filtered = this.selectedGroupIds();
       const groups = this.groups();
-      this.groupSyncGroupId.set(filtered.length === 1 && filtered[0] > 0 ? filtered[0]
-        : groups.length === 1 ? groups[0].id : null);
+      this.groupSyncGroupId.set(
+        filtered.length === 1 && filtered[0] > 0
+          ? filtered[0]
+          : groups.length === 1
+            ? groups[0].id
+            : null,
+      );
     }
     this.groupSyncOpen.set(true);
   }
 
   setGroupSyncGroup(event: Event): void {
-    if (event.target instanceof HTMLSelectElement) this.groupSyncGroupId.set(Number(event.target.value));
+    if (event.target instanceof HTMLSelectElement)
+      this.groupSyncGroupId.set(Number(event.target.value));
   }
 
   setGroupSyncMode(event: Event): void {
@@ -162,17 +197,22 @@ export class AthletesPage implements OnInit {
     this.groupSyncStatuses.set([]);
     this.groupSyncSkipped.set([]);
     this.groupSyncLoading.set(true);
-    this.competitionApi.startGroupSync(groupId, this.groupSyncMode()).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.groupSyncError.set(error instanceof HttpErrorResponse && error.status === 403
-          ? 'Brak uprawnień do synchronizacji grupy.'
-          : 'Nie udało się rozpocząć synchronizacji grupy.');
-        this.groupSyncLoading.set(false);
-        return EMPTY;
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response) => this.onGroupSyncStarted(response));
+    this.competitionApi
+      .startGroupSync(groupId, this.groupSyncMode())
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.groupSyncError.set(
+            error instanceof HttpErrorResponse && error.status === 403
+              ? 'Brak uprawnień do synchronizacji grupy.'
+              : 'Nie udało się rozpocząć synchronizacji grupy.',
+          );
+          this.groupSyncLoading.set(false);
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => this.onGroupSyncStarted(response));
   }
 
   athleteName(athleteId: number): string {
@@ -182,11 +222,16 @@ export class AthletesPage implements OnInit {
 
   syncStatusLabel(status: CompetitionSyncStatus['status']): string {
     switch (status) {
-      case 'QUEUED': return 'Oczekuje';
-      case 'RUNNING': return 'W trakcie';
-      case 'SUCCEEDED': return 'Zakończona';
-      case 'FAILED': return 'Błąd';
-      case 'NOT_SYNCHRONIZED': return 'Brak synchronizacji';
+      case 'QUEUED':
+        return 'Oczekuje';
+      case 'RUNNING':
+        return 'W trakcie';
+      case 'SUCCEEDED':
+        return 'Zakończona';
+      case 'FAILED':
+        return 'Błąd';
+      case 'NOT_SYNCHRONIZED':
+        return 'Brak synchronizacji';
     }
   }
 
@@ -201,22 +246,31 @@ export class AthletesPage implements OnInit {
   }
 
   private watchGroupRuns(runIds: number[]): void {
-    interval(3000).pipe(
-      switchMap(() => forkJoin(runIds.map((runId) => this.competitionApi.getSyncStatus(runId)))),
-      takeWhile((statuses) => statuses.some((status) => status.status === 'QUEUED' || status.status === 'RUNNING'), true),
-      catchError(() => {
-        this.groupSyncError.set('Nie udało się odświeżyć statusów synchronizacji grupy.');
-        return EMPTY;
-      }),
-      finalize(() => this.groupSyncLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((statuses) => this.groupSyncStatuses.set(statuses));
+    interval(3000)
+      .pipe(
+        switchMap(() => forkJoin(runIds.map((runId) => this.competitionApi.getSyncStatus(runId)))),
+        takeWhile(
+          (statuses) =>
+            statuses.some((status) => status.status === 'QUEUED' || status.status === 'RUNNING'),
+          true,
+        ),
+        catchError(() => {
+          this.groupSyncError.set('Nie udało się odświeżyć statusów synchronizacji grupy.');
+          return EMPTY;
+        }),
+        finalize(() => this.groupSyncLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((statuses) => this.groupSyncStatuses.set(statuses));
   }
 
   groupName(athlete: AthleteResponse): string {
-    if (athlete.trainingGroupId === null || athlete.trainingGroupId === undefined) return 'Bez grupy';
-    return this.groups().find((group) => group.id === athlete.trainingGroupId)?.name
-      ?? `Grupa #${athlete.trainingGroupId}`;
+    if (athlete.trainingGroupId === null || athlete.trainingGroupId === undefined)
+      return 'Bez grupy';
+    return (
+      this.groups().find((group) => group.id === athlete.trainingGroupId)?.name ??
+      `Grupa #${athlete.trainingGroupId}`
+    );
   }
 
   onBirthYearChange(event: Event, bound: 'from' | 'to'): void {
@@ -232,7 +286,7 @@ export class AthletesPage implements OnInit {
 
   sortBy(column: 'name' | 'birthYear' | 'gender'): void {
     if (this.sortColumn() === column) {
-      this.sortDirection.update((direction) => direction === 'asc' ? 'desc' : 'asc');
+      this.sortDirection.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
       return;
     }
     this.sortColumn.set(column);
@@ -372,8 +426,11 @@ export class AthletesPage implements OnInit {
   }
 
   private getStatusErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse && error.status === 409
-        && error.error?.title === 'Athlete alias conflict') {
+    if (
+      error instanceof HttpErrorResponse &&
+      error.status === 409 &&
+      error.error?.title === 'Athlete alias conflict'
+    ) {
       return 'Nie można aktywować zawodnika: jego alias jest używany w tej grupie.';
     }
     if (error instanceof HttpErrorResponse && error.status === 401) {

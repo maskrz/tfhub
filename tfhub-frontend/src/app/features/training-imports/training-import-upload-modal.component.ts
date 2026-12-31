@@ -1,9 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, ViewChild, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  Output,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { TrainingImportUploadResponse } from './training-import.model';
 import { TrainingImportsApiService } from './training-imports-api.service';
 import { TrainingType } from '../trainings/training.model';
@@ -54,12 +67,12 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
 
   get canSubmit(): boolean {
     const groupId = this.trainingGroupId.value;
-    const assignmentValid = this.assignmentType() === 'GROUP'
-      ? groupId !== null && this.groups().some((group) => group.id === groupId)
-      : this.athleteId.value !== null && this.athletes().some((athlete) => athlete.id === this.athleteId.value);
-    return !this.uploading()
-      && assignmentValid
-      && this.selectedImage() !== null;
+    const assignmentValid =
+      this.assignmentType() === 'GROUP'
+        ? groupId !== null && this.groups().some((group) => group.id === groupId)
+        : this.athleteId.value !== null &&
+          this.athletes().some((athlete) => athlete.id === this.athleteId.value);
+    return !this.uploading() && assignmentValid && this.selectedImage() !== null;
   }
 
   onGroupChange(event: Event): void {
@@ -109,9 +122,10 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
       return;
     }
 
-    const supportedType = image.type === ''
-      ? SUPPORTED_IMAGE_EXTENSIONS.test(image.name)
-      : SUPPORTED_IMAGE_TYPES.has(image.type.toLowerCase());
+    const supportedType =
+      image.type === ''
+        ? SUPPORTED_IMAGE_EXTENSIONS.test(image.name)
+        : SUPPORTED_IMAGE_TYPES.has(image.type.toLowerCase());
     if (!supportedType) {
       this.selectedImage.set(null);
       this.imageError.set('Wybierz zdjęcie w formacie JPG, JPEG lub PNG.');
@@ -148,21 +162,24 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
     if (image === null) return;
 
     this.uploading.set(true);
-    const upload = this.assignmentType() === 'GROUP'
-      ? this.importsApi.upload(groupId, image, this.trainingType())
-      : this.importsApi.upload(null, image, this.trainingType(), this.athleteId.value);
-    upload.pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getUploadErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.uploading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response) => {
-      this.closeDialog();
-      this.uploaded.emit(response);
-    });
+    const upload =
+      this.assignmentType() === 'GROUP'
+        ? this.importsApi.upload(groupId, image, this.trainingType())
+        : this.importsApi.upload(null, image, this.trainingType(), this.athleteId.value);
+    upload
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getUploadErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.uploading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        this.closeDialog();
+        this.uploaded.emit(response);
+      });
   }
 
   cancel(): void {
@@ -179,40 +196,51 @@ export class TrainingImportUploadModalComponent implements AfterViewInit {
   private loadGroups(): void {
     this.groupsLoading.set(true);
     this.groupsError.set(null);
-    this.groupsApi.getAssigned().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.groupsError.set(this.getGroupsErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.groupsLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((groups) => {
-      this.groups.set(groups);
-      if (this.trainingGroupId.value !== null
-          && !groups.some((group) => group.id === this.trainingGroupId.value)) {
-        this.trainingGroupId.setValue(null);
-      }
-    });
+    this.groupsApi
+      .getAssigned()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.groupsError.set(this.getGroupsErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.groupsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((groups) => {
+        this.groups.set(groups);
+        if (
+          this.trainingGroupId.value !== null &&
+          !groups.some((group) => group.id === this.trainingGroupId.value)
+        ) {
+          this.trainingGroupId.setValue(null);
+        }
+      });
   }
 
   private loadAthletes(): void {
     this.athletesLoading.set(true);
     this.athletesError.set(null);
-    this.athletesApi.getTrainable().pipe(
-      take(1),
-      catchError(() => {
-        this.athletesError.set('Nie udało się pobrać dostępnych zawodników.');
-        return EMPTY;
-      }),
-      finalize(() => this.athletesLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((athletes) => {
-      this.athletes.set(athletes);
-      if (this.athleteId.value !== null && !athletes.some((athlete) => athlete.id === this.athleteId.value)) {
-        this.athleteId.setValue(null);
-      }
-    });
+    this.athletesApi
+      .getTrainable()
+      .pipe(
+        take(1),
+        catchError(() => {
+          this.athletesError.set('Nie udało się pobrać dostępnych zawodników.');
+          return EMPTY;
+        }),
+        finalize(() => this.athletesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((athletes) => {
+        this.athletes.set(athletes);
+        if (
+          this.athleteId.value !== null &&
+          !athletes.some((athlete) => athlete.id === this.athleteId.value)
+        ) {
+          this.athleteId.setValue(null);
+        }
+      });
   }
 
   private getGroupsErrorMessage(error: unknown): string {

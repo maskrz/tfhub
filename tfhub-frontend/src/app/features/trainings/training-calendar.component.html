@@ -1,11 +1,25 @@
 <section class="calendar-card" aria-label="Kalendarz treningów">
   <div class="calendar-heading">
-    <button type="button" class="button button--secondary calendar-nav-button"
-      aria-label="Poprzedni miesiąc" (click)="previousMonth()">←</button>
+    <button
+      type="button"
+      class="button button--secondary calendar-nav-button"
+      aria-label="Poprzedni miesiąc"
+      (click)="previousMonth()"
+    >
+      ←
+    </button>
     <h2>{{ monthLabel() }}</h2>
-    <button type="button" class="button button--secondary calendar-nav-button"
-      aria-label="Następny miesiąc" (click)="nextMonth()">→</button>
-    <button type="button" class="button button--secondary today-button" (click)="goToToday()">Dzisiaj</button>
+    <button
+      type="button"
+      class="button button--secondary calendar-nav-button"
+      aria-label="Następny miesiąc"
+      (click)="nextMonth()"
+    >
+      →
+    </button>
+    <button type="button" class="button button--secondary today-button" (click)="goToToday()">
+      Dzisiaj
+    </button>
   </div>
 
   @if (loading()) {
@@ -26,12 +40,15 @@
     <div class="calendar-grid" role="group" aria-label="Dni miesiąca">
       @for (cell of cells(); track $index) {
         @if (cell; as day) {
-          <button type="button" class="calendar-day"
+          <button
+            type="button"
+            class="calendar-day"
             [class.calendar-day--today]="day.isToday"
             [class.calendar-day--selected]="selectedDate() === day.date"
             [attr.aria-label]="dayLabel(day)"
             [attr.aria-pressed]="selectedDate() === day.date"
-            (click)="selectDate(day.date)">
+            (click)="selectDate(day.date)"
+          >
             <span class="calendar-day-number">{{ day.dayNumber }}</span>
             @if (day.plannedCount + day.completedCount > 0) {
               <span class="calendar-day-count">{{ day.plannedCount + day.completedCount }}</span>
@@ -45,8 +62,12 @@
               </span>
               <span class="calendar-day-names" aria-hidden="true">
                 @for (training of day.trainings.slice(0, 3); track training.id) {
-                  <span class="calendar-day-name" [class.calendar-day-name--completed]="training.status === 'COMPLETED'"
-                    [title]="training.name">{{ training.name }}</span>
+                  <span
+                    class="calendar-day-name"
+                    [class.calendar-day-name--completed]="training.status === 'COMPLETED'"
+                    [title]="training.name"
+                    >{{ training.name }}</span
+                  >
                 }
                 @if (day.trainings.length > 3) {
                   <span class="calendar-day-more">+{{ day.trainings.length - 3 }} więcej</span>
@@ -76,7 +97,10 @@
               @if (training.trainingGroup; as group) {
                 <span class="calendar-training-group">{{ group.name }}</span>
               }
-              <span class="status-badge" [class.status-badge--completed]="training.status === 'COMPLETED'">
+              <span
+                class="status-badge"
+                [class.status-badge--completed]="training.status === 'COMPLETED'"
+              >
                 {{ statusLabel(training.status) }}
               </span>
             </li>
@@ -97,7 +121,10 @@
               @if (training.trainingGroup; as group) {
                 <span class="calendar-training-group">{{ group.name }}</span>
               }
-              <span class="status-badge" [class.status-badge--completed]="training.status === 'COMPLETED'">
+              <span
+                class="status-badge"
+                [class.status-badge--completed]="training.status === 'COMPLETED'"
+              >
                 {{ statusLabel(training.status) }}
               </span>
             </li>

@@ -12,9 +12,15 @@ describe('DatabaseBackupsPage', () => {
   };
 
   beforeEach(async () => {
-    api.status.mockReset().mockReturnValue(of({
-      status: 'NEVER', lastSuccessfulAt: null, fileSize: null, lastError: null, storedCount: 0,
-    }));
+    api.status.mockReset().mockReturnValue(
+      of({
+        status: 'NEVER',
+        lastSuccessfulAt: null,
+        fileSize: null,
+        lastError: null,
+        storedCount: 0,
+      }),
+    );
     api.start.mockReset().mockReturnValue(of(void 0));
     await TestBed.configureTestingModule({
       imports: [DatabaseBackupsPage],
@@ -36,14 +42,22 @@ describe('DatabaseBackupsPage', () => {
     api.start.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     (fixture.nativeElement.querySelector('.button--primary') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('już wykonywana');
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'już wykonywana',
+    );
   });
 
   it('disables the start action while a backup is running', () => {
     fixture.componentInstance.status.set({
-      status: 'RUNNING', lastSuccessfulAt: null, fileSize: null, lastError: null, storedCount: 0,
+      status: 'RUNNING',
+      lastSuccessfulAt: null,
+      fileSize: null,
+      lastError: null,
+      storedCount: 0,
     });
     fixture.detectChanges();
-    expect((fixture.nativeElement.querySelector('.button--primary') as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (fixture.nativeElement.querySelector('.button--primary') as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 });

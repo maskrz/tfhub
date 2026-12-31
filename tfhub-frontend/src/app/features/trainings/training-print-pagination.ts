@@ -8,8 +8,9 @@ interface PrintDay {
 }
 
 export function groupPrintTrainings(trainings: TrainingPrintItem[]): PrintDay[] {
-  const sorted = [...trainings].sort((a, b) =>
-    (a.trainingDate ?? '').localeCompare(b.trainingDate ?? '') || a.id - b.id);
+  const sorted = [...trainings].sort(
+    (a, b) => (a.trainingDate ?? '').localeCompare(b.trainingDate ?? '') || a.id - b.id,
+  );
   const days: PrintDay[] = [];
   for (const training of sorted) {
     let day = days[days.length - 1];
@@ -50,20 +51,35 @@ function trainingContent(training: TrainingPrintItem, showGroups: boolean): HTML
   const result = document.createElement('div');
   result.className = 'print-training';
   result.append(text('print-training-name', training.name));
-  if (showGroups && training.trainingGroup) result.append(text('print-assignment', training.trainingGroup.name));
+  if (showGroups && training.trainingGroup)
+    result.append(text('print-assignment', training.trainingGroup.name));
   if (training.assignmentType === 'ATHLETES' && training.assignedAthletes.length) {
-    result.append(text('print-assignment', training.assignedAthletes.map((a) => `${a.firstName} ${a.lastName}`).join(', ')));
+    result.append(
+      text(
+        'print-assignment',
+        training.assignedAthletes.map((a) => `${a.firstName} ${a.lastName}`).join(', '),
+      ),
+    );
   }
   if (training.trainingType === 'TEMPO') {
-    for (const definition of [...training.definitions].sort((a, b) => a.sequenceNumber - b.sequenceNumber)) {
+    for (const definition of [...training.definitions].sort(
+      (a, b) => a.sequenceNumber - b.sequenceNumber,
+    )) {
       result.append(text('print-subheading', definition.name));
-      for (const segment of [...definition.segments].sort((a, b) => a.sequenceNumber - b.sequenceNumber)) {
-        const rest = segment.restAfterSeconds === null ? '' : ` — przerwa: ${formatRestMinutes(segment.restAfterSeconds)}`;
+      for (const segment of [...definition.segments].sort(
+        (a, b) => a.sequenceNumber - b.sequenceNumber,
+      )) {
+        const rest =
+          segment.restAfterSeconds === null
+            ? ''
+            : ` — przerwa: ${formatRestMinutes(segment.restAfterSeconds)}`;
         result.append(text('print-content', `${segment.distanceM} m${rest}`));
       }
     }
   } else {
-    for (const section of [...training.sections].sort((a, b) => a.sequenceNumber - b.sequenceNumber)) {
+    for (const section of [...training.sections].sort(
+      (a, b) => a.sequenceNumber - b.sequenceNumber,
+    )) {
       result.append(text('print-subheading', section.title));
       result.append(text('print-content', section.content));
     }
@@ -78,7 +94,9 @@ export function paginateTrainings(host: HTMLElement, trainings: TrainingPrintIte
   let column: HTMLElement;
   let columnIndex = 4;
   let oversized = false;
-  const groups = new Set(trainings.flatMap((item) => item.trainingGroup ? [item.trainingGroup.id] : []));
+  const groups = new Set(
+    trainings.flatMap((item) => (item.trainingGroup ? [item.trainingGroup.id] : [])),
+  );
   const showGroups = groups.size > 1;
   const nextColumn = (): void => {
     if (columnIndex >= 4) {
@@ -94,9 +112,12 @@ export function paginateTrainings(host: HTMLElement, trainings: TrainingPrintIte
   };
   const fitsColumn = (candidate: HTMLElement): boolean => {
     const last = candidate.lastElementChild as HTMLElement | null;
-    return candidate.scrollHeight <= candidate.clientHeight && (!last
-      || last.getBoundingClientRect().bottom + parseFloat(getComputedStyle(last).marginBottom)
-        <= candidate.getBoundingClientRect().bottom - 1);
+    return (
+      candidate.scrollHeight <= candidate.clientHeight &&
+      (!last ||
+        last.getBoundingClientRect().bottom + parseFloat(getComputedStyle(last).marginBottom) <=
+          candidate.getBoundingClientRect().bottom - 1)
+    );
   };
   const fits = (): boolean => fitsColumn(column);
   const appendWhole = (element: HTMLElement): boolean => {
@@ -110,8 +131,9 @@ export function paginateTrainings(host: HTMLElement, trainings: TrainingPrintIte
       if (appendWhole(child)) continue;
       const value = child.textContent ?? '';
       // Intl.Segmenter prevents splitting composed characters and emoji.
-      const units = [...new Intl.Segmenter('pl', { granularity: 'grapheme' }).segment(value)]
-        .map((item) => item.segment);
+      const units = [...new Intl.Segmenter('pl', { granularity: 'grapheme' }).segment(value)].map(
+        (item) => item.segment,
+      );
       let start = 0;
       while (start < units.length) {
         let low = 0;
@@ -126,7 +148,8 @@ export function paginateTrainings(host: HTMLElement, trainings: TrainingPrintIte
           else high = middle - 1;
         }
         if (low === 0) {
-          if (!column.hasChildNodes()) throw new Error('Print content cannot fit in an empty column');
+          if (!column.hasChildNodes())
+            throw new Error('Print content cannot fit in an empty column');
           nextColumn();
           continue;
         }
@@ -142,8 +165,10 @@ export function paginateTrainings(host: HTMLElement, trainings: TrainingPrintIte
   for (const day of groupPrintTrainings(trainings)) {
     const heading = text('print-date', day.date ? formatDate(day.date) : 'Bez daty');
     const equipment = dayEquipment(day.trainings);
-    const dayNodes = [heading.cloneNode(true) as HTMLElement,
-      ...day.trainings.map((training) => trainingContent(training, showGroups))];
+    const dayNodes = [
+      heading.cloneNode(true) as HTMLElement,
+      ...day.trainings.map((training) => trainingContent(training, showGroups)),
+    ];
     if (equipment.length) {
       const block = document.createElement('div');
       block.className = 'print-equipment';

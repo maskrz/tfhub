@@ -68,7 +68,10 @@
     }
   </div>
 
-  <fieldset class="field role-options" [attr.aria-describedby]="fieldError('roles') ? 'account-roles-error' : null">
+  <fieldset
+    class="field role-options"
+    [attr.aria-describedby]="fieldError('roles') ? 'account-roles-error' : null"
+  >
     <legend>Role <span aria-hidden="true">*</span></legend>
     @for (role of roles; track role) {
       <label class="role-option">

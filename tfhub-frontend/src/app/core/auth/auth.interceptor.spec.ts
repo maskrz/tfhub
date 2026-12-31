@@ -34,18 +34,24 @@ describe('authInterceptor', () => {
     backend.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
   }
 
-  it.each(['/api/athletes', '/api/auth/sessions'])('opens the login page and remembers the current one for %s', async (url) => {
-    expire(url);
-    await vi.waitFor(() => expect(router.url).toBe('/login?returnUrl=%2Fathletes%3FgroupId%3D2'));
+  it.each(['/api/athletes', '/api/auth/sessions'])(
+    'opens the login page and remembers the current one for %s',
+    async (url) => {
+      expire(url);
+      await vi.waitFor(() => expect(router.url).toBe('/login?returnUrl=%2Fathletes%3FgroupId%3D2'));
 
-    expire(url);
-    await Promise.resolve();
-    expect(router.url).toBe('/login?returnUrl=%2Fathletes%3FgroupId%3D2');
-  });
+      expire(url);
+      await Promise.resolve();
+      expect(router.url).toBe('/login?returnUrl=%2Fathletes%3FgroupId%3D2');
+    },
+  );
 
-  it.each(['/api/auth/session', '/api/auth/login', '/api/csrf'])('does not redirect for %s', async (url) => {
-    const navigate = vi.spyOn(router, 'navigate');
-    expire(url);
-    expect(navigate).not.toHaveBeenCalled();
-  });
+  it.each(['/api/auth/session', '/api/auth/login', '/api/csrf'])(
+    'does not redirect for %s',
+    async (url) => {
+      const navigate = vi.spyOn(router, 'navigate');
+      expire(url);
+      expect(navigate).not.toHaveBeenCalled();
+    },
+  );
 });

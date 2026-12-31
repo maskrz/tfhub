@@ -1,21 +1,49 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
-form { display: grid; gap: 1.15rem; }
-.field { display: grid; gap: .45rem; }
-.field label { color: #20283a; font-weight: 650; }
-.field label span { color: #bd3434; }
+form {
+  display: grid;
+  gap: 1.15rem;
+}
+.field {
+  display: grid;
+  gap: 0.45rem;
+}
+.field label {
+  color: #20283a;
+  font-weight: 650;
+}
+.field label span {
+  color: #bd3434;
+}
 
-.field-error { color: #a12e2e; font-size: .88rem; }
+.field-error {
+  color: #a12e2e;
+  font-size: 0.88rem;
+}
 .form-error {
   background: #fff1f1;
   border: 1px solid #eccaca;
-  border-radius: .55rem;
+  border-radius: 0.55rem;
   color: #8d2929;
   margin: 0;
-  padding: .75rem .85rem;
+  padding: 0.75rem 0.85rem;
 }
 
-.checkbox-field { align-items: center; display: flex; gap: .65rem; }
-.checkbox-field input { accent-color: var(--brand-primary); height: 1.15rem; width: 1.15rem; }
+.checkbox-field {
+  align-items: center;
+  display: flex;
+  gap: 0.65rem;
+}
+.checkbox-field input {
+  accent-color: var(--brand-primary);
+  height: 1.15rem;
+  width: 1.15rem;
+}
 
-@media (max-width: 600px) { form { gap: .9rem; } }
+@media (max-width: 600px) {
+  form {
+    gap: 0.9rem;
+  }
+}

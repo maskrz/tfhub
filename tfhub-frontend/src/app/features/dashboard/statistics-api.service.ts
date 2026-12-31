@@ -13,7 +13,11 @@ export class StatisticsApiService {
     return this.http.get<DashboardOverview>('/api/statistics/dashboard', { params });
   }
 
-  getClubRecords(testId: number, season: number | null, groupIds: number[] = []): Observable<ClubRecords> {
+  getClubRecords(
+    testId: number,
+    season: number | null,
+    groupIds: number[] = [],
+  ): Observable<ClubRecords> {
     let params = new HttpParams().set('testId', testId);
     if (season !== null) params = params.set('season', season);
     for (const groupId of groupIds) params = params.append('groupIds', groupId);

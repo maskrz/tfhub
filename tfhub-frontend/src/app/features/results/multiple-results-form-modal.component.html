@@ -1,4 +1,9 @@
-<dialog #dialog class="modal modal--large" aria-labelledby="multiple-modal-title" (cancel)="onDialogCancel($event)">
+<dialog
+  #dialog
+  class="modal modal--large"
+  aria-labelledby="multiple-modal-title"
+  (cancel)="onDialogCancel($event)"
+>
   <div class="modal-header">
     <h2 id="multiple-modal-title">Dodaj wiele wyników</h2>
     <button
@@ -22,7 +27,12 @@
   </div>
 
   <footer class="modal-footer">
-    <button type="button" class="button button--secondary cancel-button" [disabled]="saving()" (click)="cancel()">
+    <button
+      type="button"
+      class="button button--secondary cancel-button"
+      [disabled]="saving()"
+      (click)="cancel()"
+    >
       Anuluj
     </button>
     <button

@@ -11,10 +11,14 @@ import { TrainingFilters, TrainingListItem } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 import { TrainingsPage } from './trainings.page';
 import { TrainingImportsApiService } from '../training-imports/training-imports-api.service';
-import { TrainingImportListItem, TrainingImportStatusResponse } from '../training-imports/training-import.model';
+import {
+  TrainingImportListItem,
+  TrainingImportStatusResponse,
+} from '../training-imports/training-import.model';
 
 const trainings: TrainingListItem[] = [
-  { canManage: true,
+  {
+    canManage: true,
     id: 1,
     name: 'Trening wytrzymałościowy',
     trainingDate: '2026-11-10',
@@ -26,7 +30,8 @@ const trainings: TrainingListItem[] = [
     assignmentType: 'GROUP',
     assignedAthleteCount: 0,
   },
-  { canManage: true,
+  {
+    canManage: true,
     id: 2,
     name: 'Sprint',
     trainingDate: '2026-11-12',
@@ -40,7 +45,8 @@ const trainings: TrainingListItem[] = [
   },
 ];
 
-const completedTraining: TrainingListItem = { canManage: true,
+const completedTraining: TrainingListItem = {
+  canManage: true,
   id: 3,
   name: 'Trening techniczny',
   trainingDate: '2026-11-09',
@@ -53,7 +59,8 @@ const completedTraining: TrainingListItem = { canManage: true,
   assignedAthleteCount: 0,
 };
 
-const freeTextTraining: TrainingListItem = { canManage: true,
+const freeTextTraining: TrainingListItem = {
+  canManage: true,
   id: 4,
   name: 'Trening techniczny',
   trainingDate: '2026-11-13',
@@ -66,7 +73,8 @@ const freeTextTraining: TrainingListItem = { canManage: true,
   assignedAthleteCount: 0,
 };
 
-const pendingImport: TrainingImportListItem = { canManage: true,
+const pendingImport: TrainingImportListItem = {
+  canManage: true,
   id: 21,
   trainingGroupId: 1,
   trainingGroupName: 'Sprint',
@@ -84,14 +92,25 @@ const pendingImport: TrainingImportListItem = { canManage: true,
 function serverSearch(all: TrainingListItem[], filters: TrainingFilters): TrainingListItem[] {
   const terms = filters.query.toLocaleLowerCase('pl').split(/\s+/).filter(Boolean);
   const direction = filters.ascending ? 1 : -1;
-  return all.filter((item) => (!filters.status || item.status === filters.status)
-    && (!filters.trainingType || item.trainingType === filters.trainingType)
-    && (!filters.groupIds.length || filters.groupIds.includes(item.trainingGroup?.id ?? 0))
-    && (!filters.fromDate || (item.trainingDate ?? '') >= filters.fromDate)
-    && (!filters.toDate || (item.trainingDate !== null && item.trainingDate <= filters.toDate))
-    && terms.every((term) => `${item.name} ${item.trainingGroup?.name}`.toLocaleLowerCase('pl').includes(term)))
-    .sort((left, right) => (left.trainingDate === null ? -1 : right.trainingDate === null ? 1
-      : left.trainingDate.localeCompare(right.trainingDate) * direction));
+  return all
+    .filter(
+      (item) =>
+        (!filters.status || item.status === filters.status) &&
+        (!filters.trainingType || item.trainingType === filters.trainingType) &&
+        (!filters.groupIds.length || filters.groupIds.includes(item.trainingGroup?.id ?? 0)) &&
+        (!filters.fromDate || (item.trainingDate ?? '') >= filters.fromDate) &&
+        (!filters.toDate || (item.trainingDate !== null && item.trainingDate <= filters.toDate)) &&
+        terms.every((term) =>
+          `${item.name} ${item.trainingGroup?.name}`.toLocaleLowerCase('pl').includes(term),
+        ),
+    )
+    .sort((left, right) =>
+      left.trainingDate === null
+        ? -1
+        : right.trainingDate === null
+          ? 1
+          : left.trainingDate.localeCompare(right.trainingDate) * direction,
+    );
 }
 
 describe('TrainingsPage', () => {
@@ -117,13 +136,19 @@ describe('TrainingsPage', () => {
     getImports: () => Observable<TrainingImportListItem[]> = () => of([]),
   ): Promise<void> {
     api = {
-      search: vi.fn((filters: TrainingFilters, offset: number, limit: number) => getTrainings().pipe(map((all) => {
-        const found = serverSearch(all, filters);
-        return { items: found.slice(offset, offset + limit), total: found.length };
-      }))),
+      search: vi.fn((filters: TrainingFilters, offset: number, limit: number) =>
+        getTrainings().pipe(
+          map((all) => {
+            const found = serverSearch(all, filters);
+            return { items: found.slice(offset, offset + limit), total: found.length };
+          }),
+        ),
+      ),
       getCalendarMonth: vi.fn(() => of(trainings)),
       deleteTraining: vi.fn(() => of(void 0)),
-      bulkComplete: vi.fn(() => of({ completedIds: [], alreadyCompletedIds: [], skippedUndatedIds: [] })),
+      bulkComplete: vi.fn(() =>
+        of({ completedIds: [], alreadyCompletedIds: [], skippedUndatedIds: [] }),
+      ),
       exportJson: vi.fn(() => of(new Blob(['{}'], { type: 'application/json' }))),
       validateJsonImport: vi.fn(() => of({ formatVersion: 1, trainings: [] })),
       importJson: vi.fn(() => of({ createdTrainingIds: [], createdCount: 0 })),
@@ -139,8 +164,16 @@ describe('TrainingsPage', () => {
         provideRouter([]),
         { provide: TrainingsApiService, useValue: api },
         { provide: TrainingImportsApiService, useValue: importsApi },
-        { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([
-          { id: 1, name: 'Sprint' }, { id: 2, name: 'Średni dystans' }]) } },
+        {
+          provide: TrainingGroupsApiService,
+          useValue: {
+            getAccessible: () =>
+              of([
+                { id: 1, name: 'Sprint' },
+                { id: 2, name: 'Średni dystans' },
+              ]),
+          },
+        },
         {
           provide: AuthService,
           useValue: {
@@ -148,7 +181,9 @@ describe('TrainingsPage', () => {
               authenticated: true,
               userId: 1,
               username: 'coach',
-              firstName: null, lastName: null, roles: ['COACH'],
+              firstName: null,
+              lastName: null,
+              roles: ['COACH'],
               athleteId: null,
             }),
           },
@@ -198,7 +233,11 @@ describe('TrainingsPage', () => {
     page.query.set('Sprint');
     page.trainingDateFrom.set('2026-11-01');
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('button[aria-pressed="false"]:last-child') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        'button[aria-pressed="false"]:last-child',
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(page.view()).toBe('calendar');
     expect(api.getCalendarMonth).toHaveBeenCalledOnce();
@@ -210,10 +249,14 @@ describe('TrainingsPage', () => {
     expect(page.statusFilter()).toBe('COMPLETED');
     expect(page.trainingTypeFilter()).toBe('FREE_TEXT');
 
-    (fixture.nativeElement.querySelector('button[aria-pressed="false"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('button[aria-pressed="false"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(page.view()).toBe('list');
-    expect((fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement).value).toBe('Sprint');
+    expect(
+      (fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement).value,
+    ).toBe('Sprint');
     expect(page.query()).toBe('Sprint');
     expect(page.trainingDateFrom()).toBe('2026-11-01');
     expect(page.activeFilterCount()).toBe(3);
@@ -236,12 +279,16 @@ describe('TrainingsPage', () => {
   });
 
   it('loads the next part, keeps the selection and selects only loaded trainings', async () => {
-    const many = Array.from({ length: 60 }, (_, index) => ({ ...trainings[0], id: 100 - index, name: `T${index}` }));
+    const many = Array.from({ length: 60 }, (_, index) => ({
+      ...trainings[0],
+      id: 100 - index,
+      name: `T${index}`,
+    }));
     await createPage(() => of(many));
     const host = fixture.nativeElement as HTMLElement;
     const more = () => host.querySelector('app-load-more button') as HTMLButtonElement;
     const header = () => host.querySelector('#select-visible-trainings') as HTMLInputElement;
-    expect(host.querySelector('.list-count')?.textContent).toBe('Pokazano 25 z 60');
+    expect(host.querySelector('.list-count')?.textContent?.trim()).toBe('Pokazano 25 z 60');
     header().click();
     fixture.detectChanges();
     expect(fixture.componentInstance.selectedIds()).toHaveLength(25);
@@ -270,8 +317,9 @@ describe('TrainingsPage', () => {
     fixture.componentInstance.selectedIds.set([1, 2]);
     fixture.componentInstance.onGroupIdsChange([99]);
     fixture.detectChanges();
-    const clear = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.bulk-actions button'))
-      .find((button) => button.textContent === 'Odznacz') as HTMLButtonElement;
+    const clear = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.bulk-actions button'),
+    ).find((button) => button.textContent?.trim() === 'Odznacz') as HTMLButtonElement;
     clear.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.selectedIds()).toEqual([]);
@@ -286,7 +334,9 @@ describe('TrainingsPage', () => {
     page.sortBy('NAME');
     fixture.detectChanges();
     expect(visibleNames()).toHaveLength(2);
-    expect(fixture.nativeElement.querySelector('.table-surface').getAttribute('aria-busy')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.table-surface').getAttribute('aria-busy')).toBe(
+      'true',
+    );
     page.sortBy('PARTICIPANTS');
     expect(slow.observed).toBe(false);
 
@@ -310,14 +360,31 @@ describe('TrainingsPage', () => {
   });
 
   it('returns to the same filters, length and view, and remembers them when left', async () => {
-    const filters: TrainingFilters = { query: 'tr', status: 'PLANNED', trainingType: 'TEMPO', fromDate: '2026-11-01',
-      toDate: '', groupIds: [2], sort: 'NAME', ascending: true };
-    const saved = { filters, rowCount: 75, scrollY: 0, view: 'list', calendarMonth: '2026-11', calendarDate: null };
+    const filters: TrainingFilters = {
+      query: 'tr',
+      status: 'PLANNED',
+      trainingType: 'TEMPO',
+      fromDate: '2026-11-01',
+      toDate: '',
+      groupIds: [2],
+      sort: 'NAME',
+      ascending: true,
+    };
+    const saved = {
+      filters,
+      rowCount: 75,
+      scrollY: 0,
+      view: 'list',
+      calendarMonth: '2026-11',
+      calendarDate: null,
+    };
     const restore = vi.spyOn(ListStateService.prototype, 'restore').mockReturnValue(saved);
     const save = vi.spyOn(ListStateService.prototype, 'save');
     await createPage();
     expect(api.search).toHaveBeenCalledExactlyOnceWith(filters, 0, 75);
-    expect((fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement).value).toBe('tr');
+    expect(
+      (fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement).value,
+    ).toBe('tr');
     fixture.destroy();
     expect(save).toHaveBeenCalledWith('trainings', { ...saved, rowCount: 1 });
 
@@ -335,36 +402,50 @@ describe('TrainingsPage', () => {
     await createPage();
     const page = fixture.componentInstance;
     page.calendarMonth.set('2026-11');
-    api.getCalendarMonth.mockReturnValue(of([
-      ...trainings,
-      completedTraining,
-      freeTextTraining,
-      {
-        ...trainings[0],
-        id: 5,
-        name: 'Undated',
-        trainingDate: null,
-        trainingGroup: { id: 1, name: 'Sprint' },
-        status: 'COMPLETED',
-      },
-    ]));
+    api.getCalendarMonth.mockReturnValue(
+      of([
+        ...trainings,
+        completedTraining,
+        freeTextTraining,
+        {
+          ...trainings[0],
+          id: 5,
+          name: 'Undated',
+          trainingDate: null,
+          trainingGroup: { id: 1, name: 'Sprint' },
+          status: 'COMPLETED',
+        },
+      ]),
+    );
     page.setView('calendar');
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[aria-label^="2026-11-10"] .calendar-day-count')?.textContent?.trim())
-      .toBe('1');
+    expect(
+      fixture.nativeElement
+        .querySelector('[aria-label^="2026-11-10"] .calendar-day-count')
+        ?.textContent?.trim(),
+    ).toBe('1');
     page.onGroupIdsChange([1]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[aria-label^="2026-11-10"] .calendar-day-count')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[aria-label^="2026-11-12"] .calendar-day-count')?.textContent?.trim())
-      .toBe('1');
+    expect(
+      fixture.nativeElement.querySelector('[aria-label^="2026-11-10"] .calendar-day-count'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement
+        .querySelector('[aria-label^="2026-11-12"] .calendar-day-count')
+        ?.textContent?.trim(),
+    ).toBe('1');
 
     page.statusFilter.set('COMPLETED');
     page.trainingTypeFilter.set('TEMPO');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[aria-label^="2026-11-12"] .calendar-day-count')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.undated-section a')?.textContent?.trim()).toBe('Undated');
+    expect(
+      fixture.nativeElement.querySelector('[aria-label^="2026-11-12"] .calendar-day-count'),
+    ).toBeNull();
+    expect(fixture.nativeElement.querySelector('.undated-section a')?.textContent?.trim()).toBe(
+      'Undated',
+    );
     expect(api.getCalendarMonth).toHaveBeenCalledOnce();
   });
 
@@ -379,7 +460,9 @@ describe('TrainingsPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    (fixture.nativeElement.querySelector('[aria-label="Następny miesiąc"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[aria-label="Następny miesiąc"]') as HTMLButtonElement
+    ).click();
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -399,7 +482,9 @@ describe('TrainingsPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    (fixture.nativeElement.querySelector('[aria-label^="2026-11-12"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[aria-label^="2026-11-12"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(page.selectedCalendarDate()).toBe('2026-11-12');
@@ -446,14 +531,19 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
 
     expect(api.getCalendarMonth).toHaveBeenCalledTimes(2);
-    expect(fixture.nativeElement.querySelector('[aria-label^="2026-11-15"] .calendar-day-count')?.textContent?.trim())
-      .toBe('1');
+    expect(
+      fixture.nativeElement
+        .querySelector('[aria-label^="2026-11-15"] .calendar-day-count')
+        ?.textContent?.trim(),
+    ).toBe('1');
   });
 
   it('shows bulk actions directly above the table only while trainings are selected', async () => {
     await createPage();
     expect(fixture.nativeElement.querySelector('.bulk-actions')).toBeNull();
-    const checkbox = fixture.nativeElement.querySelector('[aria-label="Zaznacz trening: Sprint"]') as HTMLInputElement;
+    const checkbox = fixture.nativeElement.querySelector(
+      '[aria-label="Zaznacz trening: Sprint"]',
+    ) as HTMLInputElement;
     checkbox.click();
     fixture.detectChanges();
     const actions = fixture.nativeElement.querySelector('.bulk-actions') as HTMLElement;
@@ -468,10 +558,14 @@ describe('TrainingsPage', () => {
 
   it('selects and deselects visible trainings without changing hidden selections', async () => {
     await createPage();
-    const header = fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement;
+    const header = fixture.nativeElement.querySelector(
+      '#select-visible-trainings',
+    ) as HTMLInputElement;
     expect(header.checked).toBe(false);
     expect(header.indeterminate).toBe(false);
-    const first = fixture.nativeElement.querySelector('[aria-label="Zaznacz trening: Sprint"]') as HTMLInputElement;
+    const first = fixture.nativeElement.querySelector(
+      '[aria-label="Zaznacz trening: Sprint"]',
+    ) as HTMLInputElement;
     first.click();
     fixture.detectChanges();
     expect(header.indeterminate).toBe(true);
@@ -501,8 +595,13 @@ describe('TrainingsPage', () => {
   });
 
   it('offers selection only for visible trainings and never for imports', async () => {
-    await createPage(() => of(trainings), true, () => of([pendingImport]));
-    const header = () => fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement | null;
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([pendingImport]),
+    );
+    const header = () =>
+      fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement | null;
     await setSearch('no matching training');
     fixture.detectChanges();
     expect(header()).toBeNull();
@@ -515,9 +614,14 @@ describe('TrainingsPage', () => {
   });
 
   it('hides the table but keeps the selection when trainings cannot be loaded', async () => {
-    await createPage(() => of(trainings), true, () => of([pendingImport]));
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([pendingImport]),
+    );
     const page = fixture.componentInstance;
-    const header = () => fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement | null;
+    const header = () =>
+      fixture.nativeElement.querySelector('#select-visible-trainings') as HTMLInputElement | null;
     page.selectedIds.set([1, 2]);
     fixture.detectChanges();
     expect(header()!.checked).toBe(true);
@@ -536,7 +640,9 @@ describe('TrainingsPage', () => {
 
   it('retains hidden selections and completes only after an explicit action', async () => {
     await createPage();
-    const first = fixture.nativeElement.querySelector('[aria-label="Zaznacz trening: Sprint"]') as HTMLInputElement;
+    const first = fixture.nativeElement.querySelector(
+      '[aria-label="Zaznacz trening: Sprint"]',
+    ) as HTMLInputElement;
     first.click();
     fixture.detectChanges();
     await setSearch('ŚREDNI');
@@ -545,7 +651,9 @@ describe('TrainingsPage', () => {
     await setSearch('nieznany');
     expect(fixture.nativeElement.querySelector('.bulk-actions')).toBeTruthy();
     expect(api.bulkComplete).not.toHaveBeenCalled();
-    api.bulkComplete.mockReturnValue(of({ completedIds: [], alreadyCompletedIds: [], skippedUndatedIds: [2] }));
+    api.bulkComplete.mockReturnValue(
+      of({ completedIds: [], alreadyCompletedIds: [], skippedUndatedIds: [2] }),
+    );
     fixture.componentInstance.completeSelected();
     fixture.detectChanges();
     expect(api.bulkComplete).toHaveBeenCalledWith([2]);
@@ -556,7 +664,15 @@ describe('TrainingsPage', () => {
   it('does not expose write actions to athletes', async () => {
     await createPage();
     const auth = TestBed.inject(AuthService);
-    auth.currentUser.set({ authenticated: true, userId: 2, username: 'athlete', firstName: null, lastName: null, roles: ['ATHLETE'], athleteId: 1 });
+    auth.currentUser.set({
+      authenticated: true,
+      userId: 2,
+      username: 'athlete',
+      firstName: null,
+      lastName: null,
+      roles: ['ATHLETE'],
+      athleteId: 1,
+    });
     fixture.componentInstance.selectedIds.set([1]);
     fixture.componentInstance.actionsOpen.set(true);
     fixture.detectChanges();
@@ -573,7 +689,13 @@ describe('TrainingsPage', () => {
     const auth = TestBed.inject(AuthService);
     for (const roles of [['COACH'], ['ADMIN', 'COACH']] satisfies UserRole[][]) {
       auth.currentUser.set({
-        authenticated: true, userId: 1, username: 'staff', firstName: null, lastName: null, roles, athleteId: null,
+        authenticated: true,
+        userId: 1,
+        username: 'staff',
+        firstName: null,
+        lastName: null,
+        roles,
+        athleteId: null,
       });
       fixture.componentInstance.selectedIds.set([1, 2]);
       fixture.componentInstance.actionsOpen.set(true);
@@ -581,8 +703,12 @@ describe('TrainingsPage', () => {
       expect(fixture.nativeElement.querySelectorAll('tbody app-row-menu')).toHaveLength(2);
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).not.toContain('Usuń');
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');
-      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Eksportuj do JSON');
-      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Oznacz jako zakończony');
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain(
+        'Eksportuj do JSON',
+      );
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain(
+        'Oznacz jako zakończony',
+      );
     }
   });
 
@@ -597,9 +723,12 @@ describe('TrainingsPage', () => {
     page.actionsOpen.set(true);
     fixture.detectChanges();
 
-    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
-    const exportButton = Array.from(buttons)
-      .find((button) => button.textContent?.includes('Eksportuj do JSON'));
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const exportButton = Array.from(buttons).find((button) =>
+      button.textContent?.includes('Eksportuj do JSON'),
+    );
     expect(exportButton).toBeDefined();
     exportButton?.click();
     fixture.detectChanges();
@@ -614,7 +743,9 @@ describe('TrainingsPage', () => {
 
   it('keeps JSON import separate from selected-items bulk actions', async () => {
     await createPage();
-    const importMenu = fixture.nativeElement.querySelector('.page-actions app-row-menu') as HTMLElement;
+    const importMenu = fixture.nativeElement.querySelector(
+      '.page-actions app-row-menu',
+    ) as HTMLElement;
     importMenu.querySelector('button')!.click();
     fixture.detectChanges();
     expect(importMenu.textContent).toContain('Z pliku JSON');
@@ -623,7 +754,12 @@ describe('TrainingsPage', () => {
   });
 
   it('sorts undated sessions first and excludes them from date ranges', async () => {
-    const undated: TrainingListItem = { ...trainings[0], id: 8, name: 'Bez terminu', trainingDate: null };
+    const undated: TrainingListItem = {
+      ...trainings[0],
+      id: 8,
+      name: 'Bez terminu',
+      trainingDate: null,
+    };
     await createPage(() => of([...trainings, undated]));
     const page = fixture.componentInstance;
     expect(page.list.items()[0].id).toBe(8);
@@ -639,7 +775,9 @@ describe('TrainingsPage', () => {
     const response = new Subject<TrainingListItem[]>();
     await createPage(() => response, false);
 
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Ładowanie');
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
+      'Ładowanie',
+    );
     response.next(trainings);
     response.complete();
     await fixture.whenStable();
@@ -676,7 +814,9 @@ describe('TrainingsPage', () => {
 
   it('displays response fields, including a zero participant count, in newest-first order', async () => {
     await createPage();
-    const region = fixture.nativeElement.querySelector('.table-surface[role="region"]') as HTMLElement;
+    const region = fixture.nativeElement.querySelector(
+      '.table-surface[role="region"]',
+    ) as HTMLElement;
     expect(region.getAttribute('aria-label')).toBe('Lista treningów');
     expect(region.getAttribute('tabindex')).toBe('0');
 
@@ -686,11 +826,12 @@ describe('TrainingsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('0');
     expect(fixture.nativeElement.querySelector('a[href="/trainings/2"]')).toBeTruthy();
     openRowMenu();
-    expect(fixture.nativeElement.querySelector('a[href="/trainings/2/edit"]')?.textContent).toContain(
-      'Edytuj',
-    );
-    expect(fixture.nativeElement.querySelector('a[href="/trainings/2/complete"]')?.textContent)
-      .toContain('Uzupełnij');
+    expect(
+      fixture.nativeElement.querySelector('a[href="/trainings/2/edit"]')?.textContent,
+    ).toContain('Edytuj');
+    expect(
+      fixture.nativeElement.querySelector('a[href="/trainings/2/complete"]')?.textContent,
+    ).toContain('Uzupełnij');
     expect(fixture.nativeElement.querySelector('a[href="/trainings/new"]')?.textContent).toContain(
       'Dodaj trening',
     );
@@ -701,21 +842,37 @@ describe('TrainingsPage', () => {
 
     expect(visibleNames()).toHaveLength(3);
     const badges = [...fixture.nativeElement.querySelectorAll('.status-badge')] as HTMLElement[];
-    expect(badges.some((badge) => badge.textContent.trim() === 'Planowany' &&
-      !badge.classList.contains('status-badge--completed'))).toBe(true);
-    expect(badges.some((badge) => badge.textContent.trim() === 'Zakończony' &&
-      badge.classList.contains('status-badge--completed'))).toBe(true);
+    expect(
+      badges.some(
+        (badge) =>
+          badge.textContent.trim() === 'Planowany' &&
+          !badge.classList.contains('status-badge--completed'),
+      ),
+    ).toBe(true);
+    expect(
+      badges.some(
+        (badge) =>
+          badge.textContent.trim() === 'Zakończony' &&
+          badge.classList.contains('status-badge--completed'),
+      ),
+    ).toBe(true);
 
-    const statusFilter = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const statusFilter = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     statusFilter.value = 'COMPLETED';
     statusFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(visibleNames()).toEqual(['Trening techniczny']);
-    expect(fixture.nativeElement.querySelector('.status-badge')?.textContent.trim()).toBe('Zakończony');
+    expect(fixture.nativeElement.querySelector('.status-badge')?.textContent.trim()).toBe(
+      'Zakończony',
+    );
     openRowMenu();
     expect(fixture.nativeElement.querySelector('.edit-training-link')).toBeTruthy();
-    const completeLink = fixture.nativeElement.querySelector('.complete-training-link') as HTMLElement;
+    const completeLink = fixture.nativeElement.querySelector(
+      '.complete-training-link',
+    ) as HTMLElement;
     expect(completeLink.textContent).toBe('Popraw wyniki');
     expect(completeLink.classList).toContain('button--secondary');
     expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeTruthy();
@@ -736,16 +893,21 @@ describe('TrainingsPage', () => {
 
     expect(visibleNames()).toHaveLength(3);
     expect(fixture.nativeElement.textContent).toContain('Trening ogólny');
-    const typeFilter = fixture.nativeElement.querySelector('[aria-label="Filtruj według rodzaju treningu"]') as HTMLSelectElement;
+    const typeFilter = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według rodzaju treningu"]',
+    ) as HTMLSelectElement;
     typeFilter.value = 'FREE_TEXT';
     typeFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(visibleNames()).toEqual(['Trening techniczny']);
-    expect(fixture.nativeElement.querySelector('.edit-training-link')?.getAttribute('href'))
-      .toBe('/trainings/4/free-text/edit');
+    expect(fixture.nativeElement.querySelector('.edit-training-link')?.getAttribute('href')).toBe(
+      '/trainings/4/free-text/edit',
+    );
     expect(fixture.nativeElement.querySelector('.complete-training-link')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-label="Uczestnicy"]')?.textContent?.trim()).toBe('—');
+    expect(
+      fixture.nativeElement.querySelector('[data-label="Uczestnicy"]')?.textContent?.trim(),
+    ).toBe('—');
 
     typeFilter.value = '';
     typeFilter.dispatchEvent(new Event('change'));
@@ -755,7 +917,9 @@ describe('TrainingsPage', () => {
 
   it('requires explicit confirmation and leaves a training unchanged when cancelled', async () => {
     await createPage(() => of([...trainings, completedTraining]));
-    const statusFilter = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const statusFilter = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     statusFilter.value = 'COMPLETED';
     statusFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -779,8 +943,13 @@ describe('TrainingsPage', () => {
   it('deletes only after explicit confirmation and removes the training from the list', async () => {
     let remaining = [...trainings, completedTraining];
     await createPage(() => of(remaining));
-    api.deleteTraining.mockImplementation(() => { remaining = trainings; return of(void 0); });
-    const statusFilter = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    api.deleteTraining.mockImplementation(() => {
+      remaining = trainings;
+      return of(void 0);
+    });
+    const statusFilter = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     statusFilter.value = 'COMPLETED';
     statusFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -789,22 +958,34 @@ describe('TrainingsPage', () => {
     openRowMenu();
     (fixture.nativeElement.querySelector('.delete-training-button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('app-training-delete-confirmation .button--danger') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        'app-training-delete-confirmation .button--danger',
+      ) as HTMLButtonElement
+    ).click();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(api.deleteTraining).toHaveBeenCalledWith(completedTraining.id);
     expect(fixture.componentInstance.selectedIds()).toEqual([trainings[0].id]);
-    expect(fixture.componentInstance.list.items().some((training) => training.id === completedTraining.id)).toBe(false);
+    expect(
+      fixture.componentInstance.list
+        .items()
+        .some((training) => training.id === completedTraining.id),
+    ).toBe(false);
     expect(visibleNames()).toEqual([]);
     expect(fixture.nativeElement.textContent).toContain('Trening został trwale usunięty.');
   });
 
   it('keeps the training visible and allows retry after a delete API failure', async () => {
     let remaining = trainings;
-    const deleteTraining = vi.fn()
+    const deleteTraining = vi
+      .fn()
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })))
-      .mockImplementationOnce(() => { remaining = [trainings[0]]; return of(void 0); });
+      .mockImplementationOnce(() => {
+        remaining = [trainings[0]];
+        return of(void 0);
+      });
     await createPage(() => of(remaining), true);
     api.deleteTraining = deleteTraining;
     fixture.componentInstance.openDeletionConfirmation(trainings[1]);
@@ -816,7 +997,9 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-training-delete-confirmation')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Nie znaleziono treningu lub brak dostępu.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Nie znaleziono treningu lub brak dostępu.',
+    );
     expect(visibleNames()).toHaveLength(2);
 
     confirmButton.click();
@@ -857,10 +1040,14 @@ describe('TrainingsPage', () => {
     expect(visibleNames()).toEqual(['Trening wytrzymałościowy']);
 
     await setSearch('');
-    const from = fixture.nativeElement.querySelector('[aria-label="Data treningu od"]') as HTMLInputElement;
+    const from = fixture.nativeElement.querySelector(
+      '[aria-label="Data treningu od"]',
+    ) as HTMLInputElement;
     from.value = '2026-11-11';
     from.dispatchEvent(new Event('input'));
-    const to = fixture.nativeElement.querySelector('[aria-label="Data treningu do"]') as HTMLInputElement;
+    const to = fixture.nativeElement.querySelector(
+      '[aria-label="Data treningu do"]',
+    ) as HTMLInputElement;
     to.value = '2026-11-12';
     to.dispatchEvent(new Event('input'));
     await vi.waitFor(() => expect(api.search.mock.lastCall![0].toDate).toBe('2026-11-12'));
@@ -903,7 +1090,9 @@ describe('TrainingsPage', () => {
     });
     await createPage();
     expect(fixture.componentInstance.statusFilter()).toBe('PLANNED');
-    expect(fixture.componentInstance.list.items().every((training) => training.status === 'PLANNED')).toBe(true);
+    expect(
+      fixture.componentInstance.list.items().every((training) => training.status === 'PLANNED'),
+    ).toBe(true);
   });
 
   it('shows imports in their own section even when training filters exclude all trainings', async () => {
@@ -914,31 +1103,50 @@ describe('TrainingsPage', () => {
       name: 'Rozpoznany trening',
       trainingDate: '2026-11-11',
     };
-    await createPage(() => of(trainings), true, () => of([review, pendingImport]));
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([review, pendingImport]),
+    );
     await setSearch('nieznany');
     expect(fixture.nativeElement.querySelector('tbody tr')).toBeNull();
-    expect(fixture.nativeElement.querySelector('#imports-heading').textContent).toBe('Do weryfikacji (1)');
+    expect(fixture.nativeElement.querySelector('#imports-heading').textContent.trim()).toBe(
+      'Do weryfikacji (1)',
+    );
     const rows = fixture.nativeElement.querySelectorAll('.import-row') as NodeListOf<HTMLElement>;
     expect(rows).toHaveLength(2);
     expect(rows[0].querySelector('.status-badge--warning')).toBeTruthy();
     expect(rows[0].textContent).toContain('Rozpoznany trening');
     expect(rows[0].textContent).toContain('Zweryfikuj import');
-    expect(rows[0].querySelector('a')?.getAttribute('href')).toContain('/training-imports/22/review');
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toContain(
+      '/training-imports/22/review',
+    );
     expect(rows[1].textContent).toContain('Możliwy duplikat');
     expect(rows[1].textContent).toContain('Oczekuje na przetworzenie');
   });
 
   it('shows the import section only when there are imports and puts those waiting for a person first', async () => {
-    await createPage(() => of(trainings), true, () => of([]));
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([]),
+    );
     expect(fixture.nativeElement.querySelector('.import-section')).toBeNull();
 
     fixture.componentInstance.imports.set([pendingImport]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#imports-heading').textContent).toBe('Importy w toku');
+    expect(fixture.nativeElement.querySelector('#imports-heading').textContent.trim()).toBe(
+      'Importy w toku',
+    );
 
-    fixture.componentInstance.imports.set([pendingImport, { ...pendingImport, id: 30, status: 'FAILED' }]);
+    fixture.componentInstance.imports.set([
+      pendingImport,
+      { ...pendingImport, id: 30, status: 'FAILED' },
+    ]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#imports-heading').textContent).toBe('Do weryfikacji (1)');
+    expect(fixture.nativeElement.querySelector('#imports-heading').textContent.trim()).toBe(
+      'Do weryfikacji (1)',
+    );
     const first = fixture.nativeElement.querySelector('.import-row') as HTMLElement;
     expect(first.textContent).toContain('Import nr 30');
     expect(first.querySelector('.status-badge--error')).toBeTruthy();
@@ -946,10 +1154,16 @@ describe('TrainingsPage', () => {
 
   it('keeps training actions inside table cells with separate button containers', async () => {
     const review = { ...pendingImport, status: 'REVIEW_REQUIRED' as const };
-    await createPage(() => of(trainings), true, () => of([review]));
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([review]),
+    );
     expect(fixture.nativeElement.querySelector('.import-row a.button')).toBeTruthy();
 
-    const cells = fixture.nativeElement.querySelectorAll('td.training-actions') as NodeListOf<HTMLTableCellElement>;
+    const cells = fixture.nativeElement.querySelectorAll(
+      'td.training-actions',
+    ) as NodeListOf<HTMLTableCellElement>;
     expect(cells.length).toBeGreaterThan(1);
     for (const cell of cells) {
       expect(cell.querySelector(':scope > .training-action-buttons')).toBeTruthy();
@@ -962,10 +1176,16 @@ describe('TrainingsPage', () => {
     vi.useFakeTimers();
     try {
       let request = 0;
-      await createPage(() => of(trainings), false, () => {
-        request++;
-        return of(request === 1 ? [pendingImport] : [{ ...pendingImport, status: 'REVIEW_REQUIRED' }]);
-      });
+      await createPage(
+        () => of(trainings),
+        false,
+        () => {
+          request++;
+          return of(
+            request === 1 ? [pendingImport] : [{ ...pendingImport, status: 'REVIEW_REQUIRED' }],
+          );
+        },
+      );
       expect(importsApi.getActive).toHaveBeenCalledOnce();
       await vi.advanceTimersByTimeAsync(4999);
       expect(importsApi.getActive).toHaveBeenCalledOnce();
@@ -985,11 +1205,18 @@ describe('TrainingsPage', () => {
   it('continues polling failed imports with an automatic retry and stops on destruction', async () => {
     vi.useFakeTimers();
     try {
-      await createPage(() => of(trainings), false, () => of([{
-        ...pendingImport,
-        status: 'FAILED',
-        nextRetryAt: '2026-11-12T10:00:30Z',
-      }]));
+      await createPage(
+        () => of(trainings),
+        false,
+        () =>
+          of([
+            {
+              ...pendingImport,
+              status: 'FAILED',
+              nextRetryAt: '2026-11-12T10:00:30Z',
+            },
+          ]),
+      );
       await vi.advanceTimersByTimeAsync(5000);
       expect(importsApi.getActive).toHaveBeenCalledTimes(2);
       fixture.destroy();
@@ -1005,17 +1232,23 @@ describe('TrainingsPage', () => {
     try {
       const request = new Subject<TrainingImportListItem[]>();
       let call = 0;
-      await createPage(() => of(trainings), false, () => {
-        call++;
-        return call === 1 ? of([pendingImport]) : request;
-      });
+      await createPage(
+        () => of(trainings),
+        false,
+        () => {
+          call++;
+          return call === 1 ? of([pendingImport]) : request;
+        },
+      );
       await vi.advanceTimersByTimeAsync(5000);
       fixture.componentInstance.refreshImports();
       expect(importsApi.getActive).toHaveBeenCalledTimes(2);
       request.error(new HttpErrorResponse({ status: 500 }));
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Import nr 21');
-      expect(fixture.nativeElement.textContent).toContain('Nie udało się pobrać importów treningów.');
+      expect(fixture.nativeElement.textContent).toContain(
+        'Nie udało się pobrać importów treningów.',
+      );
       expect(importsApi.getActive).toHaveBeenCalledTimes(3);
     } finally {
       fixture.destroy();
@@ -1024,9 +1257,17 @@ describe('TrainingsPage', () => {
   });
 
   it('retries failed imports once while pending and refreshes the list on success', async () => {
-    const failed = { ...pendingImport, status: 'FAILED' as const, failureMessage: 'Bezpieczny błąd' };
+    const failed = {
+      ...pendingImport,
+      status: 'FAILED' as const,
+      failureMessage: 'Bezpieczny błąd',
+    };
     const retry = new Subject<TrainingImportStatusResponse>();
-    await createPage(() => of(trainings), true, () => of([failed]));
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([failed]),
+    );
     importsApi.retry.mockReturnValue(retry);
     const button = fixture.nativeElement.querySelector('.import-row button') as HTMLButtonElement;
     expect(fixture.nativeElement.textContent).toContain('Bezpieczny błąd');
@@ -1037,8 +1278,13 @@ describe('TrainingsPage', () => {
     expect(importsApi.retry).toHaveBeenCalledWith(21);
     expect(button.disabled).toBe(true);
     retry.next({
-      id: 21, trainingGroupId: 1, status: 'PROCESSING', nextRetryAt: null,
-      createdAt: pendingImport.createdAt, possibleDuplicate: true, latestAttempt: null,
+      id: 21,
+      trainingGroupId: 1,
+      status: 'PROCESSING',
+      nextRetryAt: null,
+      createdAt: pendingImport.createdAt,
+      possibleDuplicate: true,
+      latestAttempt: null,
     });
     retry.complete();
     expect(importsApi.getActive).toHaveBeenCalledTimes(2);
@@ -1047,14 +1293,25 @@ describe('TrainingsPage', () => {
   it('rejects a failed import only after confirmation and removes it from the list', async () => {
     const failed = { ...pendingImport, status: 'FAILED' as const };
     let calls = 0;
-    await createPage(() => of(trainings), true, () => of(calls++ === 0 ? [failed] : []));
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of(calls++ === 0 ? [failed] : []),
+    );
     const click = (text: string, root = fixture.nativeElement as HTMLElement) => {
-      (Array.from(root.querySelectorAll('button')).find((item) => item.textContent?.trim() === text) as HTMLButtonElement).click();
+      (
+        Array.from(root.querySelectorAll('button')).find(
+          (item) => item.textContent?.trim() === text,
+        ) as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
     };
-    const dialog = () => fixture.nativeElement.querySelector('app-training-import-reject-confirmation') as HTMLElement;
+    const dialog = () =>
+      fixture.nativeElement.querySelector('app-training-import-reject-confirmation') as HTMLElement;
     const openImportMenu = () => {
-      (fixture.nativeElement.querySelector('.import-row app-row-menu button') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector('.import-row app-row-menu button') as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
     };
 
@@ -1076,15 +1333,25 @@ describe('TrainingsPage', () => {
   });
 
   it('keeps a failed import and displays an error if its retry fails', async () => {
-    const failed = { ...pendingImport, status: 'FAILED' as const, failureMessage: 'Bezpieczny błąd' };
-    await createPage(() => of(trainings), true, () => of([failed]));
+    const failed = {
+      ...pendingImport,
+      status: 'FAILED' as const,
+      failureMessage: 'Bezpieczny błąd',
+    };
+    await createPage(
+      () => of(trainings),
+      true,
+      () => of([failed]),
+    );
     importsApi.retry.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     (fixture.nativeElement.querySelector('.import-row button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Nie udało się ponowić przetwarzania.');
     expect(fixture.nativeElement.textContent).toContain('Bezpieczny błąd');
-    expect((fixture.nativeElement.querySelector('.import-row button') as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      (fixture.nativeElement.querySelector('.import-row button') as HTMLButtonElement).disabled,
+    ).toBe(false);
     expect(importsApi.getActive).toHaveBeenCalledOnce();
   });
 
@@ -1093,19 +1360,32 @@ describe('TrainingsPage', () => {
     try {
       let request = 0;
       const failed = { ...pendingImport, status: 'FAILED' as const };
-      await createPage(() => of(trainings), false, () => {
-        request++;
-        if (request === 2) return throwError(() => new HttpErrorResponse({ status: 500 }));
-        return of(request === 1 ? [failed] : [{ ...pendingImport, status: 'PROCESSING' }]);
-      });
-      importsApi.retry.mockReturnValue(of({
-        id: 21, trainingGroupId: 1, status: 'PROCESSING', nextRetryAt: null,
-        createdAt: pendingImport.createdAt, possibleDuplicate: true, latestAttempt: null,
-      }));
+      await createPage(
+        () => of(trainings),
+        false,
+        () => {
+          request++;
+          if (request === 2) return throwError(() => new HttpErrorResponse({ status: 500 }));
+          return of(request === 1 ? [failed] : [{ ...pendingImport, status: 'PROCESSING' }]);
+        },
+      );
+      importsApi.retry.mockReturnValue(
+        of({
+          id: 21,
+          trainingGroupId: 1,
+          status: 'PROCESSING',
+          nextRetryAt: null,
+          createdAt: pendingImport.createdAt,
+          possibleDuplicate: true,
+          latestAttempt: null,
+        }),
+      );
       fixture.componentInstance.retryImport(failed);
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Przetwarzanie');
-      expect(fixture.nativeElement.textContent).toContain('Nie udało się pobrać importów treningów.');
+      expect(fixture.nativeElement.textContent).toContain(
+        'Nie udało się pobrać importów treningów.',
+      );
       await vi.advanceTimersByTimeAsync(5000);
       expect(importsApi.getActive).toHaveBeenCalledTimes(3);
     } finally {
@@ -1117,7 +1397,10 @@ describe('TrainingsPage', () => {
   it('refreshes imports after upload without navigating away', async () => {
     await createPage();
     fixture.componentInstance.onTrainingImportUploaded({
-      id: 21, trainingGroupId: 1, status: 'PENDING', possibleDuplicate: true,
+      id: 21,
+      trainingGroupId: 1,
+      status: 'PENDING',
+      possibleDuplicate: true,
     });
     fixture.detectChanges();
     expect(importsApi.getActive).toHaveBeenCalledTimes(2);
@@ -1128,9 +1411,17 @@ describe('TrainingsPage', () => {
     await createPage();
     const page = fixture.componentInstance;
     TestBed.inject(AuthService).currentUser.set({
-      authenticated: true, userId: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], athleteId: null,
+      authenticated: true,
+      userId: 1,
+      username: 'admin',
+      firstName: null,
+      lastName: null,
+      roles: ['ADMIN'],
+      athleteId: null,
     });
-    api.search.mockReturnValue(of({ items: trainings.map((item) => ({ ...item, canManage: false })), total: 2 }));
+    api.search.mockReturnValue(
+      of({ items: trainings.map((item) => ({ ...item, canManage: false })), total: 2 }),
+    );
     page.retry();
     page.selectedIds.set([1]);
     page.actionsOpen.set(true);
@@ -1147,7 +1438,9 @@ describe('TrainingsPage', () => {
   it('completes only the selected trainings the user may manage', async () => {
     await createPage();
     const page = fixture.componentInstance;
-    api.search.mockReturnValue(of({ items: trainings.map((item) => ({ ...item, canManage: item.id === 1 })), total: 2 }));
+    api.search.mockReturnValue(
+      of({ items: trainings.map((item) => ({ ...item, canManage: item.id === 1 })), total: 2 }),
+    );
     page.retry();
     page.selectedIds.set([1, 2]);
     page.completeSelected();

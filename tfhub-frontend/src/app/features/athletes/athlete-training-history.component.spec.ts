@@ -8,16 +8,59 @@ import { AthletesApiService } from './athletes-api.service';
 
 const history: AthleteTrainingHistory[] = [
   {
-    trainingId: 1, trainingDate: '2026-11-01', canViewDetails: false, totalSegments: 1,
-    segments: [{ segmentId: 1, sequenceNumber: 1, distanceM: 300, status: 'NOT_COMPLETED', measuredResult: null, usesSpikes: false }],
+    trainingId: 1,
+    trainingDate: '2026-11-01',
+    canViewDetails: false,
+    totalSegments: 1,
+    segments: [
+      {
+        segmentId: 1,
+        sequenceNumber: 1,
+        distanceM: 300,
+        status: 'NOT_COMPLETED',
+        measuredResult: null,
+        usesSpikes: false,
+      },
+    ],
   },
   {
-    trainingId: 2, trainingDate: '2026-11-11', canViewDetails: true, totalSegments: 4,
+    trainingId: 2,
+    trainingDate: '2026-11-11',
+    canViewDetails: true,
+    totalSegments: 4,
     segments: [
-      { segmentId: 2, sequenceNumber: 1, distanceM: 200, status: 'RECORDED', measuredResult: 33.125, usesSpikes: true },
-      { segmentId: 3, sequenceNumber: 2, distanceM: 300, status: 'COMPLETED_WITHOUT_RESULT', measuredResult: null, usesSpikes: false },
-      { segmentId: 4, sequenceNumber: 3, distanceM: 200, status: 'PENDING', measuredResult: null, usesSpikes: true },
-      { segmentId: 5, sequenceNumber: 4, distanceM: 300, status: 'NOT_COMPLETED', measuredResult: null, usesSpikes: false },
+      {
+        segmentId: 2,
+        sequenceNumber: 1,
+        distanceM: 200,
+        status: 'RECORDED',
+        measuredResult: 33.125,
+        usesSpikes: true,
+      },
+      {
+        segmentId: 3,
+        sequenceNumber: 2,
+        distanceM: 300,
+        status: 'COMPLETED_WITHOUT_RESULT',
+        measuredResult: null,
+        usesSpikes: false,
+      },
+      {
+        segmentId: 4,
+        sequenceNumber: 3,
+        distanceM: 200,
+        status: 'PENDING',
+        measuredResult: null,
+        usesSpikes: true,
+      },
+      {
+        segmentId: 5,
+        sequenceNumber: 4,
+        distanceM: 300,
+        status: 'NOT_COMPLETED',
+        measuredResult: null,
+        usesSpikes: false,
+      },
     ],
   },
 ];
@@ -32,10 +75,7 @@ describe('AthleteTrainingHistoryComponent', () => {
     api.getTrainingHistory.mockReturnValue(of(history));
     await TestBed.configureTestingModule({
       imports: [AthleteTrainingHistoryComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AthletesApiService, useValue: api },
-      ],
+      providers: [provideRouter([]), { provide: AthletesApiService, useValue: api }],
     }).compileComponents();
     fixture = TestBed.createComponent(AthleteTrainingHistoryComponent);
     fixture.componentRef.setInput('athleteId', 8);
@@ -108,11 +148,15 @@ describe('AthleteTrainingHistoryComponent', () => {
     component.load();
     fixture.detectChanges();
     expect(component.selectedDistances()).toEqual([200, 300]);
-    const input = fixture.nativeElement.querySelectorAll('.distance-options input')[1] as HTMLInputElement;
+    const input = fixture.nativeElement.querySelectorAll(
+      '.distance-options input',
+    )[1] as HTMLInputElement;
     input.checked = false;
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(component.visibleSegments(component.history()[0]).map((segment) => segment.sequenceNumber)).toEqual([1, 3]);
+    expect(
+      component.visibleSegments(component.history()[0]).map((segment) => segment.sequenceNumber),
+    ).toEqual([1, 3]);
     expect(fixture.nativeElement.textContent).toContain('3/4');
     expect(component.visibleHistory().map((training) => training.trainingId)).toEqual([2]);
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
@@ -134,7 +178,9 @@ describe('AthleteTrainingHistoryComponent', () => {
   it('retains previous data and selections on error, then resets distances after success', () => {
     component.load();
     component.selectedDistances.set([200]);
-    api.getTrainingHistory.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    api.getTrainingHistory.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
     component.load();
     expect(component.error()).toContain('Nie udało się');
     expect(component.history()).toHaveLength(2);

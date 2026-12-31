@@ -9,15 +9,32 @@ import { DueTrainings, TrainingListItem } from '../trainings/training.model';
 import { TrainingsApiService } from '../trainings/trainings-api.service';
 import { DashboardTasksComponent } from './dashboard-tasks.component';
 
-function training(id: number, trainingDate: string | null, overrides: Partial<TrainingListItem> = {}): TrainingListItem {
+function training(
+  id: number,
+  trainingDate: string | null,
+  overrides: Partial<TrainingListItem> = {},
+): TrainingListItem {
   return {
-    id, trainingDate, name: `Trening ${id}`, trainingGroup: { id: 1, name: 'Sprint' }, definitionCount: 1,
-    participantCount: 1, status: 'PLANNED', trainingType: 'TEMPO', assignmentType: 'GROUP', assignedAthleteCount: 0,
-    canManage: true, ...overrides,
+    id,
+    trainingDate,
+    name: `Trening ${id}`,
+    trainingGroup: { id: 1, name: 'Sprint' },
+    definitionCount: 1,
+    participantCount: 1,
+    status: 'PLANNED',
+    trainingType: 'TEMPO',
+    assignmentType: 'GROUP',
+    assignedAthleteCount: 0,
+    canManage: true,
+    ...overrides,
   };
 }
 
-function due(today: TrainingListItem[] = [], overdue: TrainingListItem[] = [], overdueCount = overdue.length): DueTrainings {
+function due(
+  today: TrainingListItem[] = [],
+  overdue: TrainingListItem[] = [],
+  overdueCount = overdue.length,
+): DueTrainings {
   return { today, overdue, overdueCount };
 }
 
@@ -56,11 +73,19 @@ describe('DashboardTasksComponent', () => {
   }
 
   it('shows today and overdue trainings with the right action', () => {
-    trainingsApi.getDue.mockReturnValue(of(due(
-      [training(1, '2026-12-31'), training(2, '2026-12-31', { trainingType: 'FREE_TEXT' })], [training(3, '2026-12-30')])));
+    trainingsApi.getDue.mockReturnValue(
+      of(
+        due(
+          [training(1, '2026-12-31'), training(2, '2026-12-31', { trainingType: 'FREE_TEXT' })],
+          [training(3, '2026-12-30')],
+        ),
+      ),
+    );
     create();
     expect(trainingsApi.getDue).toHaveBeenCalledExactlyOnceWith('2026-12-31', []);
-    expect(link('Uzupełnij trening: Trening 1')?.getAttribute('href')).toBe('/trainings/1/complete');
+    expect(link('Uzupełnij trening: Trening 1')?.getAttribute('href')).toBe(
+      '/trainings/1/complete',
+    );
     expect(link('Otwórz trening: Trening 2')?.getAttribute('href')).toBe('/trainings/2');
     expect(link('Uzupełnij trening: Trening 3')).toBeTruthy();
     expect(text()).toContain('Zaległe (1)');
@@ -70,7 +95,9 @@ describe('DashboardTasksComponent', () => {
     trainingsApi.getDue.mockReturnValue(of(due([], [training(6, '2026-12-06')], 6)));
     create();
     expect(text()).toContain('Zaległe (6)');
-    expect(fixture.nativeElement.querySelector('.task-heading a').getAttribute('href')).toBe('/trainings?status=PLANNED');
+    expect(fixture.nativeElement.querySelector('.task-heading a').getAttribute('href')).toBe(
+      '/trainings?status=PLANNED',
+    );
   });
 
   it('shows only the empty message for today when there is nothing to do', () => {
@@ -91,23 +118,33 @@ describe('DashboardTasksComponent', () => {
 
   it('counts imports that need the user and links to a running session of their own', () => {
     const item = { canManage: true, trainingGroupId: 1 };
-    importsApi.getActive.mockReturnValue(of([
-      { ...item, status: 'REVIEW_REQUIRED' }, { ...item, status: 'FAILED' }, { ...item, status: 'PENDING' },
-      { ...item, status: 'FAILED', canManage: false },
-    ]));
-    sessionsApi.running.mockReturnValue(of([
-      { id: 7, date: '2026-12-31', status: 'ACTIVE', participantCount: 2, canManage: true },
-    ]));
+    importsApi.getActive.mockReturnValue(
+      of([
+        { ...item, status: 'REVIEW_REQUIRED' },
+        { ...item, status: 'FAILED' },
+        { ...item, status: 'PENDING' },
+        { ...item, status: 'FAILED', canManage: false },
+      ]),
+    );
+    sessionsApi.running.mockReturnValue(
+      of([{ id: 7, date: '2026-12-31', status: 'ACTIVE', participantCount: 2, canManage: true }]),
+    );
     create();
     expect(text()).toContain('Importy do weryfikacji (2)');
     expect(text()).toContain('uczestnicy: 2');
-    const buttons = fixture.nativeElement.querySelectorAll('.task-card--running a') as NodeListOf<HTMLAnchorElement>;
-    expect([...buttons].map((button) => button.getAttribute('href'))).toEqual(['/testing-sessions/7']);
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.task-card--running a',
+    ) as NodeListOf<HTMLAnchorElement>;
+    expect([...buttons].map((button) => button.getAttribute('href'))).toEqual([
+      '/testing-sessions/7',
+    ]);
   });
 
   it('asks again when the group filter changes, and ignores the late answer for the old groups', () => {
     const first = new Subject<DueTrainings>();
-    trainingsApi.getDue.mockReturnValueOnce(first).mockReturnValue(of(due([training(2, '2026-12-31')])));
+    trainingsApi.getDue
+      .mockReturnValueOnce(first)
+      .mockReturnValue(of(due([training(2, '2026-12-31')])));
     create();
     expect(text()).toContain('Ładowanie treningów…');
     fixture.componentRef.setInput('groupIds', [2]);
@@ -120,8 +157,12 @@ describe('DashboardTasksComponent', () => {
   });
 
   it('keeps the other parts working when one fails, and retries only that one', () => {
-    trainingsApi.getDue.mockReturnValueOnce(throwError(() => new Error())).mockReturnValue(of(due([training(1, '2026-12-31')])));
-    importsApi.getActive.mockReturnValue(of([{ canManage: true, trainingGroupId: 1, status: 'FAILED' }]));
+    trainingsApi.getDue
+      .mockReturnValueOnce(throwError(() => new Error()))
+      .mockReturnValue(of(due([training(1, '2026-12-31')])));
+    importsApi.getActive.mockReturnValue(
+      of([{ canManage: true, trainingGroupId: 1, status: 'FAILED' }]),
+    );
     create();
     expect(text()).toContain('Nie udało się pobrać treningów.');
     expect(text()).toContain('Importy do weryfikacji (1)');

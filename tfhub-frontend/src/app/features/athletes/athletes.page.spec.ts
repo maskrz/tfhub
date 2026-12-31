@@ -16,7 +16,8 @@ const activeAthlete: AthleteResponse = {
   lastName: 'Kowalski',
   birthYear: 2010,
   gender: 'MALE',
-  active: true, canTrain: true,
+  active: true,
+  canTrain: true,
   trainingGroupId: 1,
 };
 
@@ -26,7 +27,8 @@ const inactiveAthlete: AthleteResponse = {
   lastName: 'Nowak',
   birthYear: 2011,
   gender: 'FEMALE',
-  active: false, canTrain: true,
+  active: false,
+  canTrain: true,
   trainingGroupId: 2,
 };
 
@@ -37,7 +39,8 @@ const createdAthlete: AthleteResponse = {
   birthYear: 2008,
   gender: 'FEMALE',
   aliases: [],
-  active: true, canTrain: true,
+  active: true,
+  canTrain: true,
 };
 
 const updatedAthlete: AthleteResponse = {
@@ -76,11 +79,22 @@ describe('AthletesPage', () => {
         provideRouter([]),
         { provide: AthletesApiService, useValue: api },
         { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([]) } },
-        { provide: CompetitionApiService, useValue: { startGroupSync: vi.fn(() => of({ groupId: 1, submitted: [], skipped: [] })) } },
+        {
+          provide: CompetitionApiService,
+          useValue: { startGroupSync: vi.fn(() => of({ groupId: 1, submitted: [], skipped: [] })) },
+        },
         {
           provide: AuthService,
           useValue: {
-            currentUser: signal({ authenticated: true, userId: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], athleteId: null }),
+            currentUser: signal({
+              authenticated: true,
+              userId: 1,
+              username: 'admin',
+              firstName: null,
+              lastName: null,
+              roles: ['ADMIN'],
+              athleteId: null,
+            }),
           },
         },
       ],
@@ -99,14 +113,18 @@ describe('AthletesPage', () => {
   }
 
   function showInactive(): void {
-    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const status = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     status.value = '';
     status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
   function setGender(value: string): void {
-    const select = fixture.nativeElement.querySelector('.gender-filter select') as HTMLSelectElement;
+    const select = fixture.nativeElement.querySelector(
+      '.gender-filter select',
+    ) as HTMLSelectElement;
     select.value = value;
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -122,12 +140,16 @@ describe('AthletesPage', () => {
   }
 
   function rowNames(): string[] {
-    const rows = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLTableRowElement>;
+    const rows = fixture.nativeElement.querySelectorAll(
+      'tbody tr',
+    ) as NodeListOf<HTMLTableRowElement>;
     return Array.from(rows, (row) => row.querySelector('td strong')?.textContent?.trim() ?? '');
   }
 
   function openCreate(): void {
-    (fixture.nativeElement.querySelector('.page-heading .button--primary') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('.page-heading .button--primary') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
   }
 
@@ -162,11 +184,25 @@ describe('AthletesPage', () => {
     await createPage();
 
     expect(api.getAll).toHaveBeenCalledTimes(1);
-    expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj zawodnika');
+    expect(
+      fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent,
+    ).toBe('Szukaj zawodnika');
     expect(fixture.nativeElement.querySelector('.gender-filter > span')?.textContent).toBe('Płeć');
-    expect(fixture.nativeElement.querySelector('.filter-range .filter-field:first-child > span')?.textContent).toBe('Od roku');
-    expect(fixture.nativeElement.querySelector('.filter-range .filter-field:last-child > span')?.textContent).toBe('Do roku');
-    expect((fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement).value).toBe('true');
+    expect(
+      fixture.nativeElement.querySelector('.filter-range .filter-field:first-child > span')
+        ?.textContent,
+    ).toBe('Od roku');
+    expect(
+      fixture.nativeElement.querySelector('.filter-range .filter-field:last-child > span')
+        ?.textContent,
+    ).toBe('Do roku');
+    expect(
+      (
+        fixture.nativeElement.querySelector(
+          '[aria-label="Filtruj według statusu"]',
+        ) as HTMLSelectElement
+      ).value,
+    ).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Jan Kowalski');
     expect(fixture.nativeElement.textContent).not.toContain('Anna Nowak');
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
@@ -227,7 +263,9 @@ describe('AthletesPage', () => {
     setSearch('ANNA NOW');
     expect(fixture.nativeElement.textContent).toContain('Anna Nowak');
 
-    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    const status = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według statusu"]',
+    ) as HTMLSelectElement;
     status.value = 'true';
     status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -337,18 +375,16 @@ describe('AthletesPage', () => {
   });
 
   it('keeps the previous status and displays an error when status update fails', async () => {
-    const changeStatus = vi.fn(() =>
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    const changeStatus = vi.fn(() => throwError(() => new HttpErrorResponse({ status: 500 })));
     await createPage(undefined, { changeStatus });
 
     (fixture.nativeElement.querySelector('.status-toggle') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.status-toggle')?.getAttribute('aria-checked')).toBe(
-      'true',
-    );
+    expect(
+      fixture.nativeElement.querySelector('.status-toggle')?.getAttribute('aria-checked'),
+    ).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Jan Kowalski');
     expect(fixture.nativeElement.querySelector('.status-error')?.textContent).toContain(
       'Nie udało się zmienić statusu zawodnika.',
@@ -357,16 +393,25 @@ describe('AthletesPage', () => {
   });
 
   it('explains an alias conflict without activating the athlete', async () => {
-    const changeStatus = vi.fn(() => throwError(() => new HttpErrorResponse({
-      status: 409, error: { title: 'Athlete alias conflict' },
-    })));
+    const changeStatus = vi.fn(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { title: 'Athlete alias conflict' },
+          }),
+      ),
+    );
     await createPage(undefined, { changeStatus });
     showInactive();
-    const toggles = Array.from(fixture.nativeElement.querySelectorAll('.status-toggle')) as HTMLButtonElement[];
+    const toggles = Array.from(
+      fixture.nativeElement.querySelectorAll('.status-toggle'),
+    ) as HTMLButtonElement[];
     toggles.find((toggle) => toggle.getAttribute('aria-checked') === 'false')?.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.status-error')?.textContent)
-      .toContain('Nie można aktywować zawodnika');
+    expect(fixture.nativeElement.querySelector('.status-error')?.textContent).toContain(
+      'Nie można aktywować zawodnika',
+    );
     expect(toggles.find((toggle) => toggle.getAttribute('aria-checked') === 'false')).toBeTruthy();
   });
 
@@ -426,24 +471,32 @@ describe('AthletesPage', () => {
   it('renders the athlete group and keeps the status switch beside the edit action', async () => {
     await createPage();
 
-    const headings = Array.from(
-      fixture.nativeElement.querySelectorAll('thead th'),
-    ).map((heading) => {
-      const cell = heading as HTMLTableCellElement;
-      const sortButton = cell.querySelector('.sort-button');
-      return sortButton
-        ? sortButton.childNodes[0]?.textContent?.trim() ?? ''
-        : cell.textContent?.trim() ?? '';
-    });
+    const headings = Array.from(fixture.nativeElement.querySelectorAll('thead th')).map(
+      (heading) => {
+        const cell = heading as HTMLTableCellElement;
+        const sortButton = cell.querySelector('.sort-button');
+        return sortButton
+          ? (sortButton.childNodes[0]?.textContent?.trim() ?? '')
+          : (cell.textContent?.trim() ?? '');
+      },
+    );
     expect(headings).toEqual(['Zawodnik', 'Rok urodzenia', 'Płeć', 'Grupa treningowa', '']);
     expect(fixture.nativeElement.querySelectorAll('tbody tr:first-child td')).toHaveLength(5);
-    expect(fixture.nativeElement.querySelector('tbody tr:first-child td:last-child .status-toggle')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('tbody tr:first-child td:last-child .edit-button')).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('tbody tr:first-child td:last-child .status-toggle'),
+    ).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('tbody tr:first-child td:last-child .edit-button'),
+    ).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.button--primary')?.textContent).toContain(
       'Dodaj zawodnika',
     );
-    expect((fixture.nativeElement.querySelector('.button--primary') as HTMLButtonElement).disabled).toBe(false);
-    expect((fixture.nativeElement.querySelector('.edit-button') as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      (fixture.nativeElement.querySelector('.button--primary') as HTMLButtonElement).disabled,
+    ).toBe(false);
+    expect(
+      (fixture.nativeElement.querySelector('.edit-button') as HTMLButtonElement).disabled,
+    ).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Mężczyzna');
   });
 
@@ -452,7 +505,9 @@ describe('AthletesPage', () => {
     openCreate();
 
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain('Dodaj zawodnika');
+    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain(
+      'Dodaj zawodnika',
+    );
     expect(fixture.nativeElement.querySelectorAll('#athlete-form .field-control')).toHaveLength(5);
     expect(fixture.nativeElement.querySelector('#athlete-gender')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[formControlName="active"]')).toBeNull();
@@ -501,15 +556,20 @@ describe('AthletesPage', () => {
     setTextInput('#athlete-last-name', 'Zielińska');
     setTextInput('#athlete-birth-year', '2008');
     setFormSelect('#athlete-gender', 'FEMALE');
-    const add = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find((button) => button.textContent?.trim() === 'Dodaj alias')!;
+    const add = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Dodaj alias')!;
     add.click();
     fixture.detectChanges();
     setTextInput('#athlete-alias-0', 'Alka');
     add.click();
     fixture.detectChanges();
     setTextInput('#athlete-alias-1', 'A.');
-    (fixture.nativeElement.querySelector('fieldset[formArrayName=aliases] div button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        'fieldset[formArrayName=aliases] div button',
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     submitAthleteForm();
     expect(api.createAthlete).toHaveBeenCalledWith(expect.objectContaining({ aliases: ['A.'] }));
@@ -517,30 +577,41 @@ describe('AthletesPage', () => {
 
   it('keeps entered aliases when the backend reports an alias conflict', async () => {
     await createPage(undefined, {
-      createAthlete: vi.fn(() => throwError(() => new HttpErrorResponse({
-        status: 409, error: { title: 'Athlete alias conflict' },
-      }))),
+      createAthlete: vi.fn(() =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: { title: 'Athlete alias conflict' },
+            }),
+        ),
+      ),
     });
     openCreate();
     setTextInput('#athlete-first-name', 'Ala');
     setTextInput('#athlete-last-name', 'Zielińska');
     setTextInput('#athlete-birth-year', '2008');
     setFormSelect('#athlete-gender', 'FEMALE');
-    const add = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find((button) => button.textContent?.trim() === 'Dodaj alias')!;
+    const add = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Dodaj alias')!;
     add.click();
     fixture.detectChanges();
     setTextInput('#athlete-alias-0', 'Alka');
     submitAthleteForm();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Alias jest już używany');
-    expect((fixture.nativeElement.querySelector('#athlete-alias-0') as HTMLInputElement).value).toBe('Alka');
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-alias-0') as HTMLInputElement).value,
+    ).toBe('Alka');
   });
 
   it('preserves local query and sorting state after creating an athlete', async () => {
     await createPage();
     showInactive();
-    const sortButtons = fixture.nativeElement.querySelectorAll('.sort-button') as NodeListOf<HTMLButtonElement>;
+    const sortButtons = fixture.nativeElement.querySelectorAll(
+      '.sort-button',
+    ) as NodeListOf<HTMLButtonElement>;
     sortButtons[1].click();
     fixture.detectChanges();
     sortButtons[1].click();
@@ -583,7 +654,9 @@ describe('AthletesPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
-    expect((fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value).toBe('Jan');
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value,
+    ).toBe('Jan');
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Zawodnik o tym imieniu, nazwisku i roku urodzenia już istnieje.',
     );
@@ -612,16 +685,14 @@ describe('AthletesPage', () => {
     expect(fixture.nativeElement.querySelector('#athlete-first-name-error')?.textContent).toContain(
       'Wpisz od 1 do 100 znaków.',
     );
-    expect((fixture.nativeElement.querySelector('#athlete-last-name') as HTMLInputElement).value).toBe(
-      'Kowalski',
-    );
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-last-name') as HTMLInputElement).value,
+    ).toBe('Kowalski');
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
   });
 
   it('keeps the modal open and entered values after a general API failure', async () => {
-    const createAthlete = vi.fn(() =>
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    const createAthlete = vi.fn(() => throwError(() => new HttpErrorResponse({ status: 500 })));
     await createPage(undefined, { createAthlete });
     openCreate();
     setTextInput('#athlete-first-name', 'Jan');
@@ -633,9 +704,9 @@ describe('AthletesPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
-    expect((fixture.nativeElement.querySelector('#athlete-last-name') as HTMLInputElement).value).toBe(
-      'Kowalski',
-    );
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-last-name') as HTMLInputElement).value,
+    ).toBe('Kowalski');
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Nie udało się dodać zawodnika.',
     );
@@ -657,19 +728,21 @@ describe('AthletesPage', () => {
     await createPage();
     openEdit();
 
-    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain('Edytuj zawodnika');
-    expect((fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value).toBe(
-      'Jan',
+    expect(fixture.nativeElement.querySelector('#modal-title')?.textContent).toContain(
+      'Edytuj zawodnika',
     );
-    expect((fixture.nativeElement.querySelector('#athlete-last-name') as HTMLInputElement).value).toBe(
-      'Kowalski',
-    );
-    expect((fixture.nativeElement.querySelector('#athlete-birth-year') as HTMLInputElement).value).toBe(
-      '2010',
-    );
-    expect((fixture.nativeElement.querySelector('#athlete-gender') as HTMLSelectElement).value).toBe(
-      'MALE',
-    );
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value,
+    ).toBe('Jan');
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-last-name') as HTMLInputElement).value,
+    ).toBe('Kowalski');
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-birth-year') as HTMLInputElement).value,
+    ).toBe('2010');
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-gender') as HTMLSelectElement).value,
+    ).toBe('MALE');
     expect(fixture.nativeElement.querySelector('#athlete-form')).toBeTruthy();
     expect(api.getAll).toHaveBeenCalledTimes(1);
     expect(api.updateAthlete).not.toHaveBeenCalled();
@@ -702,22 +775,32 @@ describe('AthletesPage', () => {
   it('sends an explicit null when an administrator removes the training group', async () => {
     await createPage();
     openEdit();
-    const select = fixture.nativeElement.querySelector('#athlete-training-group') as HTMLSelectElement;
-    select.selectedIndex = [...select.options].findIndex((option) => option.text === 'Bez przypisanej grupy');
+    const select = fixture.nativeElement.querySelector(
+      '#athlete-training-group',
+    ) as HTMLSelectElement;
+    select.selectedIndex = [...select.options].findIndex(
+      (option) => option.text === 'Bez przypisanej grupy',
+    );
     select.dispatchEvent(new Event('change'));
     submitAthleteForm();
-    expect(api.updateAthlete).toHaveBeenCalledWith(activeAthlete.id,
-      expect.objectContaining({ trainingGroupId: null }));
+    expect(api.updateAthlete).toHaveBeenCalledWith(
+      activeAthlete.id,
+      expect.objectContaining({ trainingGroupId: null }),
+    );
   });
 
   it('edits an existing alias as part of the athlete update', async () => {
     await createPage(() => of([{ ...activeAthlete, aliases: ['Janek'] }, inactiveAthlete]));
     openEdit();
-    expect((fixture.nativeElement.querySelector('#athlete-alias-0') as HTMLInputElement).value).toBe('Janek');
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-alias-0') as HTMLInputElement).value,
+    ).toBe('Janek');
     setTextInput('#athlete-alias-0', 'Jan K.');
     submitAthleteForm();
-    expect(api.updateAthlete).toHaveBeenCalledWith(activeAthlete.id,
-      expect.objectContaining({ aliases: ['Jan K.'] }));
+    expect(api.updateAthlete).toHaveBeenCalledWith(
+      activeAthlete.id,
+      expect.objectContaining({ aliases: ['Jan K.'] }),
+    );
   });
 
   it('shows local validation errors in EDIT mode without sending an update', async () => {
@@ -755,18 +838,16 @@ describe('AthletesPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
-    expect((fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value).toBe(
-      'Anna',
-    );
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value,
+    ).toBe('Anna');
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Zawodnik o tym imieniu, nazwisku i roku urodzenia już istnieje.',
     );
   });
 
   it('keeps form open and values after update API failure', async () => {
-    const updateAthlete = vi.fn(() =>
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    const updateAthlete = vi.fn(() => throwError(() => new HttpErrorResponse({ status: 500 })));
     await createPage(undefined, { updateAthlete });
     openEdit();
     setTextInput('#athlete-first-name', 'Janusz');
@@ -775,9 +856,9 @@ describe('AthletesPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-athlete-form-modal')).toBeTruthy();
-    expect((fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value).toBe(
-      'Janusz',
-    );
+    expect(
+      (fixture.nativeElement.querySelector('#athlete-first-name') as HTMLInputElement).value,
+    ).toBe('Janusz');
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Nie udało się zapisać zmian zawodnika.',
     );
@@ -799,7 +880,9 @@ describe('AthletesPage', () => {
   it('preserves search, inactive filter, and sorting after successful edit', async () => {
     await createPage();
     showInactive();
-    const sortButtons = fixture.nativeElement.querySelectorAll('.sort-button') as NodeListOf<HTMLButtonElement>;
+    const sortButtons = fixture.nativeElement.querySelectorAll(
+      '.sort-button',
+    ) as NodeListOf<HTMLButtonElement>;
     sortButtons[1].click();
     fixture.detectChanges();
     setSearch('Kow');
@@ -837,9 +920,14 @@ describe('AthletesPage', () => {
     const queued = { runId: 5, athleteId: 1, status: 'QUEUED' };
     const dialog = () => fixture.nativeElement.querySelector('dialog.modal') as HTMLElement | null;
     const startButton = () => dialog()!.querySelector('.button--primary') as HTMLButtonElement;
-    const groups = [{ id: 1, name: 'Sprint' }, { id: 2, name: 'Skoki' }];
+    const groups = [
+      { id: 1, name: 'Sprint' },
+      { id: 2, name: 'Skoki' },
+    ];
 
-    async function openWindow(filteredGroups: number[] = []): Promise<Record<string, ReturnType<typeof vi.fn>>> {
+    async function openWindow(
+      filteredGroups: number[] = [],
+    ): Promise<Record<string, ReturnType<typeof vi.fn>>> {
       await createPage();
       const component = fixture.componentInstance;
       component.groups.set(groups as never);
@@ -855,9 +943,13 @@ describe('AthletesPage', () => {
       const select = dialog()!.querySelector('select') as HTMLSelectElement;
       select.value = '2';
       select.dispatchEvent(new Event('change'));
-      competitionApi['startGroupSync'].mockReturnValue(of({
-        groupId: 2, submitted: [], skipped: [{ athleteId: 99, reason: 'Brak identyfikatora PZLA' }],
-      }));
+      competitionApi['startGroupSync'].mockReturnValue(
+        of({
+          groupId: 2,
+          submitted: [],
+          skipped: [{ athleteId: 99, reason: 'Brak identyfikatora PZLA' }],
+        }),
+      );
       fixture.detectChanges();
       startButton().click();
       fixture.detectChanges();
@@ -876,7 +968,9 @@ describe('AthletesPage', () => {
 
     it('stays busy until the runs end, also after the window is closed', async () => {
       const competitionApi = await openWindow([1]);
-      competitionApi['startGroupSync'].mockReturnValue(of({ groupId: 1, submitted: [queued], skipped: [] }));
+      competitionApi['startGroupSync'].mockReturnValue(
+        of({ groupId: 1, submitted: [queued], skipped: [] }),
+      );
       competitionApi['getSyncStatus'] = vi.fn(() => of({ ...queued, status: 'SUCCEEDED' }));
       vi.useFakeTimers();
       try {
@@ -896,7 +990,9 @@ describe('AthletesPage', () => {
 
     it('allows another try after the start fails', async () => {
       const competitionApi = await openWindow([1]);
-      competitionApi['startGroupSync'].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+      competitionApi['startGroupSync'].mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 500 })),
+      );
       startButton().click();
       fixture.detectChanges();
       expect(dialog()!.querySelector('[role="alert"]')).toBeTruthy();

@@ -30,9 +30,11 @@ export function normalizeTimeInput(input: string, precision: 2 | 3 = 2): string 
   const match = /^(?:(\d+):)?(\d+)(?:,(\d{1,3}))?$/.exec(value);
   if (!match) return null;
   const [, minutes, seconds, fraction] = match;
-  if ((fraction && fraction.length > precision) || (minutes !== undefined && Number(seconds) > 59)) return null;
+  if ((fraction && fraction.length > precision) || (minutes !== undefined && Number(seconds) > 59))
+    return null;
   const secondsText = minutes !== undefined ? seconds.padStart(2, '0') : seconds;
-  const fractionText = fraction && fraction.length === 1 && !singleDotFraction ? `${fraction}0` : fraction;
+  const fractionText =
+    fraction && fraction.length === 1 && !singleDotFraction ? `${fraction}0` : fraction;
   return `${minutes === undefined ? '' : `${minutes}:`}${secondsText}${fractionText ? `,${fractionText}` : ''}`;
 }
 

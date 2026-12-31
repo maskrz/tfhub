@@ -40,15 +40,20 @@ export class SearchableSelectComponent implements ControlValueAccessor {
 
   get inputValue(): string {
     if (this.selectedValue()) {
-      return this.options.find((option) => option.value === this.selectedValue())?.label
-        ?? (this.query() || (this.isOpen() ? '' : this.unmatchedLabel));
+      return (
+        this.options.find((option) => option.value === this.selectedValue())?.label ??
+        (this.query() || (this.isOpen() ? '' : this.unmatchedLabel))
+      );
     }
     return this.query() || (this.isOpen() ? '' : this.unmatchedLabel);
   }
 
   get showUnmatched(): boolean {
-    return !!this.unmatchedLabel && !this.isOpen()
-      && !this.options.some((option) => option.value === this.selectedValue());
+    return (
+      !!this.unmatchedLabel &&
+      !this.isOpen() &&
+      !this.options.some((option) => option.value === this.selectedValue())
+    );
   }
 
   get filteredOptions(): SearchableSelectOption[] {
@@ -61,9 +66,13 @@ export class SearchableSelectComponent implements ControlValueAccessor {
     const previousValue = this.selectedValue();
     this.selectedValue.set(value ?? '');
     if (!value && previousValue) {
-      this.query.set(this.showAllOnFocus ? '' : this.selectedValue()
-        ? this.options.find((option) => option.value === this.selectedValue())?.label ?? ''
-        : this.query());
+      this.query.set(
+        this.showAllOnFocus
+          ? ''
+          : this.selectedValue()
+            ? (this.options.find((option) => option.value === this.selectedValue())?.label ?? '')
+            : this.query(),
+      );
     }
   }
 

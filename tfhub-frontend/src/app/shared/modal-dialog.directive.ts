@@ -6,7 +6,8 @@ export class ModalDialogDirective implements AfterViewInit, OnDestroy {
   private previousFocus: HTMLElement | null = null;
 
   ngAfterViewInit(): void {
-    this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (typeof this.dialog.showModal === 'function') {
       this.dialog.showModal();
     } else {

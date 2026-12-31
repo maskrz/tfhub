@@ -7,7 +7,9 @@
       <button type="button" class="button button--secondary" (click)="openGroupSync()">
         {{ groupSyncLoading() ? 'Synchronizacja w toku…' : 'Synchronizuj z PZLA' }}
       </button>
-      <button type="button" class="button button--primary" (click)="openCreateForm()">Dodaj zawodnika</button>
+      <button type="button" class="button button--primary" (click)="openCreateForm()">
+        Dodaj zawodnika
+      </button>
     </div>
   </div>
 
@@ -15,8 +17,12 @@
     <p class="feedback success" role="status" aria-live="polite">{{ message }}</p>
   }
 
-  <app-filter-bar searchLabel="Szukaj zawodnika" [(query)]="query" [activeCount]="activeFilterCount()"
-    [groupActive]="selectedGroupIds().length > 0">
+  <app-filter-bar
+    searchLabel="Szukaj zawodnika"
+    [(query)]="query"
+    [activeCount]="activeFilterCount()"
+    [groupActive]="selectedGroupIds().length > 0"
+  >
     <label class="filter-field gender-filter">
       <span>Płeć</span>
       <select
@@ -96,33 +102,76 @@
     </div>
   } @else if (visibleAthletes().length === 0) {
     <p class="feedback" role="status">
-      {{ hasSearchQuery ? 'Nie znaleziono zawodników pasujących do wyszukiwania.' : 'Brak zawodników do wyświetlenia.' }}
+      {{
+        hasSearchQuery
+          ? 'Nie znaleziono zawodników pasujących do wyszukiwania.'
+          : 'Brak zawodników do wyświetlenia.'
+      }}
     </p>
   } @else {
     <div class="table-surface">
       <table>
         <thead>
           <tr>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'name' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <th
+              scope="col"
+              [attr.aria-sort]="
+                sortColumn() === 'name'
+                  ? sortDirection() === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              "
+            >
               <button type="button" class="sort-button" (click)="sortBy('name')">
                 Zawodnik
-                <span class="sort-indicator" [class.active]="sortColumn() === 'name'" aria-hidden="true">
+                <span
+                  class="sort-indicator"
+                  [class.active]="sortColumn() === 'name'"
+                  aria-hidden="true"
+                >
                   {{ sortColumn() === 'name' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
             </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'birthYear' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <th
+              scope="col"
+              [attr.aria-sort]="
+                sortColumn() === 'birthYear'
+                  ? sortDirection() === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              "
+            >
               <button type="button" class="sort-button" (click)="sortBy('birthYear')">
                 Rok urodzenia
-                <span class="sort-indicator" [class.active]="sortColumn() === 'birthYear'" aria-hidden="true">
+                <span
+                  class="sort-indicator"
+                  [class.active]="sortColumn() === 'birthYear'"
+                  aria-hidden="true"
+                >
                   {{ sortColumn() === 'birthYear' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
             </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'gender' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <th
+              scope="col"
+              [attr.aria-sort]="
+                sortColumn() === 'gender'
+                  ? sortDirection() === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              "
+            >
               <button type="button" class="sort-button" (click)="sortBy('gender')">
                 Płeć
-                <span class="sort-indicator" [class.active]="sortColumn() === 'gender'" aria-hidden="true">
+                <span
+                  class="sort-indicator"
+                  [class.active]="sortColumn() === 'gender'"
+                  aria-hidden="true"
+                >
                   {{ sortColumn() === 'gender' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
@@ -147,7 +196,9 @@
                   type="button"
                   class="status-toggle"
                   role="switch"
-                  [attr.aria-label]="'Status zawodnika: ' + athlete.firstName + ' ' + athlete.lastName"
+                  [attr.aria-label]="
+                    'Status zawodnika: ' + athlete.firstName + ' ' + athlete.lastName
+                  "
                   [attr.aria-checked]="athlete.active"
                   [attr.aria-busy]="statusUpdatingId() === athlete.id"
                   [disabled]="statusUpdatingId() !== null"
@@ -183,28 +234,56 @@
 }
 
 @if (groupSyncOpen()) {
-  <dialog appModalDialog class="modal modal--small" aria-labelledby="group-sync-title"
-    (cancel)="$event.preventDefault(); groupSyncOpen.set(false)">
+  <dialog
+    appModalDialog
+    class="modal modal--small"
+    aria-labelledby="group-sync-title"
+    (cancel)="$event.preventDefault(); groupSyncOpen.set(false)"
+  >
     <header class="modal-header">
       <h2 id="group-sync-title">Synchronizuj z PZLA</h2>
-      <button type="button" class="button button--icon" aria-label="Zamknij" (click)="groupSyncOpen.set(false)">×</button>
+      <button
+        type="button"
+        class="button button--icon"
+        aria-label="Zamknij"
+        (click)="groupSyncOpen.set(false)"
+      >
+        ×
+      </button>
     </header>
     <div class="modal-content">
-      <p>Pobiera oficjalne wyniki zawodów dla zawodników wybranej grupy, którzy mają identyfikator PZLA.</p>
+      <p>
+        Pobiera oficjalne wyniki zawodów dla zawodników wybranej grupy, którzy mają identyfikator
+        PZLA.
+      </p>
       <label class="filter-field">
         <span>Grupa treningowa</span>
-        <select class="field-control select-with-arrow" [disabled]="groupSyncLoading()" (change)="setGroupSyncGroup($event)">
+        <select
+          class="field-control select-with-arrow"
+          [disabled]="groupSyncLoading()"
+          (change)="setGroupSyncGroup($event)"
+        >
           <option value="" [selected]="groupSyncGroupId() === null" disabled>Wybierz grupę</option>
           @for (group of groups(); track group.id) {
-            <option [value]="group.id" [selected]="group.id === groupSyncGroupId()">{{ group.name }}</option>
+            <option [value]="group.id" [selected]="group.id === groupSyncGroupId()">
+              {{ group.name }}
+            </option>
           }
         </select>
       </label>
       <label class="filter-field">
         <span>Zakres synchronizacji</span>
-        <select class="field-control select-with-arrow" [disabled]="groupSyncLoading()" (change)="setGroupSyncMode($event)">
-          <option value="CURRENT_SEASON" [selected]="groupSyncMode() === 'CURRENT_SEASON'">Aktualny sezon</option>
-          <option value="FULL_HISTORY" [selected]="groupSyncMode() === 'FULL_HISTORY'">Pełna dostępna historia</option>
+        <select
+          class="field-control select-with-arrow"
+          [disabled]="groupSyncLoading()"
+          (change)="setGroupSyncMode($event)"
+        >
+          <option value="CURRENT_SEASON" [selected]="groupSyncMode() === 'CURRENT_SEASON'">
+            Aktualny sezon
+          </option>
+          <option value="FULL_HISTORY" [selected]="groupSyncMode() === 'FULL_HISTORY'">
+            Pełna dostępna historia
+          </option>
         </select>
       </label>
       @if (groupSyncError(); as message) {
@@ -227,7 +306,9 @@
             @for (sync of groupSyncStatuses(); track sync.runId) {
               <li>
                 {{ athleteName(sync.athleteId) }} — {{ syncStatusLabel(sync.status) }}
-                @if (sync.status === 'FAILED' && sync.errorMessage) { <span>({{ sync.errorMessage }})</span> }
+                @if (sync.status === 'FAILED' && sync.errorMessage) {
+                  <span>({{ sync.errorMessage }})</span>
+                }
               </li>
             }
           </ul>
@@ -238,9 +319,16 @@
       }
     </div>
     <footer class="modal-footer">
-      <button type="button" class="button button--secondary" (click)="groupSyncOpen.set(false)">Zamknij</button>
-      <button type="button" class="button button--primary" [disabled]="groupSyncGroupId() === null || groupSyncLoading()"
-        [attr.aria-busy]="groupSyncLoading()" (click)="startGroupSync()">
+      <button type="button" class="button button--secondary" (click)="groupSyncOpen.set(false)">
+        Zamknij
+      </button>
+      <button
+        type="button"
+        class="button button--primary"
+        [disabled]="groupSyncGroupId() === null || groupSyncLoading()"
+        [attr.aria-busy]="groupSyncLoading()"
+        (click)="startGroupSync()"
+      >
         {{ groupSyncLoading() ? 'Synchronizowanie...' : 'Synchronizuj' }}
       </button>
     </footer>

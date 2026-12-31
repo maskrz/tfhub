@@ -18,7 +18,10 @@ import { HeaderComponent } from './header.component';
     <app-confirm-dialog />
   `,
   styles: `
-    :host { display: block; min-height: 100%; }
+    :host {
+      display: block;
+      min-height: 100%;
+    }
     .shell {
       background: #f2f4f8;
       color: #172033;
@@ -26,7 +29,9 @@ import { HeaderComponent } from './header.component';
       flex-direction: column;
       min-height: 100dvh;
     }
-    main { flex: 1; }
+    main {
+      flex: 1;
+    }
   `,
 })
 export class AppShellComponent {}

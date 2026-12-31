@@ -12,7 +12,9 @@
     <div class="form-error" role="alert">
       <p>{{ message }}</p>
       @if (!accessDenied()) {
-        <button type="button" class="button button--secondary" (click)="retry()">Spróbuj ponownie</button>
+        <button type="button" class="button button--secondary" (click)="retry()">
+          Spróbuj ponownie
+        </button>
       }
     </div>
   } @else if (training()) {
@@ -29,20 +31,40 @@
         <div class="details-grid">
           <div class="field">
             <label for="training-name">Nazwa <span aria-hidden="true">*</span></label>
-            <input id="training-name" class="field-control" type="text" maxlength="255" [formControl]="form.controls.name" />
+            <input
+              id="training-name"
+              class="field-control"
+              type="text"
+              maxlength="255"
+              [formControl]="form.controls.name"
+            />
             @if (fieldError(form.controls.name, 'Wpisz nazwę treningu.', ''); as message) {
               <span class="field-error">{{ message }}</span>
             }
           </div>
           <div class="field">
             <label for="training-date">Data</label>
-            <input id="training-date" class="field-control" type="date" [formControl]="form.controls.trainingDate" />
-            @if (fieldError(form.controls.trainingDate, 'Wybierz prawidłową datę.', 'Wybierz prawidłową datę.'); as message) {
+            <input
+              id="training-date"
+              class="field-control"
+              type="date"
+              [formControl]="form.controls.trainingDate"
+            />
+            @if (
+              fieldError(
+                form.controls.trainingDate,
+                'Wybierz prawidłową datę.',
+                'Wybierz prawidłową datę.'
+              );
+              as message
+            ) {
               <span class="field-error">{{ message }}</span>
             }
           </div>
           <div class="field">
-            <label for="training-assignment-type">Sposób przypisania <span aria-hidden="true">*</span></label>
+            <label for="training-assignment-type"
+              >Sposób przypisania <span aria-hidden="true">*</span></label
+            >
             <select
               id="training-assignment-type"
               class="field-control select-with-arrow"
@@ -106,7 +128,9 @@
             <h2 id="sections-heading">Sekcje treningu</h2>
             <p>Zmień kolejność, tytuły i opisy poszczególnych części.</p>
           </div>
-          <button type="button" class="button button--secondary" (click)="addSection()">Dodaj sekcję</button>
+          <button type="button" class="button button--secondary" (click)="addSection()">
+            Dodaj sekcję
+          </button>
         </div>
 
         @if (sections.hasError('minlength') && attemptedSubmit()) {
@@ -114,30 +138,67 @@
         }
 
         @for (section of sections.controls; track section; let sectionIndex = $index) {
-          <article class="definition-card" [attr.aria-labelledby]="'training-section-heading-' + sectionIndex">
+          <article
+            class="definition-card"
+            [attr.aria-labelledby]="'training-section-heading-' + sectionIndex"
+          >
             <div class="definition-heading">
-              <h3 [id]="'training-section-heading-' + sectionIndex">Sekcja {{ sectionIndex + 1 }}</h3>
+              <h3 [id]="'training-section-heading-' + sectionIndex">
+                Sekcja {{ sectionIndex + 1 }}
+              </h3>
               <div class="item-actions">
-                <button type="button" class="button button--secondary segment-action-button"
+                <button
+                  type="button"
+                  class="button button--secondary segment-action-button"
                   [attr.aria-label]="'Przenieś sekcję ' + (sectionIndex + 1) + ' w górę'"
-                  [disabled]="sectionIndex === 0" (click)="moveSection(sectionIndex, -1)">↑</button>
-                <button type="button" class="button button--secondary segment-action-button"
+                  [disabled]="sectionIndex === 0"
+                  (click)="moveSection(sectionIndex, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="button button--secondary segment-action-button"
                   [attr.aria-label]="'Przenieś sekcję ' + (sectionIndex + 1) + ' w dół'"
-                  [disabled]="sectionIndex === sections.length - 1" (click)="moveSection(sectionIndex, 1)">↓</button>
-                <button type="button" class="button button--secondary remove-button segment-action-button"
-                  [disabled]="sections.length === 1" (click)="removeSection(sectionIndex)">Usuń</button>
+                  [disabled]="sectionIndex === sections.length - 1"
+                  (click)="moveSection(sectionIndex, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  class="button button--secondary remove-button segment-action-button"
+                  [disabled]="sections.length === 1"
+                  (click)="removeSection(sectionIndex)"
+                >
+                  Usuń
+                </button>
               </div>
             </div>
             <div class="field">
-              <label [for]="'section-title-' + sectionIndex">Tytuł <span aria-hidden="true">*</span></label>
-              <input class="field-control" type="text" [id]="'section-title-' + sectionIndex" [formControl]="section.controls.title" />
+              <label [for]="'section-title-' + sectionIndex"
+                >Tytuł <span aria-hidden="true">*</span></label
+              >
+              <input
+                class="field-control"
+                type="text"
+                [id]="'section-title-' + sectionIndex"
+                [formControl]="section.controls.title"
+              />
               @if (fieldError(section.controls.title, 'Wpisz tytuł sekcji.', ''); as message) {
                 <span class="field-error">{{ message }}</span>
               }
             </div>
             <div class="field">
-              <label [for]="'section-content-' + sectionIndex">Opis <span aria-hidden="true">*</span></label>
-              <textarea class="field-control field-control--auto-grow" rows="4" [id]="'section-content-' + sectionIndex" [formControl]="section.controls.content"></textarea>
+              <label [for]="'section-content-' + sectionIndex"
+                >Opis <span aria-hidden="true">*</span></label
+              >
+              <textarea
+                class="field-control field-control--auto-grow"
+                rows="4"
+                [id]="'section-content-' + sectionIndex"
+                [formControl]="section.controls.content"
+              ></textarea>
               @if (fieldError(section.controls.content, 'Wpisz opis sekcji.', ''); as message) {
                 <span class="field-error">{{ message }}</span>
               }
@@ -149,7 +210,12 @@
       <section class="form-section">
         <div class="field">
           <label for="equipment">Sprzęt</label>
-          <textarea id="equipment" class="field-control" rows="4" formControlName="equipment"></textarea>
+          <textarea
+            id="equipment"
+            class="field-control"
+            rows="4"
+            formControlName="equipment"
+          ></textarea>
         </div>
       </section>
 

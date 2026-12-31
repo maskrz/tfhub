@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { TrainingImportsApiService } from './training-imports-api.service';
 
@@ -28,14 +37,17 @@ export class TrainingImportRejectConfirmationComponent implements AfterViewInit 
     if (this.rejecting()) return;
     this.errorMessage.set(null);
     this.rejecting.set(true);
-    this.api.reject(this.importId()).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.rejecting.set(false)),
-    ).subscribe(() => this.rejected.emit());
+    this.api
+      .reject(this.importId())
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.rejecting.set(false)),
+      )
+      .subscribe(() => this.rejected.emit());
   }
 
   cancel(): void {

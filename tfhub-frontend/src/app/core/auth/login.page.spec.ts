@@ -22,8 +22,12 @@ describe('LoginPage shared controls', () => {
     fixture.detectChanges();
 
     const inputs = fixture.nativeElement.querySelectorAll('input') as NodeListOf<HTMLInputElement>;
-    const submit = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
-    expect(Array.from(inputs).every((input) => input.classList.contains('field-control'))).toBe(true);
+    const submit = fixture.nativeElement.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement;
+    expect(Array.from(inputs).every((input) => input.classList.contains('field-control'))).toBe(
+      true,
+    );
     expect(submit.classList.contains('button--primary')).toBe(true);
     expect(submit.disabled).toBe(true);
 

@@ -12,10 +12,19 @@ import { AccountFormModalComponent } from './account-form-modal.component';
 import { AccountFormMode } from './account-form.component';
 import { ResetAccountPasswordModalComponent } from './reset-account-password-modal.component';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
-import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
+import {
+  ActiveFilter,
+  StatusFilterComponent,
+  matchesActiveFilter,
+} from '../../shared/status-filter.component';
 
 @Component({
-  imports: [FilterBarComponent, StatusFilterComponent, AccountFormModalComponent, ResetAccountPasswordModalComponent],
+  imports: [
+    FilterBarComponent,
+    StatusFilterComponent,
+    AccountFormModalComponent,
+    ResetAccountPasswordModalComponent,
+  ],
   selector: 'app-accounts-page',
   templateUrl: './accounts.page.html',
   styleUrl: './accounts.page.scss',
@@ -34,15 +43,22 @@ export class AccountsPage implements OnInit {
   readonly selectedAccount = signal<AccountResponse | null>(null);
   readonly resetAccount = signal<AccountResponse | null>(null);
   readonly statusUpdatingId = signal<number | null>(null);
-  readonly activeFilterCount = computed(() => [this.roleFilter(), this.activeFilter()].filter(Boolean).length);
+  readonly activeFilterCount = computed(
+    () => [this.roleFilter(), this.activeFilter()].filter(Boolean).length,
+  );
   readonly visibleAccounts = computed(() => {
     const username = this.usernameFilter().trim().toLocaleLowerCase('pl');
     const role = this.roleFilter();
     const active = this.activeFilter();
 
     return this.accounts().filter((account) => {
-      if (username && !`${account.username} ${account.firstName ?? ''} ${account.lastName ?? ''}`
-        .toLocaleLowerCase('pl').includes(username)) return false;
+      if (
+        username &&
+        !`${account.username} ${account.firstName ?? ''} ${account.lastName ?? ''}`
+          .toLocaleLowerCase('pl')
+          .includes(username)
+      )
+        return false;
       if (role && !account.roles.includes(role)) return false;
       if (!matchesActiveFilter(active, account.active)) return false;
       return true;
@@ -115,12 +131,16 @@ export class AccountsPage implements OnInit {
       this.changeStatus(account, true);
       return;
     }
-    this.confirm.ask({
-      title: `Dezaktywować konto „${account.username}”?`,
-      message: 'Użytkownik nie będzie mógł się zalogować. Konto i jego przypisania pozostaną zachowane.',
-      confirmLabel: 'Dezaktywuj konto',
-      danger: true,
-    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.changeStatus(account, false));
+    this.confirm
+      .ask({
+        title: `Dezaktywować konto „${account.username}”?`,
+        message:
+          'Użytkownik nie będzie mógł się zalogować. Konto i jego przypisania pozostaną zachowane.',
+        confirmLabel: 'Dezaktywuj konto',
+        danger: true,
+      })
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.changeStatus(account, false));
   }
 
   retry(): void {
@@ -143,50 +163,63 @@ export class AccountsPage implements OnInit {
   trainingGroupNames(account: AccountResponse): string {
     return account.trainingGroups.length
       ? account.trainingGroups
-        .map((group) => group.mainTrainer ? `${group.name} (trener główny)` : group.name).join(', ')
+          .map((group) => (group.mainTrainer ? `${group.name} (trener główny)` : group.name))
+          .join(', ')
       : 'Brak grup';
   }
 
   private loadAccounts(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.api.getAll().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.accounts.set([]);
-        this.errorMessage.set(this.getErrorMessage(error, 'list'));
-        return EMPTY;
-      }),
-      finalize(() => this.loading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((accounts) => this.accounts.set(accounts));
+    this.api
+      .getAll()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.accounts.set([]);
+          this.errorMessage.set(this.getErrorMessage(error, 'list'));
+          return EMPTY;
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((accounts) => this.accounts.set(accounts));
   }
 
   private changeStatus(account: AccountResponse, active: boolean): void {
     if (this.statusUpdatingId() !== null) return;
     this.statusError.set(null);
     this.statusUpdatingId.set(account.id);
-    this.api.changeStatus(account.id, { active }).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.statusError.set(this.getErrorMessage(error, 'status'));
-        return EMPTY;
-      }),
-      finalize(() => this.statusUpdatingId.set(null)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.successMessage.set(active ? 'Konto zostało aktywowane.' : 'Konto zostało dezaktywowane.');
-      this.loadAccounts();
-    });
+    this.api
+      .changeStatus(account.id, { active })
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.statusError.set(this.getErrorMessage(error, 'status'));
+          return EMPTY;
+        }),
+        finalize(() => this.statusUpdatingId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.successMessage.set(
+          active ? 'Konto zostało aktywowane.' : 'Konto zostało dezaktywowane.',
+        );
+        this.loadAccounts();
+      });
   }
 
   private getErrorMessage(error: unknown, operation: 'list' | 'status'): string {
-    if (!(error instanceof HttpErrorResponse)) return 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.';
+    if (!(error instanceof HttpErrorResponse))
+      return 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.';
     const body = error.error as { title?: string; detail?: string } | null;
     if (error.status === 401) return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
     if (error.status === 403) return 'Brak uprawnień do zarządzania kontami.';
-    if (operation === 'status' && error.status === 409
-      && body?.title === 'Administrator required') {
+    if (
+      operation === 'status' &&
+      error.status === 409 &&
+      body?.title === 'Administrator required'
+    ) {
       return 'Nie można dezaktywować ostatniego aktywnego administratora.';
     }
     if (operation === 'status' && error.status === 409 && body?.title === 'Main trainer required') {

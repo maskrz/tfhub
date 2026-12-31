@@ -39,14 +39,16 @@ const overview: DashboardOverview = {
 const records = (testId: number): ClubRecords => ({
   testId,
   season: null,
-  FEMALE: [{
-    place: 1,
-    athleteId: 5,
-    athleteName: 'Anna Kowalska',
-    value: 12.34,
-    unit: 's',
-    resultDate: '2025-06-12',
-  }],
+  FEMALE: [
+    {
+      place: 1,
+      athleteId: 5,
+      athleteName: 'Anna Kowalska',
+      value: 12.34,
+      unit: 's',
+      resultDate: '2025-06-12',
+    },
+  ],
   MALE: [],
 });
 
@@ -71,7 +73,10 @@ describe('DashboardPage', () => {
         { provide: StatisticsApiService, useValue: statistics },
         { provide: AthletesApiService, useValue: athletesApi },
         { provide: TestsApiService, useValue: testsApi },
-        { provide: TrainingsApiService, useValue: { getDue: () => of({ today: [], overdue: [], overdueCount: 0 }) } },
+        {
+          provide: TrainingsApiService,
+          useValue: { getDue: () => of({ today: [], overdue: [], overdueCount: 0 }) },
+        },
         { provide: TrainingImportsApiService, useValue: { getActive: () => of([]) } },
         { provide: TestingSessionsApiService, useValue: { running: () => of([]) } },
         provideRouter([]),
@@ -88,12 +93,23 @@ describe('DashboardPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Aktywni zawodnicy');
     expect(fixture.nativeElement.textContent).toContain('Anna Kowalska');
     expect(fixture.nativeElement.querySelectorAll('.record-card table thead th').length).toBe(8);
-    const tableRegions = fixture.nativeElement.querySelectorAll('.table-scroll[role="region"][tabindex="0"]') as NodeListOf<HTMLElement>;
+    const tableRegions = fixture.nativeElement.querySelectorAll(
+      '.table-scroll[role="region"][tabindex="0"]',
+    ) as NodeListOf<HTMLElement>;
     expect([...tableRegions].map((region) => region.getAttribute('aria-label'))).toEqual([
-      'Ranking kobiet', 'Ranking mężczyzn', 'Ostatnie wyniki',
+      'Ranking kobiet',
+      'Ranking mężczyzn',
+      'Ostatnie wyniki',
     ]);
-    const recent = fixture.nativeElement.querySelectorAll('.recent-section th') as NodeListOf<HTMLElement>;
-    expect([...recent].map((cell) => cell.textContent)).toEqual(['Data', 'Zawodnik', 'Wynik', 'Test']);
+    const recent = fixture.nativeElement.querySelectorAll(
+      '.recent-section th',
+    ) as NodeListOf<HTMLElement>;
+    expect([...recent].map((cell) => cell.textContent)).toEqual([
+      'Data',
+      'Zawodnik',
+      'Wynik',
+      'Test',
+    ]);
     expect(fixture.nativeElement.querySelector('app-result-form-modal')).toBeNull();
   });
 
@@ -134,9 +150,7 @@ describe('DashboardPage', () => {
   it('ignores stale record responses after the selection changes', () => {
     const first = new Subject<ClubRecords>();
     const latest = new Subject<ClubRecords>();
-    statistics.getClubRecords
-      .mockReturnValueOnce(first)
-      .mockReturnValueOnce(latest);
+    statistics.getClubRecords.mockReturnValueOnce(first).mockReturnValueOnce(latest);
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
 
@@ -144,21 +158,25 @@ describe('DashboardPage', () => {
     testInput.value = 'skok';
     testInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('[role="option"][data-value="9"]') as HTMLButtonElement).click();
-        latest.next(records(9));
-        first.next(records(8));
+    (
+      fixture.nativeElement.querySelector('[role="option"][data-value="9"]') as HTMLButtonElement
+    ).click();
+    latest.next(records(9));
+    first.next(records(8));
     fixture.detectChanges();
 
     expect(fixture.componentInstance.records()?.testId).toBe(9);
   });
 
   it('does not request records when no tests are available', () => {
-    statistics.getDashboardOverview.mockReturnValue(of({
-      activeAthleteCount: 0,
-      availableTests: [],
-      availableSeasons: [],
-      recentResults: [],
-    }));
+    statistics.getDashboardOverview.mockReturnValue(
+      of({
+        activeAthleteCount: 0,
+        availableTests: [],
+        availableSeasons: [],
+        recentResults: [],
+      }),
+    );
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
     expect(statistics.getClubRecords).not.toHaveBeenCalled();
@@ -224,7 +242,9 @@ describe('DashboardPage', () => {
   });
 
   it('shows the overview when the group list cannot be loaded', () => {
-    TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal({ roles: ['COACH'] }) } });
+    TestBed.overrideProvider(AuthService, {
+      useValue: { currentUser: signal({ roles: ['COACH'] }) },
+    });
     TestBed.overrideProvider(TrainingGroupsApiService, {
       useValue: { getAccessible: () => throwError(() => new HttpErrorResponse({ status: 500 })) },
     });

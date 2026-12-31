@@ -1,79 +1,213 @@
 <main class="testing">
   <div class="page-heading">
     <h1>Testy</h1>
-    @if (canCreate) { <a class="button button--primary new-session" routerLink="/testing-sessions/new">Dodaj sesję</a> }
+    @if (canCreate) {
+      <a class="button button--primary new-session" routerLink="/testing-sessions/new"
+        >Dodaj sesję</a
+      >
+    }
   </div>
   <app-test-tabs />
-  @if (error(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
-  @if (deletionMessage(); as message) { <p class="feedback success" role="status">{{ message }}</p> }
-  <app-filter-bar searchLabel="Szukaj sesji" [query]="query()" (queryChange)="onQueryChange($event)" [activeCount]="activeFilterCount()">
+  @if (error(); as message) {
+    <p class="feedback error" role="alert">{{ message }}</p>
+  }
+  @if (deletionMessage(); as message) {
+    <p class="feedback success" role="status">{{ message }}</p>
+  }
+  <app-filter-bar
+    searchLabel="Szukaj sesji"
+    [query]="query()"
+    (queryChange)="onQueryChange($event)"
+    [activeCount]="activeFilterCount()"
+  >
     <div class="filter-range" role="group" aria-label="Filtruj według daty">
-    <label class="filter-field"><span>Od</span>
-      <input class="field-control" type="date" aria-label="Data sesji od" [value]="dateFrom()" (input)="onDateChange($event, 'from')">
-    </label>
-    <label class="filter-field"><span>Do</span>
-      <input class="field-control" type="date" aria-label="Data sesji do" [value]="dateTo()" (input)="onDateChange($event, 'to')">
-    </label>
+      <label class="filter-field"
+        ><span>Od</span>
+        <input
+          class="field-control"
+          type="date"
+          aria-label="Data sesji od"
+          [value]="dateFrom()"
+          (input)="onDateChange($event, 'from')"
+        />
+      </label>
+      <label class="filter-field"
+        ><span>Do</span>
+        <input
+          class="field-control"
+          type="date"
+          aria-label="Data sesji do"
+          [value]="dateTo()"
+          (input)="onDateChange($event, 'to')"
+        />
+      </label>
     </div>
-    <label class="filter-field"><span>Status</span>
-      <select class="field-control select-with-arrow" aria-label="Filtruj według statusu"
-        [value]="statusFilter()" (change)="onStatusChange($event)">
-        <option value="">Wszystkie statusy</option><option value="DRAFT">Przygotowanie</option>
-        <option value="ACTIVE">Aktywne</option><option value="COMPLETED">Zakończone</option>
+    <label class="filter-field"
+      ><span>Status</span>
+      <select
+        class="field-control select-with-arrow"
+        aria-label="Filtruj według statusu"
+        [value]="statusFilter()"
+        (change)="onStatusChange($event)"
+      >
+        <option value="">Wszystkie statusy</option>
+        <option value="DRAFT">Przygotowanie</option>
+        <option value="ACTIVE">Aktywne</option>
+        <option value="COMPLETED">Zakończone</option>
       </select>
     </label>
   </app-filter-bar>
   @if (list.loading()) {
     <p class="feedback" role="status">Ładowanie sesji z matą...</p>
   } @else if (error()) {
-    <button class="button button--primary" type="button" (click)="list.load()">Spróbuj ponownie</button>
+    <button class="button button--primary" type="button" (click)="list.load()">
+      Spróbuj ponownie
+    </button>
   } @else if (list.items().length === 0) {
-    <p class="feedback" role="status">{{ hasActiveFilters() ? 'Nie znaleziono sesji pasujących do filtrów.' : 'Brak sesji z matą do wyświetlenia.' }}</p>
+    <p class="feedback" role="status">
+      {{
+        hasActiveFilters()
+          ? 'Nie znaleziono sesji pasujących do filtrów.'
+          : 'Brak sesji z matą do wyświetlenia.'
+      }}
+    </p>
   } @else {
     <p class="list-count" role="status">Pokazano {{ list.items().length }} z {{ list.total() }}</p>
-    <div class="session-list" role="region" aria-label="Lista sesji z matą" tabindex="0"
-      [class.refreshing]="list.refreshing()" [attr.aria-busy]="list.refreshing()">
+    <div
+      class="session-list"
+      role="region"
+      aria-label="Lista sesji z matą"
+      tabindex="0"
+      [class.refreshing]="list.refreshing()"
+      [attr.aria-busy]="list.refreshing()"
+    >
       <table>
-        <thead><tr>
-          <th scope="col" [attr.aria-sort]="sortColumn() === 'TEST' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-            <button type="button" class="sort-button" (click)="sortBy('TEST')">Test <span [class.active]="sortColumn() === 'TEST'" aria-hidden="true">{{ sortColumn() === 'TEST' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
-          </th>
-          <th scope="col" [attr.aria-sort]="sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-            <button type="button" class="sort-button" (click)="sortBy('DATE')">Data <span [class.active]="sortColumn() === 'DATE'" aria-hidden="true">{{ sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
-          </th>
-          <th scope="col">Trener</th>
-          <th scope="col" [attr.aria-sort]="sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-            <button type="button" class="sort-button" (click)="sortBy('PARTICIPANTS')">Liczba uczestników <span [class.active]="sortColumn() === 'PARTICIPANTS'" aria-hidden="true">{{ sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
-          </th>
-          <th scope="col">Status</th><th scope="col" aria-label="Akcje"></th>
-        </tr></thead>
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              [attr.aria-sort]="
+                sortColumn() === 'TEST'
+                  ? sortDirection() === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              "
+            >
+              <button type="button" class="sort-button" (click)="sortBy('TEST')">
+                Test
+                <span [class.active]="sortColumn() === 'TEST'" aria-hidden="true">{{
+                  sortColumn() === 'TEST' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th
+              scope="col"
+              [attr.aria-sort]="
+                sortColumn() === 'DATE'
+                  ? sortDirection() === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              "
+            >
+              <button type="button" class="sort-button" (click)="sortBy('DATE')">
+                Data
+                <span [class.active]="sortColumn() === 'DATE'" aria-hidden="true">{{
+                  sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col">Trener</th>
+            <th
+              scope="col"
+              [attr.aria-sort]="
+                sortColumn() === 'PARTICIPANTS'
+                  ? sortDirection() === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              "
+            >
+              <button type="button" class="sort-button" (click)="sortBy('PARTICIPANTS')">
+                Liczba uczestników
+                <span [class.active]="sortColumn() === 'PARTICIPANTS'" aria-hidden="true">{{
+                  sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col">Status</th>
+            <th scope="col" aria-label="Akcje"></th>
+          </tr>
+        </thead>
         <tbody>
           @for (item of list.items(); track item.id) {
             <tr>
-              <td data-label="Test"><a class="session-link" [routerLink]="['/testing-sessions', item.id]"><strong>{{ item.testName }}</strong></a><span class="session-protocol">{{ item.protocol }}@if (item.groups.length) { · {{ groupNames(item) }} }</span></td>
+              <td data-label="Test">
+                <a class="session-link" [routerLink]="['/testing-sessions', item.id]"
+                  ><strong>{{ item.testName }}</strong></a
+                ><span class="session-protocol"
+                  >{{ item.protocol }}
+                  @if (item.groups.length) {
+                    · {{ groupNames(item) }}
+                  }
+                </span>
+              </td>
               <td data-label="Data">{{ formatDate(item.date) }}</td>
               <td data-label="Trener">{{ item.ownerName }}</td>
               <td data-label="Liczba uczestników">{{ item.participantCount }}</td>
-              <td data-label="Status"><span class="status-badge" [class.status-badge--completed]="item.status === 'COMPLETED'">{{ statusLabel(item.status) }}</span></td>
-              <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
-                <a class="button button--secondary" [routerLink]="['/testing-sessions', item.id]" [attr.aria-label]="'Otwórz sesję: ' + item.testName + ', ' + formatDate(item.date)">Otwórz</a>
-                @if (item.canDelete) {
-                <button class="icon-button delete-session-button" type="button" title="Usuń" [attr.aria-label]="'Usuń sesję: ' + item.testName + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
-                  <app-trash-icon />
-                </button>
-                }
-              </div></td>
+              <td data-label="Status">
+                <span
+                  class="status-badge"
+                  [class.status-badge--completed]="item.status === 'COMPLETED'"
+                  >{{ statusLabel(item.status) }}</span
+                >
+              </td>
+              <td data-label="Akcje" class="session-actions">
+                <div class="session-action-buttons">
+                  <a
+                    class="button button--secondary"
+                    [routerLink]="['/testing-sessions', item.id]"
+                    [attr.aria-label]="
+                      'Otwórz sesję: ' + item.testName + ', ' + formatDate(item.date)
+                    "
+                    >Otwórz</a
+                  >
+                  @if (item.canDelete) {
+                    <button
+                      class="icon-button delete-session-button"
+                      type="button"
+                      title="Usuń"
+                      [attr.aria-label]="
+                        'Usuń sesję: ' + item.testName + ', ' + formatDate(item.date)
+                      "
+                      (click)="deletionMessage.set(null); sessionToDelete.set(item)"
+                    >
+                      <app-trash-icon />
+                    </button>
+                  }
+                </div>
+              </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
-    <app-load-more [shown]="list.items().length" [total]="list.total()" [loading]="list.loadingMore()"
-      [failed]="list.loadMoreFailed()" (more)="list.loadMore()" />
+    <app-load-more
+      [shown]="list.items().length"
+      [total]="list.total()"
+      [loading]="list.loadingMore()"
+      [failed]="list.loadMoreFailed()"
+      (more)="list.loadMore()"
+    />
   }
 </main>
 @if (sessionToDelete(); as item) {
   <app-testing-session-delete-confirmation
-    [session]="item" [testName]="item.testName" [date]="formatDate(item.date)"
-    (deleted)="deleted()" (cancelled)="sessionToDelete.set(null)" />
+    [session]="item"
+    [testName]="item.testName"
+    [date]="formatDate(item.date)"
+    (deleted)="deleted()"
+    (cancelled)="sessionToDelete.set(null)"
+  />
 }

@@ -71,8 +71,9 @@ describe('CompetitionEventsPage', () => {
     api.changeEventStatus.mockReturnValueOnce(throwError(() => new Error('failure')));
     (fixture.nativeElement.querySelector('[role="switch"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
-      .toContain('Nie udało się zmienić statusu konkurencji.');
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'Nie udało się zmienić statusu konkurencji.',
+    );
   });
 
   it('opens the event editor from the row', () => {
@@ -90,7 +91,8 @@ describe('CompetitionEventsPage', () => {
   it('does not close the event editor on Escape while saving', () => {
     fixture.componentInstance.openCreate();
     fixture.detectChanges();
-    const form = fixture.debugElement.query(By.directive(CompetitionEventFormComponent)).componentInstance as CompetitionEventFormComponent;
+    const form = fixture.debugElement.query(By.directive(CompetitionEventFormComponent))
+      .componentInstance as CompetitionEventFormComponent;
     form.saving.set(true);
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     const event = new Event('cancel', { cancelable: true });

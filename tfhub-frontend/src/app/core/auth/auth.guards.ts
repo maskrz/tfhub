@@ -15,7 +15,10 @@ function userGuard(
     return auth.ensureSession().pipe(
       map((user) => {
         if (!user) {
-          return router.createUrlTree(['/login'], returnAfterLogin ? { queryParams: { returnUrl: state.url } } : {});
+          return router.createUrlTree(
+            ['/login'],
+            returnAfterLogin ? { queryParams: { returnUrl: state.url } } : {},
+          );
         }
         const result = check(user, state.url.split(/[?#]/, 1)[0]);
         return result === true ? true : router.parseUrl(result);
@@ -27,15 +30,23 @@ function userGuard(
 
 export const authenticatedGuard: CanActivateFn = userGuard(() => true, true);
 
-export const athleteProfileGuard: CanActivateFn = userGuard((user, path) =>
-  isStaff(user) || path === `/athletes/${user.athleteId}` ? true : homeUrl(user), true);
+export const athleteProfileGuard: CanActivateFn = userGuard(
+  (user, path) => (isStaff(user) || path === `/athletes/${user.athleteId}` ? true : homeUrl(user)),
+  true,
+);
 
 export const homeGuard: CanActivateFn = userGuard((user) => homeUrl(user));
 
 /** Viewing sports data. */
-export const staffGuard: CanActivateFn = userGuard((user) => isStaff(user) ? true : homeUrl(user));
+export const staffGuard: CanActivateFn = userGuard((user) =>
+  isStaff(user) ? true : homeUrl(user),
+);
 
 /** Changing training data, which administrators may only view. */
-export const coachGuard: CanActivateFn = userGuard((user) => hasRole(user, 'COACH') ? true : homeUrl(user));
+export const coachGuard: CanActivateFn = userGuard((user) =>
+  hasRole(user, 'COACH') ? true : homeUrl(user),
+);
 
-export const adminGuard: CanActivateFn = userGuard((user) => hasRole(user, 'ADMIN') ? true : homeUrl(user));
+export const adminGuard: CanActivateFn = userGuard((user) =>
+  hasRole(user, 'ADMIN') ? true : homeUrl(user),
+);

@@ -75,10 +75,7 @@ export interface CreateTrainingResponse {
 }
 
 export type TrainingExecutionStatus =
-  | 'PENDING'
-  | 'RECORDED'
-  | 'COMPLETED_WITHOUT_RESULT'
-  | 'NOT_COMPLETED';
+  'PENDING' | 'RECORDED' | 'COMPLETED_WITHOUT_RESULT' | 'NOT_COMPLETED';
 
 export interface TrainingExecutionDetails {
   id: number;

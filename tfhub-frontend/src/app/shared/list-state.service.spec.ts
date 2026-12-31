@@ -12,7 +12,8 @@ class ListPage {
   readonly restored = this.state.restore<string>('list', /^\/list\/\d+$/);
 
   constructor() {
-    if (this.restored !== 'state') inject(DestroyRef).onDestroy(() => this.state.save('list', 'state'));
+    if (this.restored !== 'state')
+      inject(DestroyRef).onDestroy(() => this.state.save('list', 'state'));
   }
 }
 
@@ -27,8 +28,11 @@ describe('ListStateService', () => {
     user.set({ userId: 1 });
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'list', component: ListPage }, { path: 'list/:id', component: OtherPage },
-          { path: 'other', component: OtherPage }]),
+        provideRouter([
+          { path: 'list', component: ListPage },
+          { path: 'list/:id', component: OtherPage },
+          { path: 'other', component: OtherPage },
+        ]),
         { provide: AuthService, useValue: { currentUser: user } },
       ],
     });

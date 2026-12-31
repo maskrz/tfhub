@@ -20,7 +20,8 @@ const otherSession = {
 describe('SessionManagementPage', () => {
   it('displays the current and other sessions and refreshes after revoking one', async () => {
     const auth = {
-      getSessions: vi.fn()
+      getSessions: vi
+        .fn()
         .mockReturnValueOnce(of([currentSession, otherSession]))
         .mockReturnValueOnce(of([currentSession])),
       revokeSession: vi.fn(() => of(void 0)),
@@ -41,7 +42,9 @@ describe('SessionManagementPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Ostatnia aktywność:');
     expect(fixture.nativeElement.textContent).not.toContain('current-handle');
 
-    const revokeButton = fixture.nativeElement.querySelectorAll('.session-card button')[1] as HTMLButtonElement;
+    const revokeButton = fixture.nativeElement.querySelectorAll(
+      '.session-card button',
+    )[1] as HTMLButtonElement;
     revokeButton.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -91,7 +94,9 @@ describe('SessionManagementPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Nie udało się wczytać listy urządzeń');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Nie udało się wczytać listy urządzeń',
+    );
   });
 
   it('shows an error when a revoke request fails', async () => {
@@ -113,6 +118,8 @@ describe('SessionManagementPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Nie udało się wylogować urządzenia');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Nie udało się wylogować urządzenia',
+    );
   });
 });

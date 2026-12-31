@@ -6,7 +6,8 @@ import { TrainingEditPage } from './training-edit.page';
 import { EditTrainingRequest, TrainingDetails, UpdateTrainingResponse } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 
-const training: TrainingDetails = { canManage: true,
+const training: TrainingDetails = {
+  canManage: true,
   id: 12,
   name: 'Trening szybkościowy',
   trainingDate: '2026-11-11',
@@ -14,16 +15,18 @@ const training: TrainingDetails = { canManage: true,
   trainingGroup: { id: 3, name: 'Sprint' },
   assignmentType: 'GROUP',
   assignedAthletes: [],
-  definitions: [{
-    id: 5,
-    name: 'Główna',
-    sequenceNumber: 1,
-    segments: [
-      { id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 },
-      { id: 9, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null },
-    ],
-    participations: [],
-  }],
+  definitions: [
+    {
+      id: 5,
+      name: 'Główna',
+      sequenceNumber: 1,
+      segments: [
+        { id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 },
+        { id: 9, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null },
+      ],
+      participations: [],
+    },
+  ],
   trainingType: 'TEMPO',
   sections: [],
 };
@@ -36,7 +39,8 @@ describe('TrainingEditPage', () => {
   };
 
   async function createPage(
-    updateLoader: (request: EditTrainingRequest) => Observable<UpdateTrainingResponse> = () => of({ id: 12 }),
+    updateLoader: (request: EditTrainingRequest) => Observable<UpdateTrainingResponse> = () =>
+      of({ id: 12 }),
     detail: TrainingDetails = training,
   ): Promise<void> {
     trainingsApi = {
@@ -67,7 +71,9 @@ describe('TrainingEditPage', () => {
     expect(fixture.nativeElement.querySelector('#training-group').value).toBe('Sprint');
     expect(fixture.nativeElement.querySelector('#training-group').readOnly).toBe(true);
     expect(page.definitions.at(0).controls.segments.at(0).controls.id.value).toBe(8);
-    expect(page.definitions.at(0).controls.segments.at(0).controls.restAfterSeconds.value).toBe('1 min 30 s');
+    expect(page.definitions.at(0).controls.segments.at(0).controls.restAfterSeconds.value).toBe(
+      '1 min 30 s',
+    );
   });
 
   it('reorders definitions and segments while preserving their IDs', async () => {
@@ -101,15 +107,17 @@ describe('TrainingEditPage', () => {
     expect(trainingsApi.update).toHaveBeenCalledWith(12, {
       name: 'Nowa nazwa',
       trainingDate: '2026-11-11',
-      definitions: [{
-        id: 5,
-        name: 'Główna',
-        sequenceNumber: 1,
-        segments: [
-          { id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 },
-          { id: 9, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null },
-        ],
-      }],
+      definitions: [
+        {
+          id: 5,
+          name: 'Główna',
+          sequenceNumber: 1,
+          segments: [
+            { id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 },
+            { id: 9, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null },
+          ],
+        },
+      ],
     });
     expect(navigate).toHaveBeenCalledWith(['/trainings']);
   });
@@ -124,7 +132,9 @@ describe('TrainingEditPage', () => {
     page.submit();
 
     const request = trainingsApi.update.mock.calls[0][1] as EditTrainingRequest;
-    expect(request.definitions[0].segments.map((segment) => segment.restAfterSeconds)).toEqual([90, 45]);
+    expect(request.definitions[0].segments.map((segment) => segment.restAfterSeconds)).toEqual([
+      90, 45,
+    ]);
   });
 
   it('rejects invalid rest durations without submitting', async () => {
@@ -146,13 +156,18 @@ describe('TrainingEditPage', () => {
   });
 
   it('preserves form changes and translates backend errors', async () => {
-    await createPage(() => throwError(() => new HttpErrorResponse({
-      status: 400,
-      error: {
-        detail: 'A segment with recorded execution data cannot be removed',
-        errors: { 'definitions[0].segments': 'Invalid removal' },
-      },
-    })));
+    await createPage(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              detail: 'A segment with recorded execution data cannot be removed',
+              errors: { 'definitions[0].segments': 'Invalid removal' },
+            },
+          }),
+      ),
+    );
     const page = fixture.componentInstance;
     page.form.controls.name.setValue('Moja zmiana');
     page.submit();

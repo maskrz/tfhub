@@ -2,13 +2,32 @@
   <header class="page-heading">
     <h1>Panel główny</h1>
     <div class="quick-actions" role="group" aria-label="Szybkie akcje">
-      <button class="button" [class.button--primary]="!canAddResults()" [class.button--secondary]="canAddResults()" type="button"
-        (click)="openAthleteForm()">Dodaj zawodnika</button>
+      <button
+        class="button"
+        [class.button--primary]="!canAddResults()"
+        [class.button--secondary]="canAddResults()"
+        type="button"
+        (click)="openAthleteForm()"
+      >
+        Dodaj zawodnika
+      </button>
       @if (canAddResults()) {
-        <button class="button button--secondary" type="button" (click)="openMultipleResultForm()"
-          [disabled]="lookupLoading()">Dodaj wiele wyników</button>
-        <button class="button button--primary" type="button" (click)="openResultForm()"
-          [disabled]="lookupLoading()">Dodaj wynik</button>
+        <button
+          class="button button--secondary"
+          type="button"
+          (click)="openMultipleResultForm()"
+          [disabled]="lookupLoading()"
+        >
+          Dodaj wiele wyników
+        </button>
+        <button
+          class="button button--primary"
+          type="button"
+          (click)="openResultForm()"
+          [disabled]="lookupLoading()"
+        >
+          Dodaj wynik
+        </button>
       }
     </div>
   </header>
@@ -54,7 +73,9 @@
   @if (overviewError()) {
     <div class="error-message" role="alert">
       <span>{{ overviewError() }}</span>
-      <button class="button button--secondary" type="button" (click)="retryOverview()">Spróbuj ponownie</button>
+      <button class="button button--secondary" type="button" (click)="retryOverview()">
+        Spróbuj ponownie
+      </button>
     </div>
   }
 
@@ -79,7 +100,11 @@
             </div>
             <label class="filter-field">
               <span>Sezon</span>
-              <select class="field-control select-with-arrow" [value]="selectedSeason()" (change)="onSeasonChange($event)">
+              <select
+                class="field-control select-with-arrow"
+                [value]="selectedSeason()"
+                (change)="onSeasonChange($event)"
+              >
                 <option value="">Wszystkie sezony</option>
                 @for (season of data.availableSeasons; track season) {
                   <option [value]="season">{{ season }}</option>
@@ -101,7 +126,9 @@
       } @else if (recordsError()) {
         <div class="error-message" role="alert">
           <span>{{ recordsError() }}</span>
-          <button class="button button--secondary" type="button" (click)="retryRecords()">Spróbuj ponownie</button>
+          <button class="button button--secondary" type="button" (click)="retryRecords()">
+            Spróbuj ponownie
+          </button>
         </div>
       } @else if (records(); as dataRecords) {
         <div class="record-tables">
@@ -110,18 +137,33 @@
             <div class="table-scroll" role="region" aria-label="Ranking kobiet" tabindex="0">
               <table>
                 <thead>
-                  <tr><th scope="col">Miejsce</th><th scope="col">Zawodnik</th><th scope="col">Wynik</th><th scope="col">Data</th></tr>
+                  <tr>
+                    <th scope="col">Miejsce</th>
+                    <th scope="col">Zawodnik</th>
+                    <th scope="col">Wynik</th>
+                    <th scope="col">Data</th>
+                  </tr>
                 </thead>
                 <tbody>
                   @for (record of dataRecords.FEMALE; track record.athleteId) {
                     <tr>
                       <td>{{ record.place }}</td>
-                      <td><a class="athlete-profile-link" [routerLink]="['/athletes', record.athleteId]">{{ record.athleteName }}</a></td>
+                      <td>
+                        <a
+                          class="athlete-profile-link"
+                          [routerLink]="['/athletes', record.athleteId]"
+                          >{{ record.athleteName }}</a
+                        >
+                      </td>
                       <td>{{ formatValue(record.value, record.unit) }} {{ record.unit }}</td>
                       <td>{{ formatDate(record.resultDate) }}</td>
                     </tr>
                   } @empty {
-                    <tr><td class="table-empty-cell" colspan="4">Brak rekordów dla wybranego testu i sezonu.</td></tr>
+                    <tr>
+                      <td class="table-empty-cell" colspan="4">
+                        Brak rekordów dla wybranego testu i sezonu.
+                      </td>
+                    </tr>
                   }
                 </tbody>
               </table>
@@ -132,18 +174,33 @@
             <div class="table-scroll" role="region" aria-label="Ranking mężczyzn" tabindex="0">
               <table>
                 <thead>
-                  <tr><th scope="col">Miejsce</th><th scope="col">Zawodnik</th><th scope="col">Wynik</th><th scope="col">Data</th></tr>
+                  <tr>
+                    <th scope="col">Miejsce</th>
+                    <th scope="col">Zawodnik</th>
+                    <th scope="col">Wynik</th>
+                    <th scope="col">Data</th>
+                  </tr>
                 </thead>
                 <tbody>
                   @for (record of dataRecords.MALE; track record.athleteId) {
                     <tr>
                       <td>{{ record.place }}</td>
-                      <td><a class="athlete-profile-link" [routerLink]="['/athletes', record.athleteId]">{{ record.athleteName }}</a></td>
+                      <td>
+                        <a
+                          class="athlete-profile-link"
+                          [routerLink]="['/athletes', record.athleteId]"
+                          >{{ record.athleteName }}</a
+                        >
+                      </td>
                       <td>{{ formatValue(record.value, record.unit) }} {{ record.unit }}</td>
                       <td>{{ formatDate(record.resultDate) }}</td>
                     </tr>
                   } @empty {
-                    <tr><td class="table-empty-cell" colspan="4">Brak rekordów dla wybranego testu i sezonu.</td></tr>
+                    <tr>
+                      <td class="table-empty-cell" colspan="4">
+                        Brak rekordów dla wybranego testu i sezonu.
+                      </td>
+                    </tr>
                   }
                 </tbody>
               </table>
@@ -167,13 +224,24 @@
         <div class="table-scroll" role="region" aria-label="Ostatnie wyniki" tabindex="0">
           <table>
             <thead>
-              <tr><th scope="col">Data</th><th scope="col">Zawodnik</th><th scope="col">Wynik</th><th scope="col">Test</th></tr>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Zawodnik</th>
+                <th scope="col">Wynik</th>
+                <th scope="col">Test</th>
+              </tr>
             </thead>
             <tbody>
               @for (result of data.recentResults; track result.id) {
                 <tr>
                   <td>{{ formatDate(result.resultDate) }}</td>
-                  <td><a class="athlete-profile-link" [routerLink]="['/athletes', result.athleteId]">{{ result.athleteName }}</a></td>
+                  <td>
+                    <a
+                      class="athlete-profile-link"
+                      [routerLink]="['/athletes', result.athleteId]"
+                      >{{ result.athleteName }}</a
+                    >
+                  </td>
                   <td>{{ formatValue(result.value, result.unit) }} {{ result.unit }}</td>
                   <td>{{ result.testName }}</td>
                 </tr>

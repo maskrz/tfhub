@@ -8,7 +8,14 @@ describe('ResetAccountPasswordModalComponent', () => {
   let fixture: ComponentFixture<ResetAccountPasswordModalComponent>;
   let api: { resetPassword: ReturnType<typeof vi.fn> };
   const account: AccountResponse = {
-    id: 7, username: 'zawodnik', firstName: null, lastName: null, roles: ['ATHLETE'], active: true, trainingGroups: [], athlete: null,
+    id: 7,
+    username: 'zawodnik',
+    firstName: null,
+    lastName: null,
+    roles: ['ATHLETE'],
+    active: true,
+    trainingGroups: [],
+    athlete: null,
   };
 
   beforeEach(async () => {
@@ -37,7 +44,10 @@ describe('ResetAccountPasswordModalComponent', () => {
   it('resets the account password with the newPassword DTO and clears values on success', () => {
     const reset = vi.fn();
     fixture.componentInstance.reset.subscribe(reset);
-    fixture.componentInstance.form.setValue({ newPassword: 'new-password', repeatPassword: 'new-password' });
+    fixture.componentInstance.form.setValue({
+      newPassword: 'new-password',
+      repeatPassword: 'new-password',
+    });
     fixture.componentInstance.submit();
 
     expect(api.resetPassword).toHaveBeenCalledWith(7, { newPassword: 'new-password' });

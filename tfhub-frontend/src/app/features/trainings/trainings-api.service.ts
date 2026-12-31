@@ -25,9 +25,16 @@ import {
 export class TrainingsApiService {
   private readonly http = inject(HttpClient);
 
-  search(filters: TrainingFilters, offset: number, limit: number): Observable<Page<TrainingListItem>> {
-    let params = new HttpParams().set('offset', offset).set('limit', limit)
-      .set('sort', filters.sort).set('ascending', filters.ascending);
+  search(
+    filters: TrainingFilters,
+    offset: number,
+    limit: number,
+  ): Observable<Page<TrainingListItem>> {
+    let params = new HttpParams()
+      .set('offset', offset)
+      .set('limit', limit)
+      .set('sort', filters.sort)
+      .set('ascending', filters.ascending);
     for (const name of ['query', 'status', 'trainingType', 'fromDate', 'toDate'] as const) {
       if (filters[name]) params = params.set(name, filters[name]);
     }
@@ -68,7 +75,10 @@ export class TrainingsApiService {
     return this.http.put<UpdateTrainingResponse>(`/api/trainings/${id}`, request);
   }
 
-  updateFreeText(id: number, request: EditFreeTextTrainingRequest): Observable<UpdateTrainingResponse> {
+  updateFreeText(
+    id: number,
+    request: EditFreeTextTrainingRequest,
+  ): Observable<UpdateTrainingResponse> {
     return this.http.put<UpdateTrainingResponse>(`/api/trainings/${id}/free-text`, request);
   }
 
@@ -102,7 +112,10 @@ export class TrainingsApiService {
     return this.http.post<TrainingJsonDocument>('/api/trainings/import/validate', formData);
   }
 
-  importJson(file: File, metadata: TrainingJsonImportMetadata): Observable<TrainingJsonImportResponse> {
+  importJson(
+    file: File,
+    metadata: TrainingJsonImportMetadata,
+  ): Observable<TrainingJsonImportResponse> {
     const formData = new FormData();
     formData.append('file', file, file.name);
     formData.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));

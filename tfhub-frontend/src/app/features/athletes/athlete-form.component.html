@@ -73,10 +73,17 @@
   @if (mode === 'EDIT') {
     <div class="field">
       <label for="athlete-pzla-id">Identyfikator PZLA</label>
-      <input id="athlete-pzla-id" class="field-control" type="text" inputmode="numeric"
-        autocomplete="off" maxlength="20" formControlName="pzlaId"
+      <input
+        id="athlete-pzla-id"
+        class="field-control"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="20"
+        formControlName="pzlaId"
         [attr.aria-invalid]="fieldError('pzlaId') ? 'true' : null"
-        aria-describedby="athlete-pzla-id-error athlete-pzla-id-warning" />
+        aria-describedby="athlete-pzla-id-error athlete-pzla-id-warning"
+      />
       <span id="athlete-pzla-id-warning" role="status">
         @if (replacesPzlaId()) {
           Po zapisaniu wyniki pobrane dla poprzedniego identyfikatora zostaną usunięte.
@@ -91,7 +98,9 @@
     <div class="field">
       <label for="athlete-training-group">
         Grupa treningowa
-        @if (!isAdmin()) { <span aria-hidden="true">*</span> }
+        @if (!isAdmin()) {
+          <span aria-hidden="true">*</span>
+        }
       </label>
       <select
         id="athlete-training-group"
@@ -119,8 +128,13 @@
     @for (control of form.controls.aliases.controls; track control; let index = $index) {
       <div>
         <label [for]="'athlete-alias-' + index">Alias {{ index + 1 }}</label>
-        <input [id]="'athlete-alias-' + index" class="field-control" type="text"
-          [formControlName]="index" [attr.aria-invalid]="control.invalid && control.touched ? 'true' : null" />
+        <input
+          [id]="'athlete-alias-' + index"
+          class="field-control"
+          type="text"
+          [formControlName]="index"
+          [attr.aria-invalid]="control.invalid && control.touched ? 'true' : null"
+        />
         <button type="button" class="button button--secondary" (click)="removeAlias(index)">
           Usuń alias
         </button>

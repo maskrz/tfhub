@@ -1,35 +1,77 @@
-:host { display: contents; }
+:host {
+  display: contents;
+}
 
-.field { display: grid; gap: .45rem; min-width: 0; }
-.field label { color: #20283a; font-weight: 650; }
-.field label span { color: #bd3434; }
-.field-hint { color: #59667e; font-size: .9rem; }
-.field-error { color: #a12e2e; font-size: .9rem; }
-.groups-error { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; }
-.groups-error .button { min-height: 2.5rem; }
+.field {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.field label {
+  color: #20283a;
+  font-weight: 650;
+}
+.field label span {
+  color: #bd3434;
+}
+.field-hint {
+  color: #59667e;
+  font-size: 0.9rem;
+}
+.field-error {
+  color: #a12e2e;
+  font-size: 0.9rem;
+}
+.groups-error {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.groups-error .button {
+  min-height: 2.5rem;
+}
 .file-control {
   background: #fff;
   border: 1px solid var(--field-border);
   border-radius: var(--field-radius);
   color: var(--field-text);
   min-height: var(--field-height);
-  padding: .55rem;
+  padding: 0.55rem;
   width: 100%;
 }
-.file-control:focus-visible { box-shadow: var(--field-focus-shadow); outline: 2px solid var(--field-border-focus); }
-.file-control:disabled { opacity: var(--button-disabled-opacity); }
+.file-control:focus-visible {
+  box-shadow: var(--field-focus-shadow);
+  outline: 2px solid var(--field-border-focus);
+}
+.file-control:disabled {
+  opacity: var(--button-disabled-opacity);
+}
 .file-control::file-selector-button {
   background: #fff;
   border: 1px solid var(--button-border);
-  border-radius: .45rem;
+  border-radius: 0.45rem;
   color: var(--button-secondary-text);
   cursor: pointer;
   font: inherit;
   font-weight: 600;
-  margin-right: .75rem;
+  margin-right: 0.75rem;
   min-height: 2rem;
-  padding: .35rem .7rem;
+  padding: 0.35rem 0.7rem;
 }
-.selected-file { color: #20283a; margin: 0; overflow-wrap: anywhere; }
-.feedback { border: 1px solid #d8deea; border-radius: .65rem; margin: 0; padding: .85rem 1rem; }
-.feedback.error { background: #fff1f1; border-color: #eccaca; color: #8d2929; }
+.selected-file {
+  color: #20283a;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.feedback {
+  border: 1px solid #d8deea;
+  border-radius: 0.65rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+}
+.feedback.error {
+  background: #fff1f1;
+  border-color: #eccaca;
+  color: #8d2929;
+}

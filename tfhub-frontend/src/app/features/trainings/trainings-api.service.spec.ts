@@ -30,20 +30,43 @@ describe('TrainingsApiService', () => {
 
   it('searches a part of the trainings and sends only the filters that are set', () => {
     const filters: TrainingFilters = {
-      query: '', status: '', trainingType: '', fromDate: '', toDate: '', groupIds: [], sort: 'DATE', ascending: false,
+      query: '',
+      status: '',
+      trainingType: '',
+      fromDate: '',
+      toDate: '',
+      groupIds: [],
+      sort: 'DATE',
+      ascending: false,
     };
     let total: number | undefined;
     service.search(filters, 0, 25).subscribe((page) => (total = page.total));
-    httpTesting.expectOne('/api/trainings/search?offset=0&limit=25&sort=DATE&ascending=false')
+    httpTesting
+      .expectOne('/api/trainings/search?offset=0&limit=25&sort=DATE&ascending=false')
       .flush({ items: [], total: 7 });
     expect(total).toBe(7);
 
-    service.search({
-      query: 'bieg', status: 'PLANNED', trainingType: 'TEMPO', fromDate: '2026-01-01', toDate: '2026-12-31',
-      groupIds: [3, 4], sort: 'NAME', ascending: true,
-    }, 25, 25).subscribe();
-    httpTesting.expectOne('/api/trainings/search?offset=25&limit=25&sort=NAME&ascending=true&query=bieg'
-      + '&status=PLANNED&trainingType=TEMPO&fromDate=2026-01-01&toDate=2026-12-31&groupIds=3&groupIds=4')
+    service
+      .search(
+        {
+          query: 'bieg',
+          status: 'PLANNED',
+          trainingType: 'TEMPO',
+          fromDate: '2026-01-01',
+          toDate: '2026-12-31',
+          groupIds: [3, 4],
+          sort: 'NAME',
+          ascending: true,
+        },
+        25,
+        25,
+      )
+      .subscribe();
+    httpTesting
+      .expectOne(
+        '/api/trainings/search?offset=25&limit=25&sort=NAME&ascending=true&query=bieg' +
+          '&status=PLANNED&trainingType=TEMPO&fromDate=2026-01-01&toDate=2026-12-31&groupIds=3&groupIds=4',
+      )
       .flush({ items: [], total: 0 });
   });
 
@@ -62,11 +85,13 @@ describe('TrainingsApiService', () => {
       name: 'Trening szybkościowy',
       trainingDate: '2026-11-11',
       trainingGroupId: 3,
-      definitions: [{
-        name: 'Główna',
-        sequenceNumber: 1,
-        segments: [{ sequenceNumber: 1, distanceM: 200, restAfterSeconds: null }],
-      }],
+      definitions: [
+        {
+          name: 'Główna',
+          sequenceNumber: 1,
+          segments: [{ sequenceNumber: 1, distanceM: 200, restAfterSeconds: null }],
+        },
+      ],
     };
     const response: CreateTrainingResponse = { id: 12 };
     let actual: CreateTrainingResponse | undefined;
@@ -81,7 +106,8 @@ describe('TrainingsApiService', () => {
   });
 
   it('retrieves a training with all details from the UC-504 endpoint', () => {
-    const response: TrainingDetails = { canManage: true,
+    const response: TrainingDetails = {
+      canManage: true,
       id: 12,
       name: 'Trening szybkościowy',
       trainingDate: '2026-11-11',
@@ -107,12 +133,14 @@ describe('TrainingsApiService', () => {
     const body: EditTrainingRequest = {
       name: 'Trening zmieniony',
       trainingDate: '2026-11-12',
-      definitions: [{
-        id: 5,
-        name: 'Główna',
-        sequenceNumber: 1,
-        segments: [{ id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 }],
-      }],
+      definitions: [
+        {
+          id: 5,
+          name: 'Główna',
+          sequenceNumber: 1,
+          segments: [{ id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 }],
+        },
+      ],
     };
     const response: UpdateTrainingResponse = { id: 12 };
     let actual: UpdateTrainingResponse | undefined;
@@ -129,12 +157,19 @@ describe('TrainingsApiService', () => {
   it('submits explicit completion operations to UC-510', () => {
     const body: CompleteTrainingRequest = {
       add: [{ definitionId: 5, athleteId: 20, executionUpdates: [] }],
-      update: [{ id: 10, executionUpdates: [{
-        id: 15,
-        status: 'RECORDED',
-        measuredResult: 52.4,
-        usesSpikes: true,
-      }] }],
+      update: [
+        {
+          id: 10,
+          executionUpdates: [
+            {
+              id: 15,
+              status: 'RECORDED',
+              measuredResult: 52.4,
+              usesSpikes: true,
+            },
+          ],
+        },
+      ],
       removeParticipationIds: [],
     };
     let actual: UpdateTrainingResponse | undefined;
@@ -203,13 +238,15 @@ describe('TrainingsApiService', () => {
     const file = new File(['{}'], 'trainings.json', { type: 'application/json' });
     const metadata: TrainingJsonImportMetadata = {
       formatVersion: 1,
-      trainings: [{
-        selected: true,
-        trainingDate: null,
-        assignmentType: 'GROUP',
-        trainingGroupId: 3,
-        athleteIds: [],
-      }],
+      trainings: [
+        {
+          selected: true,
+          trainingDate: null,
+          assignmentType: 'GROUP',
+          trainingGroupId: 3,
+          athleteIds: [],
+        },
+      ],
     };
     service.importJson(file, metadata).subscribe();
 

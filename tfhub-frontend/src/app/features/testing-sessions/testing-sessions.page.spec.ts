@@ -17,14 +17,27 @@ describe('TestingSessionsPage', () => {
   let api: { list: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    session = { id: 8, ownerName: 'Coach', protocol: 'CMJ', testId: 1, testName: 'Wyskok pionowy', date: '2026-12-21',
-      status: 'ACTIVE', participantCount: 1, canManage: true, canDelete: true, groups: [] };
+    session = {
+      id: 8,
+      ownerName: 'Coach',
+      protocol: 'CMJ',
+      testId: 1,
+      testName: 'Wyskok pionowy',
+      date: '2026-12-21',
+      status: 'ACTIVE',
+      participantCount: 1,
+      canManage: true,
+      canDelete: true,
+      groups: [],
+    };
     api = { list: vi.fn(() => of(page([session]))), delete: vi.fn(() => of(undefined)) };
-    TestBed.configureTestingModule({ providers: [
-      provideRouter([]),
-      { provide: AuthService, useValue: { currentUser: signal({ roles: ['COACH'] }) } },
-      { provide: TestingSessionsApiService, useValue: api },
-    ] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { currentUser: signal({ roles: ['COACH'] }) } },
+        { provide: TestingSessionsApiService, useValue: api },
+      ],
+    });
   });
 
   it('confirms deletion before removing a session and its stored selection', async () => {
@@ -46,15 +59,21 @@ describe('TestingSessionsPage', () => {
     expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
     (fixture.nativeElement.querySelector('.delete-session-button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    const confirm = fixture.nativeElement.querySelector('dialog .button--danger') as HTMLButtonElement;
+    const confirm = fixture.nativeElement.querySelector(
+      'dialog .button--danger',
+    ) as HTMLButtonElement;
     confirm.click();
     fixture.detectChanges();
     expect(api.delete).toHaveBeenCalledWith(8);
     expect(confirm.disabled).toBe(true);
-    expect((fixture.nativeElement.querySelector('dialog .button--secondary') as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (fixture.nativeElement.querySelector('dialog .button--secondary') as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
     expect(component.list.items()).toHaveLength(1);
     api.list.mockReturnValue(of(page([])));
-    pending.next(); pending.complete();
+    pending.next();
+    pending.complete();
     fixture.detectChanges();
     expect(component.list.items()).toHaveLength(0);
     expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
@@ -62,7 +81,8 @@ describe('TestingSessionsPage', () => {
   });
 
   it('keeps the session and dialog when deletion fails, and permits retry', async () => {
-    api.delete.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })))
+    api.delete
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })))
       .mockReturnValueOnce(of(undefined));
     const fixture = TestBed.createComponent(TestingSessionsPage);
     fixture.detectChanges();
@@ -72,7 +92,9 @@ describe('TestingSessionsPage', () => {
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('dialog .button--danger') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Brak dostępu do usunięcia sesji lub jej wyników.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Brak dostępu do usunięcia sesji lub jej wyników.',
+    );
     expect(fixture.componentInstance.list.items()).toHaveLength(1);
     api.list.mockReturnValue(of(page([])));
     (fixture.nativeElement.querySelector('dialog .button--danger') as HTMLButtonElement).click();
@@ -82,20 +104,39 @@ describe('TestingSessionsPage', () => {
   });
 
   it('shows sessions in the order of the server and loads the next part', () => {
-    const other: TestingSessionSummary = { ...session, id: 2, testName: 'Pogo', protocol: 'POGO', date: '2026-01-15',
-      ownerName: 'Anna', status: 'COMPLETED', participantCount: 0, groups: [{ id: 1, name: 'Sprint' }] };
-    api.list.mockReturnValueOnce(of(page([session], 2))).mockReturnValueOnce(of(page([session, other], 2)));
+    const other: TestingSessionSummary = {
+      ...session,
+      id: 2,
+      testName: 'Pogo',
+      protocol: 'POGO',
+      date: '2026-01-15',
+      ownerName: 'Anna',
+      status: 'COMPLETED',
+      participantCount: 0,
+      groups: [{ id: 1, name: 'Sprint' }],
+    };
+    api.list
+      .mockReturnValueOnce(of(page([session], 2)))
+      .mockReturnValueOnce(of(page([session, other], 2)));
     const fixture = TestBed.createComponent(TestingSessionsPage);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(api.list).toHaveBeenCalledWith({ query: '', status: '', fromDate: '', toDate: '', sort: 'DATE',
-      ascending: false }, 0, 25);
+    expect(api.list).toHaveBeenCalledWith(
+      { query: '', status: '', fromDate: '', toDate: '', sort: 'DATE', ascending: false },
+      0,
+      25,
+    );
     expect(host.querySelector('.list-count')?.textContent).toBe('Pokazano 1 z 2');
     (host.querySelector('app-load-more button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(api.list).toHaveBeenLastCalledWith(expect.anything(), 1, 25);
-    const rows = Array.from(host.querySelectorAll('.session-list tbody tr'), (row) => row.textContent);
-    expect(rows).toEqual([expect.stringContaining('Wyskok pionowy'), expect.stringContaining('POGO · Sprint')]);
+    const rows = Array.from(host.querySelectorAll('.session-list tbody tr'), (row) =>
+      row.textContent?.replace(/\s+/g, ' '),
+    );
+    expect(rows).toEqual([
+      expect.stringContaining('Wyskok pionowy'),
+      expect.stringContaining('POGO · Sprint'),
+    ]);
     expect(rows[0]).toContain('21.12.2026');
     expect(rows[1]).toContain('Zakończona');
     expect(host.querySelector('app-load-more button')).toBeNull();
@@ -119,8 +160,14 @@ describe('TestingSessionsPage', () => {
       type('[aria-label="Data sesji od"]', '2026-01-01');
       type('[aria-label="Data sesji do"]', '2026-01-31');
       type('select', 'COMPLETED', 'change');
-      expect(last()).toEqual({ query: 'wyskok', status: 'COMPLETED', fromDate: '2026-01-01', toDate: '2026-01-31',
-        sort: 'DATE', ascending: false });
+      expect(last()).toEqual({
+        query: 'wyskok',
+        status: 'COMPLETED',
+        fromDate: '2026-01-01',
+        toDate: '2026-01-31',
+        sort: 'DATE',
+        ascending: false,
+      });
       fixture.componentInstance.sortBy('TEST');
       expect(last()).toMatchObject({ sort: 'TEST', ascending: true });
       fixture.componentInstance.sortBy('TEST');
@@ -136,9 +183,16 @@ describe('TestingSessionsPage', () => {
   });
 
   it('returns to the same filters and length, and remembers them when left', () => {
-    const filters: TestingSessionFilters = { query: 'a', status: 'ACTIVE', fromDate: '', toDate: '2026-12-31',
-      sort: 'PARTICIPANTS', ascending: true };
-    const restore = vi.spyOn(ListStateService.prototype, 'restore')
+    const filters: TestingSessionFilters = {
+      query: 'a',
+      status: 'ACTIVE',
+      fromDate: '',
+      toDate: '2026-12-31',
+      sort: 'PARTICIPANTS',
+      ascending: true,
+    };
+    const restore = vi
+      .spyOn(ListStateService.prototype, 'restore')
       .mockReturnValue({ filters, rowCount: 50, scrollY: 0 });
     const save = vi.spyOn(ListStateService.prototype, 'save');
     const fixture = TestBed.createComponent(TestingSessionsPage);
@@ -157,23 +211,29 @@ describe('TestingSessionsPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Ładowanie sesji z matą');
     expect(fixture.nativeElement.textContent).not.toContain('Brak sesji z matą');
-    expect(fixture.nativeElement.querySelector('.new-session').getAttribute('href')).toBe('/testing-sessions/new');
-    response.next(page([])); response.complete();
+    expect(fixture.nativeElement.querySelector('.new-session').getAttribute('href')).toBe(
+      '/testing-sessions/new',
+    );
+    response.next(page([]));
+    response.complete();
     await vi.waitFor(() => expect(fixture.componentInstance.list.loading()).toBe(false));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Brak sesji z matą do wyświetlenia.');
   });
 
   it('shows a load error and retries the list request', async () => {
-    api.list.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 }))).mockReturnValueOnce(of(page([session])));
+    api.list
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })))
+      .mockReturnValueOnce(of(page([session])));
     const fixture = TestBed.createComponent(TestingSessionsPage);
     fixture.detectChanges();
     await vi.waitFor(() => expect(fixture.componentInstance.list.loading()).toBe(false));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Nie udało się pobrać sesji');
     expect(fixture.nativeElement.textContent).not.toContain('Brak sesji z matą');
-    const retry = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find(button => button.textContent?.includes('Spróbuj ponownie'));
+    const retry = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Spróbuj ponownie'));
     retry?.click();
     await vi.waitFor(() => expect(fixture.componentInstance.list.loading()).toBe(false));
     fixture.detectChanges();
@@ -182,10 +242,14 @@ describe('TestingSessionsPage', () => {
   });
 
   it('links to the session and hides adding from administrators', async () => {
-    TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal({ roles: ['ADMIN'] }) } });
+    TestBed.overrideProvider(AuthService, {
+      useValue: { currentUser: signal({ roles: ['ADMIN'] }) },
+    });
     const fixture = TestBed.createComponent(TestingSessionsPage);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.new-session')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.session-actions a').getAttribute('href')).toBe('/testing-sessions/8');
+    expect(fixture.nativeElement.querySelector('.session-actions a').getAttribute('href')).toBe(
+      '/testing-sessions/8',
+    );
   });
 });

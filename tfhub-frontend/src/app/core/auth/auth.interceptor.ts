@@ -9,7 +9,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   return next(request).pipe(
     catchError((error: unknown) => {
-      const isAuthRequest = ['/api/auth/login', '/api/auth/session', '/api/csrf'].includes(request.url);
+      const isAuthRequest = ['/api/auth/login', '/api/auth/session', '/api/csrf'].includes(
+        request.url,
+      );
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthRequest) {
         auth.clearSession();
         // Requests that fail together must not replace the page to return to with the login page.

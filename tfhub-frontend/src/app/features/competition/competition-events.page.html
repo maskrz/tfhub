@@ -1,10 +1,16 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <div><h1 id="page-title">Konkurencje PZLA</h1></div>
-    <button type="button" class="button button--primary" (click)="openCreate()">Dodaj konkurencję</button>
+    <button type="button" class="button button--primary" (click)="openCreate()">
+      Dodaj konkurencję
+    </button>
   </div>
 
-  <app-filter-bar searchLabel="Szukaj konkurencji" [(query)]="query" [activeCount]="statusFilter() === 'true' ? 0 : 1">
+  <app-filter-bar
+    searchLabel="Szukaj konkurencji"
+    [(query)]="query"
+    [activeCount]="statusFilter() === 'true' ? 0 : 1"
+  >
     <app-status-filter [(value)]="statusFilter" />
   </app-filter-bar>
 
@@ -16,34 +22,60 @@
   } @else if (errorMessage(); as message) {
     <div class="feedback error" role="alert">
       <p>{{ message }}</p>
-      <button type="button" class="button button--primary retry-button" (click)="retry()">Spróbuj ponownie</button>
+      <button type="button" class="button button--primary retry-button" (click)="retry()">
+        Spróbuj ponownie
+      </button>
     </div>
   } @else if (visibleEvents().length === 0) {
-    <p class="feedback" role="status">{{ query().trim() ? 'Nie znaleziono konkurencji pasujących do wyszukiwania.' : 'Brak konkurencji do wyświetlenia.' }}</p>
+    <p class="feedback" role="status">
+      {{
+        query().trim()
+          ? 'Nie znaleziono konkurencji pasujących do wyszukiwania.'
+          : 'Brak konkurencji do wyświetlenia.'
+      }}
+    </p>
   } @else {
     <div class="table-surface">
       <table>
-        <thead><tr>
-          <th scope="col" [attr.aria-sort]="sortDirection() === 'asc' ? 'ascending' : 'descending'">
-            <button type="button" class="sort-button" (click)="sortByName()">Nazwa konkurencji
-              <span class="sort-indicator active" aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
-            </button>
-          </th>
-          <th scope="col" aria-label="Akcja"></th>
-        </tr></thead>
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              [attr.aria-sort]="sortDirection() === 'asc' ? 'ascending' : 'descending'"
+            >
+              <button type="button" class="sort-button" (click)="sortByName()">
+                Nazwa konkurencji
+                <span class="sort-indicator active" aria-hidden="true">{{
+                  sortDirection() === 'asc' ? '↑' : '↓'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col" aria-label="Akcja"></th>
+          </tr>
+        </thead>
         <tbody>
           @for (event of visibleEvents(); track event.id) {
             <tr [class.inactive-row]="!event.active">
-              <td><strong>{{ event.name }}</strong></td>
+              <td>
+                <strong>{{ event.name }}</strong>
+              </td>
               <td class="action-cell">
-                <button type="button" class="status-toggle" role="switch"
-                  [attr.aria-label]="'Status konkurencji: ' + event.name" [attr.aria-checked]="event.active"
-                  [attr.aria-busy]="updatingId() === event.id" [disabled]="updatingId() !== null"
-                  (click)="toggleStatus(event)">
+                <button
+                  type="button"
+                  class="status-toggle"
+                  role="switch"
+                  [attr.aria-label]="'Status konkurencji: ' + event.name"
+                  [attr.aria-checked]="event.active"
+                  [attr.aria-busy]="updatingId() === event.id"
+                  [disabled]="updatingId() !== null"
+                  (click)="toggleStatus(event)"
+                >
                   <span>{{ event.active ? 'Aktywna' : 'Nieaktywna' }}</span>
                   <span class="status-toggle__track" aria-hidden="true"></span>
                 </button>
-                <button type="button" class="button button--secondary" (click)="openEdit(event)">Edytuj</button>
+                <button type="button" class="button button--secondary" (click)="openEdit(event)">
+                  Edytuj
+                </button>
               </td>
             </tr>
           }
@@ -54,8 +86,17 @@
 </section>
 
 @if (formOpen()) {
-  <dialog appModalDialog class="modal modal--small" aria-labelledby="event-form-title"
-    (cancel)="$event.preventDefault(); !eventForm.saving() && formOpen.set(false)">
-    <app-competition-event-form #eventForm [event]="selectedEvent()" (saved)="onSaved($event)" (cancelled)="formOpen.set(false)" />
+  <dialog
+    appModalDialog
+    class="modal modal--small"
+    aria-labelledby="event-form-title"
+    (cancel)="$event.preventDefault(); !eventForm.saving() && formOpen.set(false)"
+  >
+    <app-competition-event-form
+      #eventForm
+      [event]="selectedEvent()"
+      (saved)="onSaved($event)"
+      (cancelled)="formOpen.set(false)"
+    />
   </dialog>
 }

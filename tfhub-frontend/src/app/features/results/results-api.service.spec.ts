@@ -27,7 +27,14 @@ describe('ResultsApiService', () => {
   afterEach(() => httpTesting.verify());
 
   const noFilters: ResultFilters = {
-    query: '', athleteId: '', testId: '', fromDate: '', toDate: '', type: '', groupIds: [], oldestFirst: false,
+    query: '',
+    athleteId: '',
+    testId: '',
+    fromDate: '',
+    toDate: '',
+    type: '',
+    groupIds: [],
+    oldestFirst: false,
   };
 
   it('asks for one part of the list and leaves out unused filters', () => {
@@ -41,12 +48,28 @@ describe('ResultsApiService', () => {
   });
 
   it('sends every used filter', () => {
-    service.search({ query: 'anna', athleteId: '2', testId: '3', fromDate: '2025-01-01', toDate: '2025-02-01',
-      type: 'TRAINING', groupIds: [4, 5], oldestFirst: true }, 0, 20).subscribe();
+    service
+      .search(
+        {
+          query: 'anna',
+          athleteId: '2',
+          testId: '3',
+          fromDate: '2025-01-01',
+          toDate: '2025-02-01',
+          type: 'TRAINING',
+          groupIds: [4, 5],
+          oldestFirst: true,
+        },
+        0,
+        20,
+      )
+      .subscribe();
 
     const request = httpTesting.expectOne((candidate) => candidate.url === '/api/results');
-    expect(request.request.params.toString()).toBe('offset=0&limit=20&oldestFirst=true&query=anna&athleteId=2&testId=3'
-      + '&fromDate=2025-01-01&toDate=2025-02-01&type=TRAINING&groupIds=4&groupIds=5');
+    expect(request.request.params.toString()).toBe(
+      'offset=0&limit=20&oldestFirst=true&query=anna&athleteId=2&testId=3' +
+        '&fromDate=2025-01-01&toDate=2025-02-01&type=TRAINING&groupIds=4&groupIds=5',
+    );
     request.flush({ results: [], total: 0 });
   });
 
@@ -123,8 +146,26 @@ describe('ResultsApiService', () => {
     const response: CreateMultipleResultsResponse = {
       createdCount: 2,
       results: [
-        { id: 8, athleteId: 2, testId: 3, resultDate: '2025-02-01', value: 7.25, type: 'TRAINING', testName: 'Bieg', unit: 's' },
-        { id: 9, athleteId: 4, testId: 3, resultDate: '2025-02-01', value: 6.5, type: 'TRAINING', testName: 'Bieg', unit: 's' },
+        {
+          id: 8,
+          athleteId: 2,
+          testId: 3,
+          resultDate: '2025-02-01',
+          value: 7.25,
+          type: 'TRAINING',
+          testName: 'Bieg',
+          unit: 's',
+        },
+        {
+          id: 9,
+          athleteId: 4,
+          testId: 3,
+          resultDate: '2025-02-01',
+          value: 6.5,
+          type: 'TRAINING',
+          testName: 'Bieg',
+          unit: 's',
+        },
       ],
     };
     let actual: CreateMultipleResultsResponse | undefined;

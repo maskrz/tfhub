@@ -2,7 +2,12 @@
   <div class="filter-range" role="group" aria-label="Zakres dat">
     <label class="filter-field">
       <span>Data od</span>
-      <input class="field-control" type="date" [value]="fromDate()" (input)="setDate($event, 'from')" />
+      <input
+        class="field-control"
+        type="date"
+        [value]="fromDate()"
+        (input)="setDate($event, 'from')"
+      />
     </label>
     <label class="filter-field">
       <span>Data do</span>
@@ -15,7 +20,9 @@
         {{ months === 1 ? 'Ostatni miesiąc' : 'Ostatnie ' + months + ' mies.' }}
       </button>
     }
-    <button class="button button--secondary" type="button" (click)="clearDates()">Wyczyść daty</button>
+    <button class="button button--secondary" type="button" (click)="clearDates()">
+      Wyczyść daty
+    </button>
   </div>
   @if (distances().length > 0) {
     <fieldset class="distance-picker">
@@ -23,8 +30,11 @@
       <div class="distance-options">
         @for (distance of distances(); track distance) {
           <label>
-            <input type="checkbox" [checked]="selectedDistances().includes(distance)"
-              (change)="toggleDistance(distance, $event)" />
+            <input
+              type="checkbox"
+              [checked]="selectedDistances().includes(distance)"
+              (change)="toggleDistance(distance, $event)"
+            />
             {{ distance }} m
           </label>
         }
@@ -38,49 +48,84 @@
 @if (filterError(); as message) {
   <p class="feedback error" role="alert">{{ message }}</p>
 }
-  @if (loading()) {
-    <p class="feedback" role="status">Ładowanie treningów…</p>
-  }
-  @if (error(); as message) {
-    <div class="feedback error" role="alert">
-      <p>{{ message }}</p>
-      <button class="button button--secondary" type="button" [disabled]="loading()" (click)="load()">Spróbuj ponownie</button>
+@if (loading()) {
+  <p class="feedback" role="status">Ładowanie treningów…</p>
+}
+@if (error(); as message) {
+  <div class="feedback error" role="alert">
+    <p>{{ message }}</p>
+    <button class="button button--secondary" type="button" [disabled]="loading()" (click)="load()">
+      Spróbuj ponownie
+    </button>
+  </div>
+}
+@if (loaded() && !filterError()) {
+  @if (visibleHistory().length === 0) {
+    <p class="feedback" role="status">
+      {{
+        history().length === 0
+          ? 'Brak ukończonych treningów biegowych.'
+          : 'Brak treningów dla wybranych filtrów.'
+      }}
+    </p>
+  } @else {
+    <p class="legend">
+      X – ukończono bez wyniku, – – nie ukończono, K – kolce. Puste pole czasu oznacza oczekiwanie
+      na uzupełnienie.
+    </p>
+    <div class="history-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Odcinki</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (training of visibleHistory(); track training.trainingId) {
+            <tr>
+              <th scope="row">
+                @if (training.canViewDetails) {
+                  <a [routerLink]="['/trainings', training.trainingId]">{{
+                    formatDate(training.trainingDate)
+                  }}</a>
+                } @else {
+                  {{ formatDate(training.trainingDate) }}
+                }
+              </th>
+              <td>
+                <div class="segments">
+                  @for (segment of visibleSegments(training); track segment.segmentId) {
+                    <div
+                      class="segment"
+                      role="group"
+                      [attr.aria-label]="
+                        'Odcinek ' +
+                        segment.sequenceNumber +
+                        ' z ' +
+                        training.totalSegments +
+                        ', ' +
+                        segment.distanceM +
+                        ' metrów, ' +
+                        statusLabel(segment) +
+                        (segment.measuredResult !== null ? ', czas ' + resultLabel(segment) : '') +
+                        (segment.usesSpikes ? ', kolce' : '')
+                      "
+                    >
+                      <span class="segment-distance">{{ segment.distanceM }} m</span>
+                      <span class="segment-number"
+                        >{{ segment.sequenceNumber }}/{{ training.totalSegments }}</span
+                      >
+                      <span class="segment-result">{{ resultLabel(segment) }}</span>
+                      <span class="segment-spikes">{{ segment.usesSpikes ? 'K' : '' }}</span>
+                    </div>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   }
-  @if (loaded() && !filterError()) {
-    @if (visibleHistory().length === 0) {
-      <p class="feedback" role="status">{{ history().length === 0 ? 'Brak ukończonych treningów biegowych.' : 'Brak treningów dla wybranych filtrów.' }}</p>
-    } @else {
-      <p class="legend">X – ukończono bez wyniku, – – nie ukończono, K – kolce. Puste pole czasu oznacza oczekiwanie na uzupełnienie.</p>
-      <div class="history-table">
-        <table>
-          <thead><tr><th scope="col">Data</th><th scope="col">Odcinki</th></tr></thead>
-          <tbody>
-            @for (training of visibleHistory(); track training.trainingId) {
-              <tr>
-                <th scope="row">
-                  @if (training.canViewDetails) {
-                    <a [routerLink]="['/trainings', training.trainingId]">{{ formatDate(training.trainingDate) }}</a>
-                  } @else {
-                    {{ formatDate(training.trainingDate) }}
-                  }
-                </th>
-                <td>
-                  <div class="segments">
-                    @for (segment of visibleSegments(training); track segment.segmentId) {
-                      <div class="segment" role="group" [attr.aria-label]="'Odcinek ' + segment.sequenceNumber + ' z ' + training.totalSegments + ', ' + segment.distanceM + ' metrów, ' + statusLabel(segment) + (segment.measuredResult !== null ? ', czas ' + resultLabel(segment) : '') + (segment.usesSpikes ? ', kolce' : '')">
-                        <span class="segment-distance">{{ segment.distanceM }} m</span>
-                        <span class="segment-number">{{ segment.sequenceNumber }}/{{ training.totalSegments }}</span>
-                        <span class="segment-result">{{ resultLabel(segment) }}</span>
-                        <span class="segment-spikes">{{ segment.usesSpikes ? 'K' : '' }}</span>
-                      </div>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  }
+}

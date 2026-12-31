@@ -1,4 +1,12 @@
-import { Component, ElementRef, HostListener, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MultiSelectOption } from './multi-select-dropdown.component';
 
 @Component({
@@ -46,8 +54,13 @@ import { MultiSelectOption } from './multi-select-dropdown.component';
     </div>
   `,
   styles: `
-    :host { display: block; min-width: 13rem; }
-    .select { position: relative; }
+    :host {
+      display: block;
+      min-width: 13rem;
+    }
+    .select {
+      position: relative;
+    }
     .trigger {
       cursor: pointer;
       text-align: left;
@@ -62,37 +75,48 @@ import { MultiSelectOption } from './multi-select-dropdown.component';
     .options {
       background: #fff;
       border: 1px solid #d6dbe2;
-      border-radius: .55rem;
-      box-shadow: 0 .5rem 1.4rem #17203324;
+      border-radius: 0.55rem;
+      box-shadow: 0 0.5rem 1.4rem #17203324;
       display: grid;
-      gap: .25rem;
+      gap: 0.25rem;
       left: 0;
       max-height: 18rem;
       min-width: 100%;
       overflow-y: auto;
-      padding: .4rem;
+      padding: 0.4rem;
       position: absolute;
-      top: calc(100% + .35rem);
+      top: calc(100% + 0.35rem);
       z-index: 20;
     }
-    .search { height: 2.75rem; margin-bottom: .2rem; }
+    .search {
+      height: 2.75rem;
+      margin-bottom: 0.2rem;
+    }
     .option {
       background: transparent;
       border: 0;
-      border-radius: .35rem;
+      border-radius: 0.35rem;
       color: #172033;
       cursor: pointer;
       font: inherit;
       min-height: 2.6rem;
-      padding: .55rem;
+      padding: 0.55rem;
       text-align: left;
     }
-    .option:hover, .option[aria-pressed='true'] { background: var(--brand-tint); }
-    .option:focus-visible, .trigger:focus-visible {
+    .option:hover,
+    .option[aria-pressed='true'] {
+      background: var(--brand-tint);
+    }
+    .option:focus-visible,
+    .trigger:focus-visible {
       outline: 3px solid var(--button-focus);
       outline-offset: 2px;
     }
-    .empty { color: #59667e; margin: 0; padding: .7rem .55rem; }
+    .empty {
+      color: #59667e;
+      margin: 0;
+      padding: 0.7rem 0.55rem;
+    }
   `,
 })
 export class SearchableSelectDropdownComponent {

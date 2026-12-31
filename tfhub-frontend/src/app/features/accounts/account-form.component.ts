@@ -1,25 +1,41 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { UserRole, roleLabel } from '../../core/auth/auth.model';
-import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
+import {
+  MultiSelectDropdownComponent,
+  MultiSelectOption,
+} from '../../shared/multi-select-dropdown.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { AccountResponse, CreateAccountRequest, UpdateAccountRequest } from './account.model';
 import { AccountsApiService } from './accounts-api.service';
 
 export type AccountFormMode = 'CREATE' | 'EDIT';
 
 const notBlank: ValidatorFn = (control) =>
-  typeof control.value === 'string' && control.value.trim().length === 0 ? { required: true } : null;
-const trimmedMaxLength = (max: number): ValidatorFn => (control) =>
-  typeof control.value === 'string' && control.value.trim().length > max
-    ? { maxlength: { requiredLength: max } }
+  typeof control.value === 'string' && control.value.trim().length === 0
+    ? { required: true }
     : null;
+const trimmedMaxLength =
+  (max: number): ValidatorFn =>
+  (control) =>
+    typeof control.value === 'string' && control.value.trim().length > max
+      ? { maxlength: { requiredLength: max } }
+      : null;
 
 @Component({
   imports: [MultiSelectDropdownComponent, SearchableSelectDropdownComponent, ReactiveFormsModule],
@@ -61,7 +77,10 @@ export class AccountFormComponent {
       nonNullable: true,
       validators: [notBlank, trimmedMaxLength(100)],
     }),
-    roles: new FormControl<UserRole[]>([], { nonNullable: true, validators: [Validators.required] }),
+    roles: new FormControl<UserRole[]>([], {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     trainingGroupIds: new FormControl<number[]>([], { nonNullable: true }),
     athleteId: new FormControl<number | null>(null),
   });
@@ -80,7 +99,9 @@ export class AccountFormComponent {
         this.form.controls.firstName.setValue(this.account.firstName ?? '');
         this.form.controls.lastName.setValue(this.account.lastName ?? '');
         this.form.controls.roles.setValue(this.account.roles);
-        this.form.controls.trainingGroupIds.setValue(this.account.trainingGroups.map((group) => group.id));
+        this.form.controls.trainingGroupIds.setValue(
+          this.account.trainingGroups.map((group) => group.id),
+        );
         this.form.controls.athleteId.setValue(this.account.athlete?.id ?? null);
       }
     }
@@ -114,7 +135,9 @@ export class AccountFormComponent {
   toggleRole(role: UserRole): void {
     const control = this.form.controls.roles;
     const selected = this.hasRole(role);
-    control.setValue(this.roles.filter((item) => item === role ? !selected : control.value.includes(item)));
+    control.setValue(
+      this.roles.filter((item) => (item === role ? !selected : control.value.includes(item))),
+    );
     control.markAsTouched();
     this.serverFieldErrors.set({});
     if (role === 'COACH' && selected) this.form.controls.trainingGroupIds.setValue([]);
@@ -125,7 +148,10 @@ export class AccountFormComponent {
   }
 
   private isMainTrainer(groupId: number): boolean {
-    return this.account?.trainingGroups.some((group) => group.id === groupId && group.mainTrainer) ?? false;
+    return (
+      this.account?.trainingGroups.some((group) => group.id === groupId && group.mainTrainer) ??
+      false
+    );
   }
 
   onGroupIdsChange(ids: number[]): void {
@@ -134,7 +160,14 @@ export class AccountFormComponent {
   }
 
   fieldError(
-    field: 'username' | 'password' | 'firstName' | 'lastName' | 'roles' | 'trainingGroupIds' | 'athleteId',
+    field:
+      | 'username'
+      | 'password'
+      | 'firstName'
+      | 'lastName'
+      | 'roles'
+      | 'trainingGroupIds'
+      | 'athleteId',
   ): string | null {
     const control = this.form.controls[field];
     if (control.invalid && (control.touched || control.dirty)) {
@@ -171,7 +204,9 @@ export class AccountFormComponent {
       return;
     }
     if ((coach && this.groupsError()) || (athlete && this.athletesError())) {
-      this.errorMessage.set('Nie udało się pobrać wymaganych opcji przypisań. Zamknij formularz i spróbuj ponownie.');
+      this.errorMessage.set(
+        'Nie udało się pobrać wymaganych opcji przypisań. Zamknij formularz i spróbuj ponownie.',
+      );
       return;
     }
 
@@ -184,25 +219,28 @@ export class AccountFormComponent {
       athleteId: athlete ? this.form.controls.athleteId.value : null,
     };
 
-    const saveRequest = this.mode === 'CREATE'
-      ? this.api.createAccount({
-          ...request,
-          password: this.form.controls.password.value,
-        } satisfies CreateAccountRequest)
-      : this.api.updateAccount(this.account!.id, request satisfies UpdateAccountRequest);
+    const saveRequest =
+      this.mode === 'CREATE'
+        ? this.api.createAccount({
+            ...request,
+            password: this.form.controls.password.value,
+          } satisfies CreateAccountRequest)
+        : this.api.updateAccount(this.account!.id, request satisfies UpdateAccountRequest);
 
     this.setSaving(true);
-    saveRequest.pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.handleError(error);
-        return EMPTY;
-      }),
-      finalize(() => this.setSaving(false)),
-    ).subscribe((account) => {
-      this.form.controls.password.reset('');
-      this.saved.emit(account);
-    });
+    saveRequest
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.handleError(error);
+          return EMPTY;
+        }),
+        finalize(() => this.setSaving(false)),
+      )
+      .subscribe((account) => {
+        this.form.controls.password.reset('');
+        this.saved.emit(account);
+      });
   }
 
   private updateAthleteValidator(): void {
@@ -214,27 +252,33 @@ export class AccountFormComponent {
   private loadAssignmentOptions(): void {
     this.groupsLoading.set(true);
     this.groupsError.set(null);
-    this.groupsApi.getAccessible().pipe(
-      take(1),
-      catchError(() => {
-        this.groupsError.set('Nie udało się pobrać grup treningowych.');
-        return EMPTY;
-      }),
-      finalize(() => this.groupsLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((groups) => this.groups.set(groups));
+    this.groupsApi
+      .getAccessible()
+      .pipe(
+        take(1),
+        catchError(() => {
+          this.groupsError.set('Nie udało się pobrać grup treningowych.');
+          return EMPTY;
+        }),
+        finalize(() => this.groupsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((groups) => this.groups.set(groups));
 
     this.athletesLoading.set(true);
     this.athletesError.set(null);
-    this.athletesApi.getAll().pipe(
-      take(1),
-      catchError(() => {
-        this.athletesError.set('Nie udało się pobrać listy zawodników.');
-        return EMPTY;
-      }),
-      finalize(() => this.athletesLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((athletes) => this.athletes.set(athletes));
+    this.athletesApi
+      .getAll()
+      .pipe(
+        take(1),
+        catchError(() => {
+          this.athletesError.set('Nie udało się pobrać listy zawodników.');
+          return EMPTY;
+        }),
+        finalize(() => this.athletesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((athletes) => this.athletes.set(athletes));
   }
 
   private setSaving(saving: boolean): void {
@@ -247,15 +291,22 @@ export class AccountFormComponent {
       this.errorMessage.set('Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
       return;
     }
-    const body = error.error as { title?: string; detail?: string; errors?: Record<string, unknown> } | null;
+    const body = error.error as {
+      title?: string;
+      detail?: string;
+      errors?: Record<string, unknown>;
+    } | null;
     const fieldErrors: Record<string, string> = {};
     for (const field of Object.keys(body?.errors ?? {})) {
-      if (field === 'username') fieldErrors['username'] = 'Wpisz nazwę użytkownika (maksymalnie 100 znaków).';
+      if (field === 'username')
+        fieldErrors['username'] = 'Wpisz nazwę użytkownika (maksymalnie 100 znaków).';
       if (field === 'password') fieldErrors['password'] = 'Wpisz hasło (maksymalnie 1024 znaki).';
-      if (field === 'trainingGroupIds') fieldErrors['trainingGroupIds'] = 'Wybierz prawidłowe grupy treningowe.';
+      if (field === 'trainingGroupIds')
+        fieldErrors['trainingGroupIds'] = 'Wybierz prawidłowe grupy treningowe.';
       if (field === 'athleteId') fieldErrors['athleteId'] = 'Wybierz prawidłowego zawodnika.';
       if (field === 'firstName') fieldErrors['firstName'] = 'Wpisz imię (maksymalnie 100 znaków).';
-      if (field === 'lastName') fieldErrors['lastName'] = 'Wpisz nazwisko (maksymalnie 100 znaków).';
+      if (field === 'lastName')
+        fieldErrors['lastName'] = 'Wpisz nazwisko (maksymalnie 100 znaków).';
       if (field.startsWith('roles')) fieldErrors['roles'] = 'Wybierz co najmniej jedną rolę.';
     }
     this.serverFieldErrors.set(fieldErrors);
@@ -267,20 +318,27 @@ export class AccountFormComponent {
     } else if (error.status === 409 && body?.title === 'Administrator required') {
       this.errorMessage.set('Nie można odebrać roli ostatniemu aktywnemu administratorowi.');
     } else if (error.status === 409 && body?.title === 'Main trainer required') {
-      this.errorMessage.set('To konto jest trenerem głównym grupy. '
-        + 'Najpierw wybierz innego trenera głównego na stronie „Grupy treningowe”.');
+      this.errorMessage.set(
+        'To konto jest trenerem głównym grupy. ' +
+          'Najpierw wybierz innego trenera głównego na stronie „Grupy treningowe”.',
+      );
     } else if (error.status === 409 && body?.detail?.toLowerCase().includes('username')) {
       this.errorMessage.set('Ta nazwa użytkownika jest już zajęta.');
     } else if (error.status === 409 && body?.detail?.toLowerCase().includes('athlete')) {
       this.errorMessage.set('Ten zawodnik ma już przypisane konto.');
     } else if (error.status === 400) {
-      this.errorMessage.set(this.translateAssignmentError(body?.detail) ?? 'Sprawdź poprawność danych i spróbuj ponownie.');
+      this.errorMessage.set(
+        this.translateAssignmentError(body?.detail) ??
+          'Sprawdź poprawność danych i spróbuj ponownie.',
+      );
     } else if (error.status === 404) {
       this.errorMessage.set('Nie znaleziono wskazanej grupy, zawodnika lub konta.');
     } else {
-      this.errorMessage.set(this.mode === 'CREATE'
-        ? 'Nie udało się utworzyć konta. Spróbuj ponownie.'
-        : 'Nie udało się zapisać zmian konta. Spróbuj ponownie.');
+      this.errorMessage.set(
+        this.mode === 'CREATE'
+          ? 'Nie udało się utworzyć konta. Spróbuj ponownie.'
+          : 'Nie udało się zapisać zmian konta. Spróbuj ponownie.',
+      );
     }
   }
 

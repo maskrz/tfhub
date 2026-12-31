@@ -1,4 +1,9 @@
-<dialog #dialog class="modal modal--small" aria-labelledby="delete-training-title" (cancel)="onDialogCancel($event)">
+<dialog
+  #dialog
+  class="modal modal--small"
+  aria-labelledby="delete-training-title"
+  (cancel)="onDialogCancel($event)"
+>
   <header class="modal-header">
     <h2 id="delete-training-title">Usuń trening</h2>
   </header>
@@ -6,7 +11,8 @@
   <div class="modal-content">
     <p class="training-name">{{ training.name }}</p>
     <p class="confirmation-message">
-      Czy na pewno chcesz trwale usunąć ten trening? Plan, dane uczestnictwa, wykonania i wszystkie zapisane wyniki zostaną usunięte. Tej operacji nie można cofnąć.
+      Czy na pewno chcesz trwale usunąć ten trening? Plan, dane uczestnictwa, wykonania i wszystkie
+      zapisane wyniki zostaną usunięte. Tej operacji nie można cofnąć.
     </p>
 
     @if (errorMessage(); as message) {
@@ -15,7 +21,12 @@
   </div>
 
   <footer class="modal-footer">
-    <button type="button" class="button button--secondary" [disabled]="deleting()" (click)="cancel()">
+    <button
+      type="button"
+      class="button button--secondary"
+      [disabled]="deleting()"
+      (click)="cancel()"
+    >
       Anuluj
     </button>
     <button type="button" class="button button--danger" [disabled]="deleting()" (click)="confirm()">

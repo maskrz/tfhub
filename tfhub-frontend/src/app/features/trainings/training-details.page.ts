@@ -32,7 +32,11 @@ export class TrainingDetailsPage implements OnInit {
   readonly completing = signal(false);
   readonly actionError = signal<string | null>(null);
   readonly copying = signal(false);
-  readonly copyFeedback = signal<{ target: number | 'training'; message: string; error: boolean } | null>(null);
+  readonly copyFeedback = signal<{
+    target: number | 'training';
+    message: string;
+    error: boolean;
+  } | null>(null);
 
   readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -71,18 +75,28 @@ export class TrainingDetailsPage implements OnInit {
 
   completeFreeTextTraining(): void {
     const training = this.training();
-    if (!training?.canManage || !training.trainingDate || training.trainingType !== 'FREE_TEXT' || training.status !== 'PLANNED' || this.completing()) return;
+    if (
+      !training?.canManage ||
+      !training.trainingDate ||
+      training.trainingType !== 'FREE_TEXT' ||
+      training.status !== 'PLANNED' ||
+      this.completing()
+    )
+      return;
     this.completing.set(true);
     this.actionError.set(null);
-    this.trainingsApi.completeFreeText(training.id).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.actionError.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.completing.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => this.loadTraining());
+    this.trainingsApi
+      .completeFreeText(training.id)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.actionError.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.completing.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.loadTraining());
   }
 
   formatDate(date: string | null): string {
@@ -116,7 +130,11 @@ export class TrainingDetailsPage implements OnInit {
       this.copyFeedbackTimer = setTimeout(() => this.copyFeedback.set(null), 3000);
     } catch {
       if (!this.destroyRef.destroyed) {
-        this.copyFeedback.set({ target, message: 'Nie udało się skopiować do schowka. Spróbuj ponownie.', error: true });
+        this.copyFeedback.set({
+          target,
+          message: 'Nie udało się skopiować do schowka. Spróbuj ponownie.',
+          error: true,
+        });
       }
     } finally {
       this.copying.set(false);
@@ -148,16 +166,19 @@ export class TrainingDetailsPage implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
     this.accessDenied.set(false);
-    this.trainingsApi.getById(this.trainingId).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error));
-        this.accessDenied.set(isAccessDenied(error));
-        return EMPTY;
-      }),
-      finalize(() => this.loading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((training) => this.training.set(training));
+    this.trainingsApi
+      .getById(this.trainingId)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          this.accessDenied.set(isAccessDenied(error));
+          return EMPTY;
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((training) => this.training.set(training));
   }
 
   private formatResult(seconds: number): string {

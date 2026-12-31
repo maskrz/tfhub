@@ -1,6 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import {
   CreateTestRequest,
@@ -18,10 +24,12 @@ const trimmedRequired: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim().length === 0
     ? { required: true }
     : null;
-const trimmedMaxLength = (max: number): ValidatorFn => (control) =>
-  typeof control.value === 'string' && control.value.trim().length > max
-    ? { maxlength: { requiredLength: max } }
-    : null;
+const trimmedMaxLength =
+  (max: number): ValidatorFn =>
+  (control) =>
+    typeof control.value === 'string' && control.value.trim().length > max
+      ? { maxlength: { requiredLength: max } }
+      : null;
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -103,7 +111,8 @@ export class TestFormComponent {
     }
     const code = this.form.controls.contactMatCode.value;
     const unit = this.form.controls.unit.value;
-    const requiredUnit = code === 'CMJ' ? 'm' : code === 'DJ' ? 'm/s' : code === 'POGO' ? 's' : null;
+    const requiredUnit =
+      code === 'CMJ' ? 'm' : code === 'DJ' ? 'm/s' : code === 'POGO' ? 's' : null;
     if (requiredUnit && unit !== requiredUnit) {
       this.serverFieldErrors.set({ contactMatCode: `Ten kod wymaga jednostki ${requiredUnit}.` });
       return;
@@ -111,7 +120,9 @@ export class TestFormComponent {
 
     const configurationChanged = unit !== this.test?.unit || category !== this.test?.category;
     if (configurationChanged && unit !== categoryUnits[category]) {
-      this.serverFieldErrors.set({ unit: `Ta kategoria wymaga jednostki ${categoryUnits[category]}.` });
+      this.serverFieldErrors.set({
+        unit: `Ta kategoria wymaga jednostki ${categoryUnits[category]}.`,
+      });
       return;
     }
 
@@ -181,9 +192,13 @@ export class TestFormComponent {
     } else if (error.status === 409 && body?.title === 'Test already exists') {
       this.errorMessage.set('Test o tej nazwie już istnieje.');
     } else if (error.status === 409 && body?.title === 'Test configuration cannot be changed') {
-      this.errorMessage.set('Nie można zmienić jednostki ani kategorii testu, który ma przypisane wyniki.');
+      this.errorMessage.set(
+        'Nie można zmienić jednostki ani kategorii testu, który ma przypisane wyniki.',
+      );
     } else if (error.status === 409) {
-      this.errorMessage.set('Nie można zapisać kodu. Sprawdź jednostkę i czy kod nie jest już używany.');
+      this.errorMessage.set(
+        'Nie można zapisać kodu. Sprawdź jednostkę i czy kod nie jest już używany.',
+      );
     } else if (error.status === 404) {
       this.errorMessage.set('Nie znaleziono testu do edycji.');
     } else if (error.status === 400) {

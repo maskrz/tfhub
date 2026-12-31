@@ -12,7 +12,12 @@ export function matchesActiveFilter(filter: ActiveFilter, active: boolean): bool
   template: `
     <label class="filter-field">
       <span>Status</span>
-      <select class="field-control select-with-arrow" aria-label="Filtruj według statusu" [value]="value()" (change)="onChange($event)">
+      <select
+        class="field-control select-with-arrow"
+        aria-label="Filtruj według statusu"
+        [value]="value()"
+        (change)="onChange($event)"
+      >
         <option value="">Wszystkie statusy</option>
         <option value="true">{{ activeLabel() }}</option>
         <option value="false">{{ inactiveLabel() }}</option>
@@ -27,6 +32,7 @@ export class StatusFilterComponent {
   readonly inactiveLabel = input('Nieaktywne');
 
   onChange(event: Event): void {
-    if (event.target instanceof HTMLSelectElement) this.value.set(event.target.value as ActiveFilter);
+    if (event.target instanceof HTMLSelectElement)
+      this.value.set(event.target.value as ActiveFilter);
   }
 }

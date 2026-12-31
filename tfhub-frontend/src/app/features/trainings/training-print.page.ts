@@ -1,4 +1,12 @@
-import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, fromEvent } from 'rxjs';
@@ -31,19 +39,26 @@ export class TrainingPrintPage implements OnInit {
       this.error.set('Brak wybranych treningów. Wróć do listy i wybierz treningi.');
       return;
     }
-    this.api.printPreview(ids).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (response) => {
-        this.trainings = response.trainings;
-        void this.layout();
-      },
-      error: () => {
-        this.loading.set(false);
-        this.error.set('Nie udało się pobrać treningów lub brak dostępu. Wróć do listy i spróbuj ponownie.');
-      },
-    });
-    fromEvent(window, 'resize').pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.trainings.length) void this.layout();
-    });
+    this.api
+      .printPreview(ids)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.trainings = response.trainings;
+          void this.layout();
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set(
+            'Nie udało się pobrać treningów lub brak dostępu. Wróć do listy i spróbuj ponownie.',
+          );
+        },
+      });
+    fromEvent(window, 'resize')
+      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.trainings.length) void this.layout();
+      });
   }
 
   async print(): Promise<void> {

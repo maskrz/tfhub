@@ -1,4 +1,12 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
 
 /** CANCEL drops an attempt without a measurement; CLOSE keeps a saved one that the mat did not confirm. */
 export type AttemptAction = 'CANCEL' | 'CLOSE';

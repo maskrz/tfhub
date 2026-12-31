@@ -22,8 +22,13 @@ export function formatTempoTraining(
   const segments = [...definition.segments]
     .sort((a, b) => a.sequenceNumber - b.sequenceNumber)
     .map((segment) => {
-      const rest = segment.restAfterSeconds === null ? '—' : formatRestMinutes(segment.restAfterSeconds);
+      const rest =
+        segment.restAfterSeconds === null ? '—' : formatRestMinutes(segment.restAfterSeconds);
       return `${segment.sequenceNumber}. ${segment.distanceM} m — przerwa: ${rest}`;
     });
-  return [trainingHeading(training), definition.name, ...(segments.length ? [segments.join('\n')] : [])].join('\n\n');
+  return [
+    trainingHeading(training),
+    definition.name,
+    ...(segments.length ? [segments.join('\n')] : []),
+  ].join('\n\n');
 }

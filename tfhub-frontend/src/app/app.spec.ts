@@ -19,7 +19,9 @@ describe('App', () => {
       authenticated: true,
       userId: 1,
       username: 'admin',
-      firstName: null, lastName: null, roles: ['ADMIN'],
+      firstName: null,
+      lastName: null,
+      roles: ['ADMIN'],
       athleteId: null,
     });
     await TestBed.configureTestingModule({
@@ -41,37 +43,42 @@ describe('App', () => {
           provide: AthletesApiService,
           useValue: {
             getAll: () => of([]),
-            getById: (id: number) => of({
-              id,
-              firstName: 'Jan',
-              lastName: 'Kowalski',
-              birthYear: 2010,
-              gender: 'MALE',
-              active: true, canTrain: true,
-            }),
+            getById: (id: number) =>
+              of({
+                id,
+                firstName: 'Jan',
+                lastName: 'Kowalski',
+                birthYear: 2010,
+                gender: 'MALE',
+                active: true,
+                canTrain: true,
+              }),
             getTestsWithResults: () => of([]),
             getResultHistory: () => of([]),
           },
         },
         {
           provide: ResultsApiService,
-          useValue: { search: () => of({ results: [], total: 0 }), getTestsWithResults: () => of([]) },
+          useValue: {
+            search: () => of({ results: [], total: 0 }),
+            getTestsWithResults: () => of([]),
+          },
         },
         {
           provide: StatisticsApiService,
           useValue: {
-            getDashboardOverview: () => of({
-              activeAthleteCount: 0,
-              availableTests: [],
-              availableSeasons: [],
-              recentResults: [],
-            }),
+            getDashboardOverview: () =>
+              of({
+                activeAthleteCount: 0,
+                availableTests: [],
+                availableSeasons: [],
+                recentResults: [],
+              }),
             getClubRecords: () => of({ testId: 1, season: null, FEMALE: [], MALE: [] }),
           },
         },
       ],
-    })
-      .compileComponents();
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -124,7 +131,9 @@ describe('App', () => {
       authenticated: true,
       userId: 4,
       username: 'athlete1',
-      firstName: null, lastName: null, roles: ['ATHLETE'],
+      firstName: null,
+      lastName: null,
+      roles: ['ATHLETE'],
       athleteId: 1,
     });
     const fixture = TestBed.createComponent(App);

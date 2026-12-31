@@ -6,7 +6,9 @@ const needed = signal(false);
 
 @Component({ template: '' })
 class Host {
-  constructor() { keepScreenOn(needed); }
+  constructor() {
+    keepScreenOn(needed);
+  }
 }
 
 describe('keepScreenOn', () => {

@@ -19,6 +19,12 @@ describe('formatting', () => {
     expect(formatMark('DNF')).toBe('DNF');
   });
 
-  it.each([[0, '0 B'], [999, '999 B'], [1500, '1,5 KB'], [999_999, '1 MB'], [5_123_456, '5,1 MB'], [2_000_000_000, '2 GB']])(
-    'formats %i bytes', (bytes, expected) => expect(formatFileSize(bytes)).toBe(expected));
+  it.each([
+    [0, '0 B'],
+    [999, '999 B'],
+    [1500, '1,5 KB'],
+    [999_999, '1 MB'],
+    [5_123_456, '5,1 MB'],
+    [2_000_000_000, '2 GB'],
+  ])('formats %i bytes', (bytes, expected) => expect(formatFileSize(bytes)).toBe(expected));
 });

@@ -1,6 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Input,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { EMPTY, catchError, filter, finalize, of, switchMap, take } from 'rxjs';
 import {
   AthleteFormMode,
@@ -14,17 +30,22 @@ import { hasRole } from '../../core/auth/auth.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmService } from '../../shared/confirm.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 
 const genders: Gender[] = ['MALE', 'FEMALE'];
 const trimmedRequired: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim().length === 0
     ? { required: true }
     : null;
-const trimmedMaxLength = (max: number): ValidatorFn => (control) =>
-  typeof control.value === 'string' && control.value.trim().length > max
-    ? { maxlength: { requiredLength: max } }
-    : null;
+const trimmedMaxLength =
+  (max: number): ValidatorFn =>
+  (control) =>
+    typeof control.value === 'string' && control.value.trim().length > max
+      ? { maxlength: { requiredLength: max } }
+      : null;
 const integer: ValidatorFn = (control) =>
   control.value !== null && !Number.isInteger(control.value) ? { integer: true } : null;
 
@@ -91,21 +112,26 @@ export class AthleteFormComponent {
       this.form.controls.trainingGroupId.addValidators(Validators.required);
     }
     this.groupsLoading.set(true);
-    this.groupsApi.getAccessible().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(error instanceof HttpErrorResponse && error.status === 403
-          ? 'Brak dostępu do przypisania grupy zawodnikowi.'
-          : 'Nie udało się pobrać dostępnych grup treningowych.');
-        return EMPTY;
-      }),
-      finalize(() => this.groupsLoading.set(false)),
-    ).subscribe((groups) => {
-      this.groups.set(groups);
-      if (!this.isAdmin() && groups.length === 0) {
-        this.errorMessage.set('Nie masz przypisanej grupy. Skontaktuj się z administratorem.');
-      }
-    });
+    this.groupsApi
+      .getAccessible()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(
+            error instanceof HttpErrorResponse && error.status === 403
+              ? 'Brak dostępu do przypisania grupy zawodnikowi.'
+              : 'Nie udało się pobrać dostępnych grup treningowych.',
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.groupsLoading.set(false)),
+      )
+      .subscribe((groups) => {
+        this.groups.set(groups);
+        if (!this.isAdmin() && groups.length === 0) {
+          this.errorMessage.set('Nie masz przypisanej grupy. Skontaktuj się z administratorem.');
+        }
+      });
     if (this.mode === 'EDIT' && this.athlete) {
       for (const alias of this.athlete.aliases ?? []) {
         this.addAlias(alias);
@@ -123,17 +149,21 @@ export class AthleteFormComponent {
   }
 
   addAlias(value = ''): void {
-    this.form.controls.aliases.push(new FormControl(value, {
-      nonNullable: true,
-      validators: [trimmedRequired, Validators.maxLength(255)],
-    }));
+    this.form.controls.aliases.push(
+      new FormControl(value, {
+        nonNullable: true,
+        validators: [trimmedRequired, Validators.maxLength(255)],
+      }),
+    );
   }
 
   removeAlias(index: number): void {
     this.form.controls.aliases.removeAt(index);
   }
 
-  fieldError(field: 'firstName' | 'lastName' | 'birthYear' | 'gender' | 'trainingGroupId' | 'pzlaId'): string | null {
+  fieldError(
+    field: 'firstName' | 'lastName' | 'birthYear' | 'gender' | 'trainingGroupId' | 'pzlaId',
+  ): string | null {
     const control = this.form.controls[field];
     if (control.invalid && (control.touched || control.dirty)) {
       if (control.hasError('required')) {
@@ -211,13 +241,17 @@ export class AthleteFormComponent {
       this.save(request);
       return;
     }
-    this.confirm.ask({
-      title: 'Zmienić identyfikator PZLA?',
-      message: 'Zmiana usunie wszystkie wyniki zawodów pobrane dotąd z PZLA, także poprawione ręcznie. '
-        + 'Wyniki dodane ręcznie pozostaną.',
-      confirmLabel: 'Zmień identyfikator',
-      danger: true,
-    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.save(request));
+    this.confirm
+      .ask({
+        title: 'Zmienić identyfikator PZLA?',
+        message:
+          'Zmiana usunie wszystkie wyniki zawodów pobrane dotąd z PZLA, także poprawione ręcznie. ' +
+          'Wyniki dodane ręcznie pozostaną.',
+        confirmLabel: 'Zmień identyfikator',
+        danger: true,
+      })
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.save(request));
   }
 
   private save(request: CreateAthleteRequest & UpdateAthleteRequest): void {
@@ -226,19 +260,22 @@ export class AthleteFormComponent {
       this.mode === 'CREATE'
         ? this.api.createAthlete(request satisfies CreateAthleteRequest)
         : this.api.updateAthlete(this.athlete!.id, request satisfies UpdateAthleteRequest);
-    const saveRequest = this.mode === 'EDIT'
-      ? athleteSaveRequest.pipe(switchMap((savedAthlete) => {
-        const pzlaId = this.form.controls.pzlaId.value.trim();
-        if (pzlaId === (this.athlete?.pzlaId ?? '')) return of(savedAthlete);
-        return this.api.updatePzlaId(savedAthlete.id, pzlaId || null).pipe(
-          catchError((error: unknown) => {
-            this.partiallySaved.emit(savedAthlete);
-            this.handlePzlaIdError(error);
-            return EMPTY;
-          }),
-        );
-      }))
-      : athleteSaveRequest;
+    const saveRequest =
+      this.mode === 'EDIT'
+        ? athleteSaveRequest.pipe(
+            switchMap((savedAthlete) => {
+              const pzlaId = this.form.controls.pzlaId.value.trim();
+              if (pzlaId === (this.athlete?.pzlaId ?? '')) return of(savedAthlete);
+              return this.api.updatePzlaId(savedAthlete.id, pzlaId || null).pipe(
+                catchError((error: unknown) => {
+                  this.partiallySaved.emit(savedAthlete);
+                  this.handlePzlaIdError(error);
+                  return EMPTY;
+                }),
+              );
+            }),
+          )
+        : athleteSaveRequest;
 
     saveRequest
       .pipe(
@@ -300,7 +337,9 @@ export class AthleteFormComponent {
     } else if (error.status === 409 && body?.title === 'Athlete already exists') {
       this.errorMessage.set('Zawodnik o tym imieniu, nazwisku i roku urodzenia już istnieje.');
     } else if (error.status === 409 && body?.title === 'Athlete alias conflict') {
-      this.errorMessage.set('Alias jest już używany przez aktywnego zawodnika w tej grupie lub powtarza się na liście.');
+      this.errorMessage.set(
+        'Alias jest już używany przez aktywnego zawodnika w tej grupie lub powtarza się na liście.',
+      );
     } else if (error.status === 400) {
       this.errorMessage.set('Sprawdź poprawność danych i spróbuj ponownie.');
     } else if (error.status === 404 && this.mode === 'EDIT') {
@@ -315,12 +354,21 @@ export class AthleteFormComponent {
   }
 
   private handlePzlaIdError(error: unknown): void {
-    if (error instanceof HttpErrorResponse && error.status === 409
-        && (error.error as { title?: string } | null)?.title === 'PZLA athlete ID conflict') {
-      this.serverFieldErrors.set({ pzlaId: 'Ten identyfikator PZLA jest już przypisany do innego zawodnika.' });
-      this.errorMessage.set('Pozostałe dane zawodnika zapisano, ale identyfikator PZLA jest już używany.');
+    if (
+      error instanceof HttpErrorResponse &&
+      error.status === 409 &&
+      (error.error as { title?: string } | null)?.title === 'PZLA athlete ID conflict'
+    ) {
+      this.serverFieldErrors.set({
+        pzlaId: 'Ten identyfikator PZLA jest już przypisany do innego zawodnika.',
+      });
+      this.errorMessage.set(
+        'Pozostałe dane zawodnika zapisano, ale identyfikator PZLA jest już używany.',
+      );
     } else {
-      this.errorMessage.set('Pozostałe dane zawodnika zapisano, ale nie udało się zapisać identyfikatora PZLA.');
+      this.errorMessage.set(
+        'Pozostałe dane zawodnika zapisano, ale nie udało się zapisać identyfikatora PZLA.',
+      );
     }
   }
 }

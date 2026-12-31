@@ -12,12 +12,15 @@ describe('TrainingImportUploadModalComponent', () => {
   let groupsApi: { getAssigned: ReturnType<typeof vi.fn> };
   let importsApi: { upload: ReturnType<typeof vi.fn> };
 
-  async function createModal(upload: () => Observable<TrainingImportUploadResponse> = () => of({
-    id: 21,
-    trainingGroupId: 7,
-    status: 'PENDING' as const,
-    possibleDuplicate: false,
-  })): Promise<void> {
+  async function createModal(
+    upload: () => Observable<TrainingImportUploadResponse> = () =>
+      of({
+        id: 21,
+        trainingGroupId: 7,
+        status: 'PENDING' as const,
+        possibleDuplicate: false,
+      }),
+  ): Promise<void> {
     groupsApi = { getAssigned: vi.fn(() => of([{ id: 7, name: 'Sprint' }])) };
     importsApi = { upload: vi.fn(upload) };
     await TestBed.configureTestingModule({
@@ -25,9 +28,14 @@ describe('TrainingImportUploadModalComponent', () => {
       providers: [
         { provide: TrainingGroupsApiService, useValue: groupsApi },
         { provide: TrainingImportsApiService, useValue: importsApi },
-        { provide: AthletesApiService, useValue: { getTrainable: vi.fn(() => of([
-          { id: 11, firstName: 'Ada', lastName: 'Nowak', birthYear: 2001 },
-        ])) } },
+        {
+          provide: AthletesApiService,
+          useValue: {
+            getTrainable: vi.fn(() =>
+              of([{ id: 11, firstName: 'Ada', lastName: 'Nowak', birthYear: 2001 }]),
+            ),
+          },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(TrainingImportUploadModalComponent);
@@ -47,7 +55,7 @@ describe('TrainingImportUploadModalComponent', () => {
     const input = fixture.nativeElement.querySelector('#training-image') as HTMLInputElement;
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: { item: (index: number) => index === 0 ? file : null },
+      value: { item: (index: number) => (index === 0 ? file : null) },
     });
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -87,7 +95,9 @@ describe('TrainingImportUploadModalComponent', () => {
     chooseImage(new File(['photo'], 'training.png', { type: 'image/png' }));
     chooseImage(new File(['document'], 'notes.pdf', { type: 'application/pdf' }));
 
-    expect(fixture.nativeElement.textContent).toContain('Wybierz zdjęcie w formacie JPG, JPEG lub PNG.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Wybierz zdjęcie w formacie JPG, JPEG lub PNG.',
+    );
     expect(fixture.nativeElement.textContent).not.toContain('training.png');
     expect(submitButton().disabled).toBe(true);
 
@@ -134,15 +144,19 @@ describe('TrainingImportUploadModalComponent', () => {
     expect(importsApi.upload).toHaveBeenCalledOnce();
     expect(importsApi.upload).toHaveBeenCalledWith(7, image, 'TEMPO');
     expect(submitButton().disabled).toBe(true);
-    expect((fixture.nativeElement.querySelector('.modal-footer .button--secondary') as HTMLButtonElement).disabled)
-      .toBe(true);
+    expect(
+      (fixture.nativeElement.querySelector('.modal-footer .button--secondary') as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
 
     pendingUpload.error(new HttpErrorResponse({ status: 500 }));
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Wybrane dane zachowano');
     expect(fixture.nativeElement.textContent).toContain('training.png');
-    expect((fixture.nativeElement.querySelector('#training-group') as HTMLSelectElement).value).toBe('7');
+    expect(
+      (fixture.nativeElement.querySelector('#training-group') as HTMLSelectElement).value,
+    ).toBe('7');
     expect(submitButton().disabled).toBe(false);
   });
 
@@ -166,7 +180,8 @@ describe('TrainingImportUploadModalComponent', () => {
   });
 
   it('reports an accessible-groups loading error and supports retrying the request', async () => {
-    const getAssigned = vi.fn()
+    const getAssigned = vi
+      .fn()
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })))
       .mockReturnValueOnce(of([{ id: 7, name: 'Sprint' }]));
     groupsApi = { getAssigned };
@@ -184,7 +199,9 @@ describe('TrainingImportUploadModalComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Nie udało się pobrać dostępnych grup treningowych.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Nie udało się pobrać dostępnych grup treningowych.',
+    );
     (fixture.nativeElement.querySelector('.groups-error button') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();

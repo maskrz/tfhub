@@ -1,10 +1,29 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  FormControl,
+  FormGroup,
+  FormRecord,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { TestResponse } from '../tests/test.model';
-import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select.component';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select.component';
 import {
   CreateMultipleResultsRequest,
   CreateMultipleResultsResponse,
@@ -62,8 +81,9 @@ export class MultipleResultsFormComponent implements OnInit {
       `${athlete.firstName} ${athlete.lastName}`.toLocaleLowerCase('pl-PL').includes(search),
     );
   });
-  readonly currentTest = computed(() =>
-    this.tests.find((test) => test.id === Number(this.selectedTestId()) && test.active) ?? null,
+  readonly currentTest = computed(
+    () =>
+      this.tests.find((test) => test.id === Number(this.selectedTestId()) && test.active) ?? null,
   );
   readonly activeAthletes = computed(() => {
     const athleteIds = new Set<number>();
@@ -251,7 +271,9 @@ export class MultipleResultsFormComponent implements OnInit {
     } else if (error.status === 404 && body?.title === 'Test not found') {
       this.errorMessage.set('Nie znaleziono wybranego testu.');
     } else if (error.status === 409 && body?.title === 'Athlete is inactive') {
-      this.errorMessage.set('Jeden z zawodników jest nieaktywny. Odśwież listę i spróbuj ponownie.');
+      this.errorMessage.set(
+        'Jeden z zawodników jest nieaktywny. Odśwież listę i spróbuj ponownie.',
+      );
     } else if (error.status === 409 && body?.title === 'Test is inactive') {
       this.errorMessage.set('Wybrany test jest nieaktywny. Wybierz inny test.');
     } else if (error.status === 400) {

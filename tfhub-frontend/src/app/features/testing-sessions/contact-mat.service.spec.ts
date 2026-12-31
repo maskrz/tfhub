@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ContactMatService, parseMatStatus } from './contact-mat.service';
 
 const id = 'fedcba9876543210';
-const raw = '{"v":1,"type":"result","id":"fedcba9876543210","test":"CMJ","status":"VALID","simulated":false,"jump_height_m":0.123456789}';
+const raw =
+  '{"v":1,"type":"result","id":"fedcba9876543210","test":"CMJ","status":"VALID","simulated":false,"jump_height_m":0.123456789}';
 
 class FakeCharacteristic extends EventTarget {
   value?: DataView;
@@ -18,9 +19,15 @@ class FakeCharacteristic extends EventTarget {
   result = raw;
   private dropped = false;
 
-  async readValue(): Promise<DataView> { return new DataView(new ArrayBuffer(0)); }
-  async startNotifications(): Promise<FakeCharacteristic> { return this; }
-  emitError(code: number): void { this.emit(new Uint8Array([1, 69, code])); }
+  async readValue(): Promise<DataView> {
+    return new DataView(new ArrayBuffer(0));
+  }
+  async startNotifications(): Promise<FakeCharacteristic> {
+    return this;
+  }
+  emitError(code: number): void {
+    this.emit(new Uint8Array([1, 69, code]));
+  }
   async writeValueWithResponse(bytes: Uint8Array): Promise<void> {
     const command = new TextDecoder().decode(bytes);
     this.writes.push(command);
@@ -33,7 +40,10 @@ class FakeCharacteristic extends EventTarget {
       }
     }
     if (command.startsWith('GET ')) {
-      if (this.dropFirstChunk && !this.dropped) { this.dropped = true; return; }
+      if (this.dropFirstChunk && !this.dropped) {
+        this.dropped = true;
+        return;
+      }
       const offset = Number(command.slice(4));
       const chunk = new TextEncoder().encode(this.result).slice(offset, offset + 15);
       const packet = new Uint8Array(5 + chunk.length);
@@ -52,11 +62,15 @@ class FakeCharacteristic extends EventTarget {
     const packet = new Uint8Array(20);
     packet.set([1, 83, this.state]);
     if (this.pending) {
-      for (let i = 0; i < 8; i++) packet[9 + i] = parseInt(this.pendingId.slice(14 - 2 * i, 16 - 2 * i), 16);
+      for (let i = 0; i < 8; i++)
+        packet[9 + i] = parseInt(this.pendingId.slice(14 - 2 * i, 16 - 2 * i), 16);
     }
     this.emit(packet);
   }
-  confirmStart(state: number): void { this.state = state; this.emitStatus(); }
+  confirmStart(state: number): void {
+    this.state = state;
+    this.emitStatus();
+  }
   private emit(packet: Uint8Array): void {
     this.value = new DataView(packet.buffer);
     this.dispatchEvent(new Event('characteristicvaluechanged'));
@@ -79,7 +93,8 @@ describe('ContactMatService', () => {
     device = Object.assign(new EventTarget(), { id: 'mat', gatt: server });
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
     Object.defineProperty(navigator, 'bluetooth', {
-      configurable: true, value: { requestDevice: async () => device },
+      configurable: true,
+      value: { requestDevice: async () => device },
     });
     TestBed.configureTestingModule({});
     service = TestBed.inject(ContactMatService);
@@ -98,28 +113,35 @@ describe('ContactMatService', () => {
   it('reassembles chunks, persists exact JSON and only then acknowledges', async () => {
     await service.connect();
     let captured = '';
-    await service.retrieveAndPersist(id, async value => {
+    await service.retrieveAndPersist(id, async (value) => {
       captured = value;
-      expect(characteristic.writes.some(write => write.startsWith('ACK '))).toBe(false);
+      expect(characteristic.writes.some((write) => write.startsWith('ACK '))).toBe(false);
       characteristic.persisted = true;
     });
     expect(captured).toBe(raw);
     expect(characteristic.writes).toContain(`ACK ${id}`);
     expect(service.status()?.pendingId).toBeNull();
-    expect(characteristic.writes.filter(write => write.startsWith('GET ')).length).toBeGreaterThan(1);
+    expect(
+      characteristic.writes.filter((write) => write.startsWith('GET ')).length,
+    ).toBeGreaterThan(1);
   });
 
   it('does not acknowledge failed persistence and recovers after reconnect', async () => {
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
     await service.connect();
-    await expect(service.retrieveAndPersist(id, async () => { throw new Error('backend unavailable'); }))
-      .rejects.toThrow('backend unavailable');
+    await expect(
+      service.retrieveAndPersist(id, async () => {
+        throw new Error('backend unavailable');
+      }),
+    ).rejects.toThrow('backend unavailable');
     expect(log).toHaveBeenCalledWith('Contact mat result received', raw);
-    expect(characteristic.writes.some(write => write.startsWith('ACK '))).toBe(false);
+    expect(characteristic.writes.some((write) => write.startsWith('ACK '))).toBe(false);
     service.disconnect();
     await service.connect();
     expect(service.status()?.pendingId).toBe(id);
-    await service.retrieveAndPersist(id, async () => { characteristic.persisted = true; });
+    await service.retrieveAndPersist(id, async () => {
+      characteristic.persisted = true;
+    });
     expect(characteristic.writes).toContain(`ACK ${id}`);
   });
 
@@ -127,7 +149,7 @@ describe('ContactMatService', () => {
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
     characteristic.result = raw.replace('"VALID"', '"INVALID"');
     await service.connect();
-    await service.retrieveAndPersist(id, async value => {
+    await service.retrieveAndPersist(id, async (value) => {
       expect(log).toHaveBeenCalledWith('Contact mat result received', value);
       characteristic.persisted = true;
     });
@@ -141,14 +163,16 @@ describe('ContactMatService', () => {
     await expect(service.retrieveAndPersist(id, persist)).rejects.toThrow();
     expect(log).toHaveBeenCalledWith('Contact mat result received', characteristic.result);
     expect(persist).not.toHaveBeenCalled();
-    expect(characteristic.writes.some(write => write.startsWith('ACK '))).toBe(false);
+    expect(characteristic.writes.some((write) => write.startsWith('ACK '))).toBe(false);
   });
 
   it('retries a missing result chunk', async () => {
     characteristic.dropFirstChunk = true;
     await service.connect();
-    await service.retrieveAndPersist(id, async () => { characteristic.persisted = true; });
-    expect(characteristic.writes.filter(write => write === 'GET 0')).toHaveLength(2);
+    await service.retrieveAndPersist(id, async () => {
+      characteristic.persisted = true;
+    });
+    expect(characteristic.writes.filter((write) => write === 'GET 0')).toHaveLength(2);
   });
 
   it('uses the fixed Pogo command and exposes device errors', async () => {
@@ -161,7 +185,9 @@ describe('ContactMatService', () => {
   });
 
   it.each([
-    ['CMJ', 'START CMJ'], ['DJ', 'START DJ'], ['POGO', 'START POGO 10'],
+    ['CMJ', 'START CMJ'],
+    ['DJ', 'START DJ'],
+    ['POGO', 'START POGO 10'],
   ] as const)('sends and confirms the existing command for %s', async (protocol, command) => {
     characteristic.pending = false;
     await service.connect();
@@ -183,7 +209,9 @@ describe('ContactMatService', () => {
     characteristic.autoConfirmStart = false;
     await service.connect();
     let confirmed = false;
-    const start = service.start('CMJ').then(() => { confirmed = true; });
+    const start = service.start('CMJ').then(() => {
+      confirmed = true;
+    });
     await vi.waitFor(() => expect(characteristic.writes).toContain('START CMJ'));
     expect(confirmed).toBe(false);
     characteristic.confirmStart(1);
@@ -199,7 +227,10 @@ describe('ContactMatService', () => {
   });
 
   it('connects the same mat again without the browser list', async () => {
-    const request = vi.spyOn((navigator as unknown as { bluetooth: { requestDevice: () => Promise<unknown> } }).bluetooth, 'requestDevice');
+    const request = vi.spyOn(
+      (navigator as unknown as { bluetooth: { requestDevice: () => Promise<unknown> } }).bluetooth,
+      'requestDevice',
+    );
     await service.connect();
     expect(service.known()).toBe(true);
     device.dispatchEvent(new Event('gattserverdisconnected'));
@@ -216,14 +247,14 @@ describe('ContactMatService', () => {
     await service.connect();
     await service.reconcileSavedResult(id);
     await service.reconcileSavedResult(id);
-    expect(characteristic.writes.filter(write => write === `ACK ${id}`)).toHaveLength(1);
+    expect(characteristic.writes.filter((write) => write === `ACK ${id}`)).toHaveLength(1);
   });
 
   it('reconciles an already cleared result without sending another ACK', async () => {
     characteristic.pending = false;
     await service.connect();
     await service.reconcileSavedResult(id);
-    expect(characteristic.writes.some(write => write.startsWith('ACK '))).toBe(false);
+    expect(characteristic.writes.some((write) => write.startsWith('ACK '))).toBe(false);
   });
 
   it('does not acknowledge another result or start while a result is pending', async () => {
@@ -231,7 +262,9 @@ describe('ContactMatService', () => {
     await service.connect();
     await expect(service.reconcileSavedResult(id)).rejects.toThrow('inny wynik');
     await expect(service.start('CMJ')).rejects.toThrow();
-    expect(characteristic.writes.some(write => write.startsWith('ACK ') || write.startsWith('START '))).toBe(false);
+    expect(
+      characteristic.writes.some((write) => write.startsWith('ACK ') || write.startsWith('START ')),
+    ).toBe(false);
   });
 
   it('does not reconcile while the device is measuring', async () => {
@@ -242,20 +275,25 @@ describe('ContactMatService', () => {
     await expect(service.start('CMJ')).rejects.toThrow();
   });
 
-  it.each(['before', 'after'] as const)('recovers when the connection fails %s ACK processing', async failure => {
-    characteristic.ackFailure = failure;
-    await service.connect();
-    let saved = '';
-    await expect(service.retrieveAndPersist(id, async value => {
-      saved = value;
-      characteristic.persisted = true;
-    })).rejects.toThrow();
-    expect(saved).toBe(raw);
-    service.disconnect();
-    characteristic.ackFailure = null;
-    await service.connect();
-    await service.reconcileSavedResult(id);
-    expect(characteristic.pending).toBe(false);
-    expect(saved).toBe(raw);
-  });
+  it.each(['before', 'after'] as const)(
+    'recovers when the connection fails %s ACK processing',
+    async (failure) => {
+      characteristic.ackFailure = failure;
+      await service.connect();
+      let saved = '';
+      await expect(
+        service.retrieveAndPersist(id, async (value) => {
+          saved = value;
+          characteristic.persisted = true;
+        }),
+      ).rejects.toThrow();
+      expect(saved).toBe(raw);
+      service.disconnect();
+      characteristic.ackFailure = null;
+      await service.connect();
+      await service.reconcileSavedResult(id);
+      expect(characteristic.pending).toBe(false);
+      expect(saved).toBe(raw);
+    },
+  );
 });

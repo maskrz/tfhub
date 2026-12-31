@@ -1,12 +1,21 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FilterBarComponent } from './filter-bar.component';
-import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from './status-filter.component';
+import {
+  ActiveFilter,
+  StatusFilterComponent,
+  matchesActiveFilter,
+} from './status-filter.component';
 
 @Component({
   imports: [FilterBarComponent, StatusFilterComponent],
   template: `
-    <app-filter-bar [searchLabel]="label()" [(query)]="query" [activeCount]="count()" [groupActive]="true">
+    <app-filter-bar
+      [searchLabel]="label()"
+      [(query)]="query"
+      [activeCount]="count()"
+      [groupActive]="true"
+    >
       <span filterGroup id="group">Grupa</span>
       <app-status-filter [(value)]="status" />
     </app-filter-bar>
@@ -73,7 +82,10 @@ describe('FilterBarComponent', () => {
     select.value = '';
     select.dispatchEvent(new Event('change'));
     expect(host.status()).toBe('');
-    expect([matchesActiveFilter('', false), matchesActiveFilter('true', false), matchesActiveFilter('false', false)])
-      .toEqual([true, false, true]);
+    expect([
+      matchesActiveFilter('', false),
+      matchesActiveFilter('true', false),
+      matchesActiveFilter('false', false),
+    ]).toEqual([true, false, true]);
   });
 });

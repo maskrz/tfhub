@@ -9,10 +9,28 @@ import { AuthService } from '../core/auth/auth.service';
   selector: 'app-test-tabs',
   template: `
     <nav class="tabs" aria-label="Testy">
-      <a routerLink="/results" class="tab" routerLinkActive="tab--active" ariaCurrentWhenActive="page">Wyniki</a>
-      <a routerLink="/testing-sessions" class="tab" routerLinkActive="tab--active" ariaCurrentWhenActive="page">Sesje z matą</a>
+      <a
+        routerLink="/results"
+        class="tab"
+        routerLinkActive="tab--active"
+        ariaCurrentWhenActive="page"
+        >Wyniki</a
+      >
+      <a
+        routerLink="/testing-sessions"
+        class="tab"
+        routerLinkActive="tab--active"
+        ariaCurrentWhenActive="page"
+        >Sesje z matą</a
+      >
       @if (isAdmin()) {
-        <a routerLink="/tests" class="tab" routerLinkActive="tab--active" ariaCurrentWhenActive="page">Definicje</a>
+        <a
+          routerLink="/tests"
+          class="tab"
+          routerLinkActive="tab--active"
+          ariaCurrentWhenActive="page"
+          >Definicje</a
+        >
       }
     </nav>
   `,

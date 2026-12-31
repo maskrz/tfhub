@@ -5,7 +5,8 @@ import { TrainingImportDraft } from './training-import.model';
 import { TrainingImportReviewPage } from './training-import-review.page';
 import { TrainingImportsApiService } from './training-imports-api.service';
 
-const draft: TrainingImportDraft = { canManage: true,
+const draft: TrainingImportDraft = {
+  canManage: true,
   importId: 21,
   status: 'REVIEW_REQUIRED',
   trainingType: 'TEMPO',
@@ -14,31 +15,82 @@ const draft: TrainingImportDraft = { canManage: true,
   trainingDate: '2026-11-10',
   recognitionMetadata: { uncertain: false },
   recognitionReviewed: false,
-  definitions: [{
-    id: 10, name: 'Seria', sequenceNumber: 1,
-    segments: [
-      { id: 11, sequenceNumber: 1, distanceM: null, restAfterSeconds: 60,
-        recognitionMetadata: { uncertain: true, fields: { distanceM: { originalText: '???' } } },
-        recognitionReviewed: false },
-      { id: 12, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null,
-        recognitionMetadata: {}, recognitionReviewed: false },
-    ],
-    athleteRows: [{
-      id: 13, recognizedName: 'Ada Kowalska', matchStatus: 'MATCHED',
-      athlete: { id: 4, firstName: 'Ada', lastName: 'Kowalska', birthYear: 2000, gender: 'FEMALE', active: true },
-      recognitionMetadata: {},
-      executions: [
-        { id: 14, segmentId: 11, segmentSequenceNumber: 1, status: 'RECORDED', measuredResult: 12.3,
-          usesSpikes: true, recognizedText: '12.3', recognitionMetadata: {}, recognitionReviewed: false },
-        { id: 15, segmentId: 12, segmentSequenceNumber: 2, status: 'PENDING', measuredResult: null,
-          usesSpikes: false, recognizedText: null, recognitionMetadata: {}, recognitionReviewed: false },
+  definitions: [
+    {
+      id: 10,
+      name: 'Seria',
+      sequenceNumber: 1,
+      segments: [
+        {
+          id: 11,
+          sequenceNumber: 1,
+          distanceM: null,
+          restAfterSeconds: 60,
+          recognitionMetadata: { uncertain: true, fields: { distanceM: { originalText: '???' } } },
+          recognitionReviewed: false,
+        },
+        {
+          id: 12,
+          sequenceNumber: 2,
+          distanceM: 200,
+          restAfterSeconds: null,
+          recognitionMetadata: {},
+          recognitionReviewed: false,
+        },
       ],
-    }],
-  }],
+      athleteRows: [
+        {
+          id: 13,
+          recognizedName: 'Ada Kowalska',
+          matchStatus: 'MATCHED',
+          athlete: {
+            id: 4,
+            firstName: 'Ada',
+            lastName: 'Kowalska',
+            birthYear: 2000,
+            gender: 'FEMALE',
+            active: true,
+          },
+          recognitionMetadata: {},
+          executions: [
+            {
+              id: 14,
+              segmentId: 11,
+              segmentSequenceNumber: 1,
+              status: 'RECORDED',
+              measuredResult: 12.3,
+              usesSpikes: true,
+              recognizedText: '12.3',
+              recognitionMetadata: {},
+              recognitionReviewed: false,
+            },
+            {
+              id: 15,
+              segmentId: 12,
+              segmentSequenceNumber: 2,
+              status: 'PENDING',
+              measuredResult: null,
+              usesSpikes: false,
+              recognizedText: null,
+              recognitionMetadata: {},
+              recognitionReviewed: false,
+            },
+          ],
+        },
+      ],
+    },
+  ],
   sections: [],
-  validation: { readyForAcceptance: false, issues: [
-    { code: 'SEGMENT_DISTANCE_UNRESOLVED', path: 'definitions/10/segments/1/distanceM', message: 'Distance required' },
-  ] },
+  validation: {
+    readyForAcceptance: false,
+    issues: [
+      {
+        code: 'SEGMENT_DISTANCE_UNRESOLVED',
+        path: 'definitions/10/segments/1/distanceM',
+        message: 'Distance required',
+      },
+    ],
+  },
 };
 
 describe('TrainingImportReviewPage', () => {
@@ -80,11 +132,25 @@ describe('TrainingImportReviewPage', () => {
       ...structuredClone(draft),
       trainingType: 'FREE_TEXT',
       trainingGroup: null,
-      assignedAthlete: { id: 4, firstName: 'Ada', lastName: 'Kowalska',
-        birthYear: 2000, gender: 'FEMALE', active: true },
+      assignedAthlete: {
+        id: 4,
+        firstName: 'Ada',
+        lastName: 'Kowalska',
+        birthYear: 2000,
+        gender: 'FEMALE',
+        active: true,
+      },
       definitions: [],
-      sections: [{ id: 1, sequenceNumber: 1, title: 'Trening', content: 'Bieg',
-        recognitionMetadata: {}, recognitionReviewed: false }],
+      sections: [
+        {
+          id: 1,
+          sequenceNumber: 1,
+          title: 'Trening',
+          content: 'Bieg',
+          recognitionMetadata: {},
+          recognitionReviewed: false,
+        },
+      ],
     };
     await createPage(individual);
     expect(fixture.nativeElement.textContent).toContain('Ada Kowalska');
@@ -96,19 +162,33 @@ describe('TrainingImportReviewPage', () => {
       ...structuredClone(draft),
       trainingType: 'FREE_TEXT',
       definitions: [],
-      sections: [{ id: 1, sequenceNumber: 1, title: 'Trening', content: 'Bieg',
-        recognitionMetadata: {}, recognitionReviewed: false }],
+      sections: [
+        {
+          id: 1,
+          sequenceNumber: 1,
+          title: 'Trening',
+          content: 'Bieg',
+          recognitionMetadata: {},
+          recognitionReviewed: false,
+        },
+      ],
       equipment: null,
       equipmentRecognitionMetadata: { uncertain: true, originalText: 'Piłka?' },
       equipmentRecognitionReviewed: false,
     };
     await createPage(freeText);
     expect(fixture.nativeElement.textContent).toContain('Piłka?');
-    const equipment = fixture.nativeElement.querySelector('textarea[formControlName=equipment]') as HTMLTextAreaElement;
+    const equipment = fixture.nativeElement.querySelector(
+      'textarea[formControlName=equipment]',
+    ) as HTMLTextAreaElement;
     expect(equipment.value).toBe('');
     equipment.value = 'Piłka\nGumy';
     equipment.dispatchEvent(new Event('input'));
-    (fixture.nativeElement.querySelector('input[formControlName=equipmentRecognitionReviewed]') as HTMLInputElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        'input[formControlName=equipmentRecognitionReviewed]',
+      ) as HTMLInputElement
+    ).click();
     fixture.componentInstance.save();
     expect(api.updateDraft.mock.calls[0][1].equipment).toBe('Piłka\nGumy');
     expect(api.updateDraft.mock.calls[0][1].equipmentRecognitionReviewed).toBe(true);
@@ -119,24 +199,40 @@ describe('TrainingImportReviewPage', () => {
       ...structuredClone(draft),
       trainingType: 'FREE_TEXT',
       definitions: [],
-      sections: [{ id: 1, sequenceNumber: 1, title: 'Trening', content: 'Bieg',
-        recognitionMetadata: {}, recognitionReviewed: false }],
+      sections: [
+        {
+          id: 1,
+          sequenceNumber: 1,
+          title: 'Trening',
+          content: 'Bieg',
+          recognitionMetadata: {},
+          recognitionReviewed: false,
+        },
+      ],
       equipment: 'Piłka\nGumy',
       equipmentRecognitionMetadata: {},
       equipmentRecognitionReviewed: false,
     };
     await createPage(freeText);
-    const equipment = fixture.nativeElement.querySelector('textarea[formControlName=equipment]') as HTMLTextAreaElement;
+    const equipment = fixture.nativeElement.querySelector(
+      'textarea[formControlName=equipment]',
+    ) as HTMLTextAreaElement;
     expect(equipment.value).toBe('Piłka\nGumy');
-    expect(fixture.nativeElement.querySelector('input[formControlName=equipmentRecognitionReviewed]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('input[formControlName=equipmentRecognitionReviewed]'),
+    ).toBeNull();
     equipment.value = '';
     equipment.dispatchEvent(new Event('input'));
     api.updateDraft.mockReturnValue(of({ ...freeText, equipment: null }));
     fixture.componentInstance.save();
     expect(api.updateDraft.mock.calls[0][1].equipment).toBeNull();
     fixture.detectChanges();
-    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
-    const reset = [...buttons].find((button) => button.textContent?.trim() === 'Przywróć notatkę o sprzęcie');
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const reset = [...buttons].find(
+      (button) => button.textContent?.trim() === 'Przywróć notatkę o sprzęcie',
+    );
     expect(reset).toBeTruthy();
     reset!.click();
     fixture.detectChanges();
@@ -148,21 +244,33 @@ describe('TrainingImportReviewPage', () => {
       ...structuredClone(draft),
       trainingType: 'FREE_TEXT',
       definitions: [],
-      sections: [{ id: 1, sequenceNumber: 1, title: 'Trening', content: 'Bieg',
-        recognitionMetadata: {}, recognitionReviewed: false }],
+      sections: [
+        {
+          id: 1,
+          sequenceNumber: 1,
+          title: 'Trening',
+          content: 'Bieg',
+          recognitionMetadata: {},
+          recognitionReviewed: false,
+        },
+      ],
       equipment: 'Piłka',
       equipmentRecognitionMetadata: {},
       equipmentRecognitionReviewed: false,
     };
     await createPage(freeText);
-    const equipment = fixture.nativeElement.querySelector('textarea[formControlName=equipment]') as HTMLTextAreaElement;
+    const equipment = fixture.nativeElement.querySelector(
+      'textarea[formControlName=equipment]',
+    ) as HTMLTextAreaElement;
     equipment.value = 'Gumy';
     equipment.dispatchEvent(new Event('input'));
     api.updateDraft.mockReturnValue(throwError(() => new Error('Save failed')));
     fixture.componentInstance.save();
     fixture.detectChanges();
     expect(equipment.value).toBe('Gumy');
-    expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('Nie udało się zapisać');
+    expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain(
+      'Nie udało się zapisać',
+    );
   });
 
   it('displays unresolved distance and preserves other values in the corrected update', async () => {
@@ -170,11 +278,17 @@ describe('TrainingImportReviewPage', () => {
     expect(fixture.nativeElement.querySelector('textarea[formControlName=equipment]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Nie rozpoznano dystansu');
     expect(fixture.nativeElement.textContent).not.toContain('Odczyt:');
-    expect((fixture.nativeElement.querySelector('[role=combobox]') as HTMLInputElement).value).toContain('Ada Kowalska');
-    const distance = fixture.nativeElement.querySelector('input[formControlName=distanceM]') as HTMLInputElement;
+    expect(
+      (fixture.nativeElement.querySelector('[role=combobox]') as HTMLInputElement).value,
+    ).toContain('Ada Kowalska');
+    const distance = fixture.nativeElement.querySelector(
+      'input[formControlName=distanceM]',
+    ) as HTMLInputElement;
     distance.value = '400';
     distance.dispatchEvent(new Event('input'));
-    const reviewed = fixture.nativeElement.querySelector('input[formControlName=recognitionReviewed]') as HTMLInputElement;
+    const reviewed = fixture.nativeElement.querySelector(
+      'input[formControlName=recognitionReviewed]',
+    ) as HTMLInputElement;
     reviewed.click();
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
     fixture.detectChanges();
@@ -182,8 +296,20 @@ describe('TrainingImportReviewPage', () => {
     expect(api.updateDraft).toHaveBeenCalledOnce();
     const request = api.updateDraft.mock.calls[0][1];
     expect(request.definitions[0].segments).toEqual([
-      { id: 11, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 60, recognitionReviewed: true },
-      { id: 12, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null, recognitionReviewed: false },
+      {
+        id: 11,
+        sequenceNumber: 1,
+        distanceM: 400,
+        restAfterSeconds: 60,
+        recognitionReviewed: true,
+      },
+      {
+        id: 12,
+        sequenceNumber: 2,
+        distanceM: 200,
+        restAfterSeconds: null,
+        recognitionReviewed: false,
+      },
     ]);
     expect(request.definitions[0].athleteRows[0].executions[0].measuredResult).toBe(12.3);
     expect(request.definitions[0].athleteRows[0].athleteId).toBe(4);
@@ -192,14 +318,23 @@ describe('TrainingImportReviewPage', () => {
   it('displays the unreadable date and saves an undated draft', async () => {
     const undated = structuredClone(draft);
     undated.trainingDate = null;
-    undated.recognitionMetadata = { uncertain: false, fields: {
-      trainingDate: { uncertain: true, originalText: '??.11' },
-    } };
+    undated.recognitionMetadata = {
+      uncertain: false,
+      fields: {
+        trainingDate: { uncertain: true, originalText: '??.11' },
+      },
+    };
     undated.definitions[0].segments[0].distanceM = 400;
     undated.definitions[0].segments[0].recognitionMetadata = {};
     await createPage(undated);
     expect(fixture.nativeElement.textContent).toContain('??.11');
-    expect((fixture.nativeElement.querySelector('input[formControlName=trainingDate]') as HTMLInputElement).value).toBe('');
+    expect(
+      (
+        fixture.nativeElement.querySelector(
+          'input[formControlName=trainingDate]',
+        ) as HTMLInputElement
+      ).value,
+    ).toBe('');
     fixture.componentInstance.save();
     expect(api.updateDraft.mock.calls[0][1].trainingDate).toBeNull();
   });
@@ -209,19 +344,26 @@ describe('TrainingImportReviewPage', () => {
     missingRest.definitions[0].segments[0].distanceM = 400;
     missingRest.definitions[0].segments[0].recognitionMetadata = {};
     missingRest.definitions[0].segments[1].recognitionMetadata = {
-      uncertain: true, fields: { restAfterSeconds: { uncertain: true } },
+      uncertain: true,
+      fields: { restAfterSeconds: { uncertain: true } },
     };
     await createPage(missingRest);
     const host = fixture.nativeElement as HTMLElement;
     const row = host.querySelectorAll('.segments-table tbody tr')[1] as HTMLElement;
     expect(row.classList.contains('needs-review')).toBe(true);
-    expect((row.querySelector('input[formControlName=restAfterSeconds]') as HTMLInputElement).value).toBe('');
+    expect(
+      (row.querySelector('input[formControlName=restAfterSeconds]') as HTMLInputElement).value,
+    ).toBe('');
     (row.querySelector('input[formControlName=recognitionReviewed]') as HTMLInputElement).click();
     fixture.detectChanges();
     expect(row.classList.contains('needs-review')).toBe(false);
     host.querySelector('form')?.dispatchEvent(new Event('submit'));
     expect(api.updateDraft.mock.calls[0][1].definitions[0].segments[1]).toEqual({
-      id: 12, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null, recognitionReviewed: true,
+      id: 12,
+      sequenceNumber: 2,
+      distanceM: 200,
+      restAfterSeconds: null,
+      recognitionReviewed: true,
     });
   });
 
@@ -229,7 +371,9 @@ describe('TrainingImportReviewPage', () => {
     const data = structuredClone(draft);
     data.definitions[0].segments[0].restAfterSeconds = 250;
     await createPage(data);
-    const inputs = fixture.nativeElement.querySelectorAll('input[formControlName=restAfterSeconds]') as NodeListOf<HTMLInputElement>;
+    const inputs = fixture.nativeElement.querySelectorAll(
+      'input[formControlName=restAfterSeconds]',
+    ) as NodeListOf<HTMLInputElement>;
     expect(inputs[0].value).toBe('4 min 10 s');
     expect(inputs[1].value).toBe('');
     inputs[0].value = '4';
@@ -237,14 +381,18 @@ describe('TrainingImportReviewPage', () => {
     inputs[1].value = '4m 10s';
     inputs[1].dispatchEvent(new Event('input'));
     fixture.componentInstance.save();
-    expect(api.updateDraft.mock.calls[0][1].definitions[0].segments.map(
-      (segment: { restAfterSeconds: number | null }) => segment.restAfterSeconds,
-    )).toEqual([240, 250]);
+    expect(
+      api.updateDraft.mock.calls[0][1].definitions[0].segments.map(
+        (segment: { restAfterSeconds: number | null }) => segment.restAfterSeconds,
+      ),
+    ).toEqual([240, 250]);
   });
 
   it('rejects invalid rest before saving and preserves the entered value', async () => {
     await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName=restAfterSeconds]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      'input[formControlName=restAfterSeconds]',
+    ) as HTMLInputElement;
     input.value = '4m 60s';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -261,12 +409,16 @@ describe('TrainingImportReviewPage', () => {
     data.definitions[0].segments[0].restAfterSeconds = 0;
     data.definitions[0].segments[1].restAfterSeconds = 45;
     await createPage(data);
-    const inputs = fixture.nativeElement.querySelectorAll('input[formControlName=restAfterSeconds]') as NodeListOf<HTMLInputElement>;
+    const inputs = fixture.nativeElement.querySelectorAll(
+      'input[formControlName=restAfterSeconds]',
+    ) as NodeListOf<HTMLInputElement>;
     expect([inputs[0].value, inputs[1].value]).toEqual(['0 min', '45 s']);
     fixture.componentInstance.save();
-    expect(api.updateDraft.mock.calls[0][1].definitions[0].segments.map(
-      (segment: { restAfterSeconds: number | null }) => segment.restAfterSeconds,
-    )).toEqual([0, 45]);
+    expect(
+      api.updateDraft.mock.calls[0][1].definitions[0].segments.map(
+        (segment: { restAfterSeconds: number | null }) => segment.restAfterSeconds,
+      ),
+    ).toEqual([0, 45]);
   });
 
   it('restores the original rest after editing and saving', async () => {
@@ -294,11 +446,28 @@ describe('TrainingImportReviewPage', () => {
     expect(host.querySelectorAll('.segments-table tbody tr')).toHaveLength(2);
     expect(host.querySelectorAll('.executions-table tbody tr')).toHaveLength(1);
     expect(host.querySelectorAll('.executions-table tbody td')).toHaveLength(2);
-    expect(host.querySelector('.segments-table tbody tr:first-child')?.classList.contains('needs-review')).toBe(true);
-    expect(host.querySelector('.segments-table tbody tr:nth-child(2)')?.classList.contains('needs-review')).toBe(false);
-    expect(host.querySelector('.executions-table tbody th')?.classList.contains('needs-review')).toBe(true);
-    expect(host.querySelector('.executions-table tbody td')?.classList.contains('needs-review')).toBe(true);
-    expect(host.querySelector('input[formControlName=name]')?.closest('label')?.classList.contains('needs-review')).toBe(true);
+    expect(
+      host
+        .querySelector('.segments-table tbody tr:first-child')
+        ?.classList.contains('needs-review'),
+    ).toBe(true);
+    expect(
+      host
+        .querySelector('.segments-table tbody tr:nth-child(2)')
+        ?.classList.contains('needs-review'),
+    ).toBe(false);
+    expect(
+      host.querySelector('.executions-table tbody th')?.classList.contains('needs-review'),
+    ).toBe(true);
+    expect(
+      host.querySelector('.executions-table tbody td')?.classList.contains('needs-review'),
+    ).toBe(true);
+    expect(
+      host
+        .querySelector('input[formControlName=name]')
+        ?.closest('label')
+        ?.classList.contains('needs-review'),
+    ).toBe(true);
     expect(host.textContent).toContain('Wymaga przypisania lub pominięcia');
     expect(host.textContent).not.toContain('Wymaga uzupełnienia lub weryfikacji');
 
@@ -310,13 +479,34 @@ describe('TrainingImportReviewPage', () => {
     const distance = host.querySelector('input[formControlName=distanceM]') as HTMLInputElement;
     distance.value = '400';
     distance.dispatchEvent(new Event('input'));
-    (host.querySelector('.segments-table input[formControlName=recognitionReviewed]') as HTMLInputElement).click();
-    (host.querySelector('.training-summary input[formControlName=recognitionReviewed]') as HTMLInputElement).click();
+    (
+      host.querySelector(
+        '.segments-table input[formControlName=recognitionReviewed]',
+      ) as HTMLInputElement
+    ).click();
+    (
+      host.querySelector(
+        '.training-summary input[formControlName=recognitionReviewed]',
+      ) as HTMLInputElement
+    ).click();
     fixture.detectChanges();
-    expect(host.querySelector('.segments-table tbody tr:first-child')?.classList.contains('needs-review')).toBe(false);
-    expect(host.querySelector('.executions-table tbody th')?.classList.contains('needs-review')).toBe(false);
-    expect(host.querySelector('.executions-table tbody td')?.classList.contains('needs-review')).toBe(false);
-    expect(host.querySelector('input[formControlName=name]')?.closest('label')?.classList.contains('needs-review')).toBe(false);
+    expect(
+      host
+        .querySelector('.segments-table tbody tr:first-child')
+        ?.classList.contains('needs-review'),
+    ).toBe(false);
+    expect(
+      host.querySelector('.executions-table tbody th')?.classList.contains('needs-review'),
+    ).toBe(false);
+    expect(
+      host.querySelector('.executions-table tbody td')?.classList.contains('needs-review'),
+    ).toBe(false);
+    expect(
+      host
+        .querySelector('input[formControlName=name]')
+        ?.closest('label')
+        ?.classList.contains('needs-review'),
+    ).toBe(false);
   });
 
   it('highlights duplicate athlete assignments and uncertain executions', async () => {
@@ -325,14 +515,24 @@ describe('TrainingImportReviewPage', () => {
     secondRow.id = 99;
     secondRow.recognizedName = 'Inna osoba';
     duplicated.definitions[0].athleteRows.push(secondRow);
-    duplicated.definitions[0].athleteRows[0].executions[0].recognitionMetadata = { uncertain: true };
+    duplicated.definitions[0].athleteRows[0].executions[0].recognitionMetadata = {
+      uncertain: true,
+    };
     await createPage(duplicated);
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelectorAll('.executions-table tbody th.needs-review')).toHaveLength(2);
     expect(host.textContent).toContain('Zawodnik jest przypisany więcej niż raz');
-    expect(host.querySelector('.executions-table tbody td')?.classList.contains('needs-review')).toBe(true);
-    expect(host.querySelector('.executions-table tbody td:nth-of-type(2)')?.classList.contains('needs-review')).toBe(false);
-    (host.querySelectorAll('.executions-table tbody th .skip-button')[1] as HTMLButtonElement).click();
+    expect(
+      host.querySelector('.executions-table tbody td')?.classList.contains('needs-review'),
+    ).toBe(true);
+    expect(
+      host
+        .querySelector('.executions-table tbody td:nth-of-type(2)')
+        ?.classList.contains('needs-review'),
+    ).toBe(false);
+    (
+      host.querySelectorAll('.executions-table tbody th .skip-button')[1] as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(host.querySelectorAll('.executions-table tbody th.needs-review')).toHaveLength(0);
   });
@@ -348,13 +548,16 @@ describe('TrainingImportReviewPage', () => {
     expect(input.classList.contains('searchable-select__input--unmatched')).toBe(true);
     input.dispatchEvent(new FocusEvent('focus'));
     fixture.detectChanges();
-    expect([...host.querySelectorAll('[role=option]')].map((option) => option.textContent?.trim()))
-      .toEqual(['Ada Kowalska (2000)']);
+    expect(
+      [...host.querySelectorAll('[role=option]')].map((option) => option.textContent?.trim()),
+    ).toEqual(['Ada Kowalska (2000)']);
     (host.querySelector('[role=option]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.rows(0).at(0).controls.matchStatus.value).toBe('MATCHED');
     expect(fixture.componentInstance.rows(0).at(0).controls.athleteId.value).toBe(4);
-    expect(host.querySelector('.executions-table tbody th')?.classList.contains('needs-review')).toBe(false);
+    expect(
+      host.querySelector('.executions-table tbody th')?.classList.contains('needs-review'),
+    ).toBe(false);
   });
 
   it('requires explicit selection of an approximate suggestion', async () => {
@@ -367,8 +570,9 @@ describe('TrainingImportReviewPage', () => {
     const formRow = fixture.componentInstance.rows(0).at(0);
     expect(formRow.controls.athleteId.value).toBeNull();
     expect(formRow.controls.matchStatus.value).toBe('UNRESOLVED');
-    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find((item) => item.textContent?.includes('Sugestia do sprawdzenia'));
+    const button = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((item) => item.textContent?.includes('Sugestia do sprawdzenia'));
     expect(button?.textContent).toContain('Ada Kowalska');
     button?.click();
     fixture.detectChanges();
@@ -421,7 +625,9 @@ describe('TrainingImportReviewPage', () => {
     await createPage(unresolved);
     const execution = fixture.componentInstance.executions(0, 0).at(0);
     expect(execution.controls.timeInput.value).toBe('12,345');
-    const input = fixture.nativeElement.querySelector('input[formControlName=timeInput]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      'input[formControlName=timeInput]',
+    ) as HTMLInputElement;
     input.value = 'X';
     input.dispatchEvent(new Event('input'));
     expect(execution.controls.status.value).toBe('COMPLETED_WITHOUT_RESULT');
@@ -445,7 +651,9 @@ describe('TrainingImportReviewPage', () => {
     await createPage();
     const pending = new Subject<TrainingImportDraft>();
     api.updateDraft.mockReturnValue(pending);
-    const distance = fixture.nativeElement.querySelector('input[formControlName=distanceM]') as HTMLInputElement;
+    const distance = fixture.nativeElement.querySelector(
+      'input[formControlName=distanceM]',
+    ) as HTMLInputElement;
     distance.value = '300';
     distance.dispatchEvent(new Event('input'));
     fixture.componentInstance.save();
@@ -467,7 +675,8 @@ describe('TrainingImportReviewPage', () => {
     api.updateDraft.mockReturnValue(of(ready));
     api.accept.mockReturnValue(pending);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const button = () => [...fixture.nativeElement.querySelectorAll('.actions button')].at(-1) as HTMLButtonElement;
+    const button = () =>
+      [...fixture.nativeElement.querySelectorAll('.actions button')].at(-1) as HTMLButtonElement;
     const hint = () => fixture.nativeElement.querySelector('#accept-hint')?.textContent ?? null;
     expect(button().textContent).toContain('Zaakceptuj trening');
     expect(button().disabled).toBe(true);
@@ -496,13 +705,21 @@ describe('TrainingImportReviewPage', () => {
     uncertain.definitions[0].segments[0].distanceM = 350;
     await createPage(uncertain);
     expect(fixture.nativeElement.textContent).toContain('wymaga weryfikacji');
-    const distance = fixture.nativeElement.querySelector('input[formControlName=distanceM]') as HTMLInputElement;
+    const distance = fixture.nativeElement.querySelector(
+      'input[formControlName=distanceM]',
+    ) as HTMLInputElement;
     distance.value = '400';
     distance.dispatchEvent(new Event('input'));
-    (fixture.nativeElement.querySelector('input[formControlName=recognitionReviewed]') as HTMLInputElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        'input[formControlName=recognitionReviewed]',
+      ) as HTMLInputElement
+    ).click();
     fixture.componentInstance.save();
     expect(api.updateDraft.mock.calls[0][1].definitions[0].segments[0].distanceM).toBe(400);
-    expect(api.updateDraft.mock.calls[0][1].definitions[0].segments[0].recognitionReviewed).toBe(true);
+    expect(api.updateDraft.mock.calls[0][1].definitions[0].segments[0].recognitionReviewed).toBe(
+      true,
+    );
   });
 
   it('saves a partly reviewed draft but not an added row without an athlete', async () => {
@@ -518,7 +735,9 @@ describe('TrainingImportReviewPage', () => {
     page.removeNewAthlete(0, page.rows(0).length - 1);
     page.save();
     expect(api.updateDraft).toHaveBeenCalledOnce();
-    expect(api.updateDraft.mock.calls[0][1].definitions[0].athleteRows[0].matchStatus).toBe('UNRESOLVED');
+    expect(api.updateDraft.mock.calls[0][1].definitions[0].athleteRows[0].matchStatus).toBe(
+      'UNRESOLVED',
+    );
   });
 
   it('shows an error when saving fails', async () => {
@@ -534,10 +753,26 @@ describe('TrainingImportReviewPage', () => {
     fixture.componentInstance.moveSegment(0, 0, 1);
     fixture.componentInstance.save();
     const request = api.updateDraft.mock.calls[0][1].definitions[0];
-    expect(request.segments.map((segment: { id: number; sequenceNumber: number }) =>
-      [segment.id, segment.sequenceNumber])).toEqual([[12, 1], [11, 2]]);
-    expect(request.athleteRows[0].executions.map((execution: { id: number; segmentSequenceNumber: number }) =>
-      [execution.id, execution.segmentSequenceNumber])).toEqual([[15, 1], [14, 2]]);
+    expect(
+      request.segments.map((segment: { id: number; sequenceNumber: number }) => [
+        segment.id,
+        segment.sequenceNumber,
+      ]),
+    ).toEqual([
+      [12, 1],
+      [11, 2],
+    ]);
+    expect(
+      request.athleteRows[0].executions.map(
+        (execution: { id: number; segmentSequenceNumber: number }) => [
+          execution.id,
+          execution.segmentSequenceNumber,
+        ],
+      ),
+    ).toEqual([
+      [15, 1],
+      [14, 2],
+    ]);
     expect(request.athleteRows[0].executions[1].measuredResult).toBe(12.3);
   });
 
@@ -552,9 +787,14 @@ describe('TrainingImportReviewPage', () => {
     fixture.componentInstance.save();
     const definition = api.updateDraft.mock.calls[0][1].definitions[0];
     expect(definition.sequenceNumber).toBe(3);
-    expect(definition.segments.map((segment: { sequenceNumber: number }) => segment.sequenceNumber)).toEqual([2, 5]);
-    expect(definition.athleteRows[0].executions.map((execution: { segmentSequenceNumber: number }) =>
-      execution.segmentSequenceNumber)).toEqual([2, 5]);
+    expect(
+      definition.segments.map((segment: { sequenceNumber: number }) => segment.sequenceNumber),
+    ).toEqual([2, 5]);
+    expect(
+      definition.athleteRows[0].executions.map(
+        (execution: { segmentSequenceNumber: number }) => execution.segmentSequenceNumber,
+      ),
+    ).toEqual([2, 5]);
   });
 
   it('adds and deletes segments without losing unrelated executions', async () => {
@@ -565,9 +805,13 @@ describe('TrainingImportReviewPage', () => {
     fixture.componentInstance.confirmDialogAction();
     fixture.componentInstance.save();
     const definition = api.updateDraft.mock.calls[0][1].definitions[0];
-    expect(definition.segments.map((segment: { id: number | null }) => segment.id)).toEqual([12, null]);
-    expect(definition.athleteRows[0].executions.map((execution: { id: number | null }) => execution.id))
-      .toEqual([15, null]);
+    expect(definition.segments.map((segment: { id: number | null }) => segment.id)).toEqual([
+      12,
+      null,
+    ]);
+    expect(
+      definition.athleteRows[0].executions.map((execution: { id: number | null }) => execution.id),
+    ).toEqual([15, null]);
     expect(definition.athleteRows[0].executions[1].segmentSequenceNumber).toBe(3);
     expect(definition.athleteRows[0].executions[1].status).toBe('PENDING');
   });
@@ -581,8 +825,14 @@ describe('TrainingImportReviewPage', () => {
     fixture.componentInstance.segments(1).at(1).controls.distanceM.setValue(200);
     fixture.detectChanges();
 
-    const newSubgroup = fixture.nativeElement.querySelectorAll('.definition-card')[1] as HTMLElement;
-    ([...newSubgroup.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Dodaj zawodnika') as HTMLButtonElement).click();
+    const newSubgroup = fixture.nativeElement.querySelectorAll(
+      '.definition-card',
+    )[1] as HTMLElement;
+    (
+      [...newSubgroup.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Dodaj zawodnika',
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     const row = fixture.componentInstance.rows(1).at(0);
     const selector = newSubgroup.querySelector('[role=combobox]') as HTMLInputElement;
@@ -603,10 +853,27 @@ describe('TrainingImportReviewPage', () => {
 
     const subgroup = api.updateDraft.mock.calls[0][1].definitions[1];
     expect(subgroup.athleteRows[0]).toEqual({
-      id: null, recognizedName: 'Ada Kowalska', athleteId: 4, matchStatus: 'MATCHED',
+      id: null,
+      recognizedName: 'Ada Kowalska',
+      athleteId: 4,
+      matchStatus: 'MATCHED',
       executions: [
-        { id: null, segmentSequenceNumber: 1, status: 'PENDING', measuredResult: null, usesSpikes: false, recognitionReviewed: false },
-        { id: null, segmentSequenceNumber: 2, status: 'RECORDED', measuredResult: 12.34, usesSpikes: false, recognitionReviewed: false },
+        {
+          id: null,
+          segmentSequenceNumber: 1,
+          status: 'PENDING',
+          measuredResult: null,
+          usesSpikes: false,
+          recognitionReviewed: false,
+        },
+        {
+          id: null,
+          segmentSequenceNumber: 2,
+          status: 'RECORDED',
+          measuredResult: 12.34,
+          usesSpikes: false,
+          recognitionReviewed: false,
+        },
       ],
     });
   });
@@ -628,7 +895,10 @@ describe('TrainingImportReviewPage', () => {
     fixture.componentInstance.moveDefinition(1, -1);
     fixture.componentInstance.save();
     let definitions = api.updateDraft.mock.calls[0][1].definitions;
-    expect(definitions.map((definition: { id: number | null }) => definition.id)).toEqual([null, 10]);
+    expect(definitions.map((definition: { id: number | null }) => definition.id)).toEqual([
+      null,
+      10,
+    ]);
     expect(definitions[1].athleteRows[0].executions[0].id).toBe(14);
 
     fixture.componentInstance.addDefinition();
@@ -665,13 +935,15 @@ describe('TrainingImportReviewPage', () => {
 
   it('opens and cancels rejection using the visible controls without making a request', async () => {
     await createPage();
-    const button = [...fixture.nativeElement.querySelectorAll('button')]
-      .find((element) => (element as HTMLButtonElement).textContent?.trim() === 'Odrzuć import') as HTMLButtonElement;
+    const button = [...fixture.nativeElement.querySelectorAll('button')].find(
+      (element) => (element as HTMLButtonElement).textContent?.trim() === 'Odrzuć import',
+    ) as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog').hasAttribute('open')).toBe(true);
-    const cancel = [...fixture.nativeElement.querySelectorAll('dialog button')]
-      .find((element) => (element as HTMLButtonElement).textContent?.trim() === 'Anuluj') as HTMLButtonElement;
+    const cancel = [...fixture.nativeElement.querySelectorAll('dialog button')].find(
+      (element) => (element as HTMLButtonElement).textContent?.trim() === 'Anuluj',
+    ) as HTMLButtonElement;
     cancel.click();
     expect(api.reject).not.toHaveBeenCalled();
     expect(fixture.componentInstance.dialogAction()).toBeNull();

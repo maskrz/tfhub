@@ -12,6 +12,9 @@ export const appConfig: ApplicationConfig = {
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
       withInterceptors([authInterceptor]),
     ),
-    provideRouter(routes, withNavigationErrorHandler((error) => reloadAfterDeployment(error))),
+    provideRouter(
+      routes,
+      withNavigationErrorHandler((error) => reloadAfterDeployment(error)),
+    ),
   ],
 };

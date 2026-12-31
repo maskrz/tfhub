@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { EMPTY, catchError, filter, map, take } from 'rxjs';
@@ -16,36 +26,99 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
         <img src="/tfhub-banner.png" alt="TFHub" />
       </a>
       @if (user(); as account) {
-        <button #navigationButton class="navigation-toggle" type="button" aria-controls="main-navigation"
-          [attr.aria-expanded]="navigationOpen()" (click)="toggleNavigation()">
+        <button
+          #navigationButton
+          class="navigation-toggle"
+          type="button"
+          aria-controls="main-navigation"
+          [attr.aria-expanded]="navigationOpen()"
+          (click)="toggleNavigation()"
+        >
           Menu
         </button>
-        <nav id="main-navigation" aria-label="Nawigacja główna"
-          [class.navigation-open]="navigationOpen()" (click)="onNavigationClick($event)">
+        <nav
+          id="main-navigation"
+          aria-label="Nawigacja główna"
+          [class.navigation-open]="navigationOpen()"
+          (click)="onNavigationClick($event)"
+        >
           @if (isStaff(account)) {
-            <a routerLink="/dashboard" [class.active]="section() === 'dashboard'" [attr.aria-current]="section() === 'dashboard' ? 'page' : null">Panel główny</a>
-            <a routerLink="/trainings" [class.active]="section() === 'trainings'" [attr.aria-current]="section() === 'trainings' ? 'page' : null">Treningi</a>
-            <a routerLink="/results" [class.active]="section() === 'tests'" [attr.aria-current]="section() === 'tests' ? 'page' : null">Testy</a>
-            <a routerLink="/athletes" [class.active]="section() === 'athletes'" [attr.aria-current]="section() === 'athletes' ? 'page' : null">Zawodnicy</a>
+            <a
+              routerLink="/dashboard"
+              [class.active]="section() === 'dashboard'"
+              [attr.aria-current]="section() === 'dashboard' ? 'page' : null"
+              >Panel główny</a
+            >
+            <a
+              routerLink="/trainings"
+              [class.active]="section() === 'trainings'"
+              [attr.aria-current]="section() === 'trainings' ? 'page' : null"
+              >Treningi</a
+            >
+            <a
+              routerLink="/results"
+              [class.active]="section() === 'tests'"
+              [attr.aria-current]="section() === 'tests' ? 'page' : null"
+              >Testy</a
+            >
+            <a
+              routerLink="/athletes"
+              [class.active]="section() === 'athletes'"
+              [attr.aria-current]="section() === 'athletes' ? 'page' : null"
+              >Zawodnicy</a
+            >
           }
           @if (hasRole(account, 'ADMIN')) {
             <div class="management-menu" routerLinkActive="active">
-              <button #managementButton type="button" class="management-toggle"
-                aria-controls="management-links" [attr.aria-expanded]="managementOpen()"
-                (click)="toggleManagement()">Administracja <span aria-hidden="true">▾</span></button>
+              <button
+                #managementButton
+                type="button"
+                class="management-toggle"
+                aria-controls="management-links"
+                [attr.aria-expanded]="managementOpen()"
+                (click)="toggleManagement()"
+              >
+                Administracja <span aria-hidden="true">▾</span>
+              </button>
               <div id="management-links" class="management-links" [hidden]="!managementOpen()">
-                <a routerLink="/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Konta</a>
-                <a routerLink="/training-groups" routerLinkActive="active" ariaCurrentWhenActive="page">Grupy treningowe</a>
-                <a routerLink="/competition-events" routerLinkActive="active" ariaCurrentWhenActive="page">Konkurencje PZLA</a>
-                <a routerLink="/database-backups" routerLinkActive="active" ariaCurrentWhenActive="page">Kopie zapasowe</a>
+                <a routerLink="/accounts" routerLinkActive="active" ariaCurrentWhenActive="page"
+                  >Konta</a
+                >
+                <a
+                  routerLink="/training-groups"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                  >Grupy treningowe</a
+                >
+                <a
+                  routerLink="/competition-events"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                  >Konkurencje PZLA</a
+                >
+                <a
+                  routerLink="/database-backups"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                  >Kopie zapasowe</a
+                >
               </div>
             </div>
           }
           @if (hasRole(account, 'ATHLETE') && account.athleteId !== null) {
-            <a [routerLink]="['/athletes', account.athleteId]" [class.active]="section() === 'profile'"
-              [attr.aria-current]="section() === 'profile' ? 'page' : null">Mój profil</a>
+            <a
+              [routerLink]="['/athletes', account.athleteId]"
+              [class.active]="section() === 'profile'"
+              [attr.aria-current]="section() === 'profile' ? 'page' : null"
+              >Mój profil</a
+            >
             @if (!isStaff(account)) {
-              <a routerLink="/trainings" [class.active]="section() === 'trainings'" [attr.aria-current]="section() === 'trainings' ? 'page' : null">Moje treningi</a>
+              <a
+                routerLink="/trainings"
+                [class.active]="section() === 'trainings'"
+                [attr.aria-current]="section() === 'trainings' ? 'page' : null"
+                >Moje treningi</a
+              >
             }
           }
         </nav>
@@ -60,14 +133,15 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
             [attr.aria-expanded]="menuOpen()"
             (click)="toggleMenu()"
           >
-            <span class="username__name">{{ displayName(account) }}</span> <span aria-hidden="true">▾</span>
+            <span class="username__name">{{ displayName(account) }}</span>
+            <span aria-hidden="true">▾</span>
           </button>
           @if (menuOpen()) {
             <div id="user-menu" class="user-menu" aria-label="Menu użytkownika">
-              <a routerLink="/sessions" routerLinkActive="active" (click)="menuOpen.set(false)">Zalogowane urządzenia</a>
-              <button type="button" (click)="openPasswordChange()">
-                Zmiana hasła
-              </button>
+              <a routerLink="/sessions" routerLinkActive="active" (click)="menuOpen.set(false)"
+                >Zalogowane urządzenia</a
+              >
+              <button type="button" (click)="openPasswordChange()">Zmiana hasła</button>
               <button type="button" (click)="logout()">Wyloguj</button>
             </div>
           }
@@ -85,18 +159,24 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
     @if (logoutError(); as message) {
       <div class="success-toast error-toast" role="alert">
         <span>{{ message }}</span>
-        <button type="button" aria-label="Zamknij powiadomienie" (click)="logoutError.set(null)">×</button>
+        <button type="button" aria-label="Zamknij powiadomienie" (click)="logoutError.set(null)">
+          ×
+        </button>
       </div>
     }
     @if (successMessage(); as message) {
       <div class="success-toast" role="status" aria-live="polite">
         <span>{{ message }}</span>
-        <button type="button" aria-label="Zamknij powiadomienie" (click)="dismissSuccessMessage()">×</button>
+        <button type="button" aria-label="Zamknij powiadomienie" (click)="dismissSuccessMessage()">
+          ×
+        </button>
       </div>
     }
   `,
   styles: `
-    :host { display: block; }
+    :host {
+      display: block;
+    }
     .app-header {
       align-items: center;
       background: #202630;
@@ -120,12 +200,14 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       height: auto;
       width: clamp(9rem, 16vw, 14rem);
     }
-    .navigation-toggle { display: none; }
+    .navigation-toggle {
+      display: none;
+    }
     nav {
       align-items: stretch;
       display: flex;
       flex: 1;
-      gap: clamp(.5rem, 2vw, 2rem);
+      gap: clamp(0.5rem, 2vw, 2rem);
       height: 5.6rem;
     }
     nav a {
@@ -134,7 +216,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       color: #d3d8e0;
       display: flex;
       font-weight: 550;
-      padding: 0 .35rem;
+      padding: 0 0.35rem;
       text-decoration: none;
       white-space: nowrap;
     }
@@ -142,100 +224,159 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       border-bottom-color: var(--brand-on-dark);
       color: #fff;
     }
-    .management-menu { position: relative; }
+    .management-menu {
+      position: relative;
+    }
     .management-toggle {
-      align-items: center; background: transparent; border: 0; border-bottom: 4px solid transparent;
-      color: #d3d8e0; cursor: pointer; display: flex; font: inherit; font-weight: 550;
-      gap: .35rem; height: 100%; padding: 0 .35rem; white-space: nowrap;
+      align-items: center;
+      background: transparent;
+      border: 0;
+      border-bottom: 4px solid transparent;
+      color: #d3d8e0;
+      cursor: pointer;
+      display: flex;
+      font: inherit;
+      font-weight: 550;
+      gap: 0.35rem;
+      height: 100%;
+      padding: 0 0.35rem;
+      white-space: nowrap;
     }
-    .management-menu.active .management-toggle { border-bottom-color: var(--brand-on-dark); color: #fff; }
-    .management-toggle:focus-visible { outline: 2px solid var(--brand-on-dark); outline-offset: -2px; }
+    .management-menu.active .management-toggle {
+      border-bottom-color: var(--brand-on-dark);
+      color: #fff;
+    }
+    .management-toggle:focus-visible {
+      outline: 2px solid var(--brand-on-dark);
+      outline-offset: -2px;
+    }
     .management-links {
-      background: #fff; border: 1px solid #dce1ea; border-radius: .55rem;
-      box-shadow: 0 .7rem 2rem rgb(15 23 42 / 20%); min-width: 12rem;
-      padding: .35rem; position: absolute; top: 100%; right: 0; z-index: 20;
+      background: #fff;
+      border: 1px solid #dce1ea;
+      border-radius: 0.55rem;
+      box-shadow: 0 0.7rem 2rem rgb(15 23 42 / 20%);
+      min-width: 12rem;
+      padding: 0.35rem;
+      position: absolute;
+      top: 100%;
+      right: 0;
+      z-index: 20;
     }
-    .management-links[hidden] { display: none; }
+    .management-links[hidden] {
+      display: none;
+    }
     nav .management-links a {
-      border: 0; border-radius: .35rem; color: #172033; display: block;
-      padding: .65rem .75rem; text-decoration: none;
+      border: 0;
+      border-radius: 0.35rem;
+      color: #172033;
+      display: block;
+      padding: 0.65rem 0.75rem;
+      text-decoration: none;
     }
-    nav .management-links a:hover, nav .management-links a:focus-visible,
-    nav .management-links a.active { background: #f2f4f8; color: #172033; }
-    .account-menu { position: relative; }
+    nav .management-links a:hover,
+    nav .management-links a:focus-visible,
+    nav .management-links a.active {
+      background: #f2f4f8;
+      color: #172033;
+    }
+    .account-menu {
+      position: relative;
+    }
     .username {
       align-items: center;
       background: #35404e;
       border: 1px solid #596575;
-      border-radius: .45rem;
+      border-radius: 0.45rem;
       color: #fff;
       cursor: pointer;
       display: flex;
       font: inherit;
-      font-size: .9rem;
-      gap: .4rem;
+      font-size: 0.9rem;
+      gap: 0.4rem;
       max-width: 14rem;
-      padding: .55rem .75rem;
+      padding: 0.55rem 0.75rem;
     }
-    .username__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .username:hover { background: #414e5e; }
-    .username:focus-visible { outline: 2px solid var(--brand-on-dark); outline-offset: 2px; }
+    .username__name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .username:hover {
+      background: #414e5e;
+    }
+    .username:focus-visible {
+      outline: 2px solid var(--brand-on-dark);
+      outline-offset: 2px;
+    }
     .user-menu {
       background: #fff;
       border: 1px solid #dce1ea;
-      border-radius: .55rem;
-      box-shadow: 0 .7rem 2rem rgb(15 23 42 / 20%);
+      border-radius: 0.55rem;
+      box-shadow: 0 0.7rem 2rem rgb(15 23 42 / 20%);
       display: grid;
       min-width: 11rem;
       white-space: nowrap;
-      padding: .35rem;
+      padding: 0.35rem;
       position: absolute;
       right: 0;
-      top: calc(100% + .4rem);
+      top: calc(100% + 0.4rem);
       z-index: 20;
     }
-    .user-menu button, .user-menu a {
+    .user-menu button,
+    .user-menu a {
       background: transparent;
       border: 0;
-      border-radius: .35rem;
+      border-radius: 0.35rem;
       color: #172033;
       cursor: pointer;
       display: block;
       font: inherit;
-      padding: .65rem .75rem;
+      padding: 0.65rem 0.75rem;
       text-align: left;
       text-decoration: none;
     }
-    .user-menu button:hover, .user-menu button:focus-visible,
-    .user-menu a:hover, .user-menu a:focus-visible, .user-menu a.active { background: #f2f4f8; }
-    .logout, .login-link {
+    .user-menu button:hover,
+    .user-menu button:focus-visible,
+    .user-menu a:hover,
+    .user-menu a:focus-visible,
+    .user-menu a.active {
+      background: #f2f4f8;
+    }
+    .logout,
+    .login-link {
       background: transparent;
       border: 1px solid #66707c;
-      border-radius: .45rem;
+      border-radius: 0.45rem;
       color: #fff;
       cursor: pointer;
       font: inherit;
-      padding: .5rem .7rem;
+      padding: 0.5rem 0.7rem;
       text-decoration: none;
     }
-    .login-link { margin-left: auto; }
+    .login-link {
+      margin-left: auto;
+    }
     .success-toast {
       align-items: center;
       background: #edf8f0;
       border: 1px solid #b8dfc3;
-      border-radius: .55rem;
-      box-shadow: 0 .7rem 2rem rgb(15 23 42 / 16%);
+      border-radius: 0.55rem;
+      box-shadow: 0 0.7rem 2rem rgb(15 23 42 / 16%);
       color: #236b3a;
       display: flex;
       gap: 1rem;
       justify-content: space-between;
-      padding: .8rem 1rem;
+      padding: 0.8rem 1rem;
       position: fixed;
       right: 1rem;
       top: 1rem;
       z-index: 50;
     }
-    .error-toast { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .error-toast {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
     .success-toast button {
       background: transparent;
       border: 0;
@@ -246,30 +387,92 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       line-height: 1;
     }
     @media (max-width: 1000px) {
-      .app-header { gap: .5rem; min-height: 4.5rem; }
-      .brand { flex: 1 1 auto; margin-right: auto; min-width: 0; }
-      .brand img { max-width: 100%; }
-      .navigation-toggle, .username { box-sizing: border-box; height: 2.75rem; }
+      .app-header {
+        gap: 0.5rem;
+        min-height: 4.5rem;
+      }
+      .brand {
+        flex: 1 1 auto;
+        margin-right: auto;
+        min-width: 0;
+      }
+      .brand img {
+        max-width: 100%;
+      }
+      .navigation-toggle,
+      .username {
+        box-sizing: border-box;
+        height: 2.75rem;
+      }
       .navigation-toggle {
-        background: #35404e; border: 1px solid #596575; border-radius: .45rem;
-        color: #fff; cursor: pointer; display: block; font: inherit;
-        min-height: 2.75rem; padding: .5rem .75rem;
+        background: #35404e;
+        border: 1px solid #596575;
+        border-radius: 0.45rem;
+        color: #fff;
+        cursor: pointer;
+        display: block;
+        font: inherit;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
       }
-      .navigation-toggle:focus-visible { outline: 2px solid var(--brand-on-dark); outline-offset: 2px; }
+      .navigation-toggle:focus-visible {
+        outline: 2px solid var(--brand-on-dark);
+        outline-offset: 2px;
+      }
       nav {
-        align-items: stretch; background: #202630; box-shadow: 0 .7rem 2rem rgb(15 23 42 / 20%);
-        display: none; flex: none; flex-direction: column; gap: 0; height: auto;
-        left: 0; padding: .35rem 1rem .75rem; position: absolute; right: 0;
-        top: 100%; z-index: 20;
+        align-items: stretch;
+        background: #202630;
+        box-shadow: 0 0.7rem 2rem rgb(15 23 42 / 20%);
+        display: none;
+        flex: none;
+        flex-direction: column;
+        gap: 0;
+        height: auto;
+        left: 0;
+        padding: 0.35rem 1rem 0.75rem;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        z-index: 20;
       }
-      nav.navigation-open { display: flex; }
-      nav a { border-bottom: 0; border-left: 4px solid transparent; min-height: 2.75rem; padding: .5rem .75rem; white-space: normal; }
-      nav a.active { border-left-color: var(--brand-on-dark); background: #35404e; }
-      .management-toggle { border: 0; border-left: 4px solid transparent; min-height: 2.75rem; padding: .5rem .75rem; width: 100%; }
-      .management-menu.active .management-toggle { background: #35404e; border-left-color: var(--brand-on-dark); }
-      .management-links { box-shadow: none; margin: .2rem .75rem .4rem; position: static; }
-      .account-menu { flex: 0 1 auto; max-width: 35vw; min-width: 0; }
-      .username { max-width: 100%; }
+      nav.navigation-open {
+        display: flex;
+      }
+      nav a {
+        border-bottom: 0;
+        border-left: 4px solid transparent;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
+        white-space: normal;
+      }
+      nav a.active {
+        border-left-color: var(--brand-on-dark);
+        background: #35404e;
+      }
+      .management-toggle {
+        border: 0;
+        border-left: 4px solid transparent;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
+        width: 100%;
+      }
+      .management-menu.active .management-toggle {
+        background: #35404e;
+        border-left-color: var(--brand-on-dark);
+      }
+      .management-links {
+        box-shadow: none;
+        margin: 0.2rem 0.75rem 0.4rem;
+        position: static;
+      }
+      .account-menu {
+        flex: 0 1 auto;
+        max-width: 35vw;
+        min-width: 0;
+      }
+      .username {
+        max-width: 100%;
+      }
     }
   `,
 })
@@ -281,10 +484,13 @@ export class HeaderComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly element = inject(ElementRef<HTMLElement>);
   readonly user = this.auth.currentUser;
-  private readonly url = toSignal(this.router.events.pipe(
-    filter((event) => event instanceof NavigationEnd),
-    map((event) => event.urlAfterRedirects),
-  ), { initialValue: this.router.url });
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
   /** The menu item of the current page; some items cover several addresses. */
   readonly section = computed(() => {
     const path = this.url().split(/[?#]/, 1)[0];
@@ -293,9 +499,12 @@ export class HeaderComponent implements OnDestroy {
     switch (first) {
       case 'results':
       case 'testing-sessions':
-      case 'tests': return 'tests';
-      case 'training-imports': return 'trainings';
-      default: return first;
+      case 'tests':
+        return 'tests';
+      case 'training-imports':
+        return 'trainings';
+      default:
+        return first;
     }
   });
   readonly hasRole = hasRole;
@@ -322,14 +531,20 @@ export class HeaderComponent implements OnDestroy {
 
   @HostListener('document:click', ['$event'])
   closeMenuOnOutsideClick(event: MouseEvent): void {
-    if (!this.element.nativeElement.querySelector('.account-menu')?.contains(event.target as Node)) {
+    if (
+      !this.element.nativeElement.querySelector('.account-menu')?.contains(event.target as Node)
+    ) {
       this.menuOpen.set(false);
     }
-    if (!this.element.nativeElement.querySelector('.management-menu')?.contains(event.target as Node)) {
+    if (
+      !this.element.nativeElement.querySelector('.management-menu')?.contains(event.target as Node)
+    ) {
       this.managementOpen.set(false);
     }
-    if (!this.element.nativeElement.querySelector('nav')?.contains(event.target as Node)
-        && !this.navigationButton?.nativeElement.contains(event.target as Node)) {
+    if (
+      !this.element.nativeElement.querySelector('nav')?.contains(event.target as Node) &&
+      !this.navigationButton?.nativeElement.contains(event.target as Node)
+    ) {
       this.navigationOpen.set(false);
     }
   }
@@ -405,15 +620,20 @@ export class HeaderComponent implements OnDestroy {
   logout(): void {
     this.menuOpen.set(false);
     this.logoutError.set(null);
-    this.auth.logout().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        // An expired session is handled by the interceptor.
-        if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
-          this.logoutError.set('Nie udało się wylogować. Nadal jesteś zalogowany. Spróbuj ponownie.');
-        }
-        return EMPTY;
-      }),
-    ).subscribe(() => void this.router.navigate(['/login']));
+    this.auth
+      .logout()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          // An expired session is handled by the interceptor.
+          if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
+            this.logoutError.set(
+              'Nie udało się wylogować. Nadal jesteś zalogowany. Spróbuj ponownie.',
+            );
+          }
+          return EMPTY;
+        }),
+      )
+      .subscribe(() => void this.router.navigate(['/login']));
   }
 }

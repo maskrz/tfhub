@@ -51,7 +51,9 @@ describe('MultiSelectDropdownComponent', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Wszystkie przypisane grupy');
 
-    const checkbox = fixture.nativeElement.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    const checkbox = fixture.nativeElement.querySelector(
+      'input[type="checkbox"]',
+    ) as HTMLInputElement;
     Object.defineProperty(checkbox, 'checked', { value: true, configurable: true });
     checkbox.dispatchEvent(new Event('change'));
 
@@ -90,11 +92,17 @@ describe('MultiSelectDropdownComponent', () => {
     }).compileComponents();
 
     const fixture = TestBed.createComponent(MultiSelectDropdownComponent);
-    fixture.componentRef.setInput('options', Array.from({ length: 11 }, (_, index) => ({
-      id: index + 1,
-      name: `Zawodnik ${index + 1}`,
-    })));
-    fixture.componentRef.setInput('selectedIds', Array.from({ length: 10 }, (_, index) => index + 1));
+    fixture.componentRef.setInput(
+      'options',
+      Array.from({ length: 11 }, (_, index) => ({
+        id: index + 1,
+        name: `Zawodnik ${index + 1}`,
+      })),
+    );
+    fixture.componentRef.setInput(
+      'selectedIds',
+      Array.from({ length: 10 }, (_, index) => index + 1),
+    );
     fixture.componentRef.setInput('label', 'Zawodnicy');
     fixture.componentRef.setInput('controlId', 'athlete-options');
     fixture.detectChanges();
@@ -103,7 +111,10 @@ describe('MultiSelectDropdownComponent', () => {
       'Zawodnik 1, Zawodnik 2, Zawodnik 3, Zawodnik 4, Zawodnik 5, Zawodnik 6, Zawodnik 7, Zawodnik 8, Zawodnik 9, Zawodnik 10',
     );
 
-    fixture.componentRef.setInput('selectedIds', Array.from({ length: 11 }, (_, index) => index + 1));
+    fixture.componentRef.setInput(
+      'selectedIds',
+      Array.from({ length: 11 }, (_, index) => index + 1),
+    );
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Wybrano: 11');
   });

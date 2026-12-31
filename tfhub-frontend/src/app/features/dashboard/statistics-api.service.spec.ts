@@ -21,7 +21,12 @@ describe('StatisticsApiService', () => {
     service.getDashboardOverview().subscribe();
     const request = httpTesting.expectOne('/api/statistics/dashboard');
     expect(request.request.method).toBe('GET');
-    request.flush({ activeAthleteCount: 4, availableTests: [], availableSeasons: [], recentResults: [] });
+    request.flush({
+      activeAthleteCount: 4,
+      availableTests: [],
+      availableSeasons: [],
+      recentResults: [],
+    });
   });
 
   it('omits season when all-time records are requested', () => {

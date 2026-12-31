@@ -12,18 +12,44 @@ interface Characteristic extends EventTarget {
   startNotifications(): Promise<Characteristic>;
   writeValueWithResponse(value: Uint8Array): Promise<void>;
 }
-interface GattService { getCharacteristic(uuid: string): Promise<Characteristic> }
+interface GattService {
+  getCharacteristic(uuid: string): Promise<Characteristic>;
+}
 interface GattServer {
-  connected: boolean; connect(): Promise<GattServer>; disconnect(): void;
+  connected: boolean;
+  connect(): Promise<GattServer>;
+  disconnect(): void;
   getPrimaryService(uuid: string): Promise<GattService>;
 }
-interface MatDevice extends EventTarget { id: string; name?: string; gatt?: GattServer }
-interface BluetoothApi { requestDevice(options: { filters: { services: string[] }[] }): Promise<MatDevice> }
-interface MatNavigator extends Navigator { bluetooth?: BluetoothApi }
-interface ChunkWaiter { offset: number; resolve: (value: Uint8Array) => void; reject: (error: Error) => void }
-interface StartWaiter { protocol: TestingProtocol; resolve: () => void; reject: (error: Error) => void }
+interface MatDevice extends EventTarget {
+  id: string;
+  name?: string;
+  gatt?: GattServer;
+}
+interface BluetoothApi {
+  requestDevice(options: { filters: { services: string[] }[] }): Promise<MatDevice>;
+}
+interface MatNavigator extends Navigator {
+  bluetooth?: BluetoothApi;
+}
+interface ChunkWaiter {
+  offset: number;
+  resolve: (value: Uint8Array) => void;
+  reject: (error: Error) => void;
+}
+interface StartWaiter {
+  protocol: TestingProtocol;
+  resolve: () => void;
+  reject: (error: Error) => void;
+}
 
-export interface MatStatus { state: number; pendingId: string | null; simulated: boolean; completed: number; requested: number }
+export interface MatStatus {
+  state: number;
+  pendingId: string | null;
+  simulated: boolean;
+  completed: number;
+  requested: number;
+}
 
 export function parseMatStatus(value: DataView): MatStatus {
   if (value.byteLength !== 20 || value.getUint8(0) !== 1 || value.getUint8(1) !== 83) {
@@ -31,8 +57,13 @@ export function parseMatStatus(value: DataView): MatStatus {
   }
   let id = '';
   for (let i = 16; i >= 9; i--) id += value.getUint8(i).toString(16).padStart(2, '0');
-  return { state: value.getUint8(2), pendingId: id === '0000000000000000' ? null : id,
-    simulated: value.getUint8(17) === 1, completed: value.getUint16(5, true), requested: value.getUint16(7, true) };
+  return {
+    state: value.getUint8(2),
+    pendingId: id === '0000000000000000' ? null : id,
+    simulated: value.getUint8(17) === 1,
+    completed: value.getUint16(5, true),
+    requested: value.getUint16(7, true),
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -62,11 +93,18 @@ export class ContactMatService {
   };
   /** Whether a mat was already chosen in this tab and can be connected without the browser's list. */
   readonly known = signal(false);
-  get deviceId(): string | null { return this.device?.id ?? null; }
-  get supported(): boolean { return window.isSecureContext && !!(navigator as MatNavigator).bluetooth; }
+  get deviceId(): string | null {
+    return this.device?.id ?? null;
+  }
+  get supported(): boolean {
+    return window.isSecureContext && !!(navigator as MatNavigator).bluetooth;
+  }
 
   async connect(): Promise<void> {
-    if (!this.supported) throw new Error('Web Bluetooth wymaga obsługiwanej przeglądarki i bezpiecznego połączenia HTTPS.');
+    if (!this.supported)
+      throw new Error(
+        'Web Bluetooth wymaga obsługiwanej przeglądarki i bezpiecznego połączenia HTTPS.',
+      );
     const bluetooth = (navigator as MatNavigator).bluetooth;
     if (!bluetooth) throw new Error('Web Bluetooth jest niedostępny.');
     const device = await bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
@@ -83,7 +121,9 @@ export class ContactMatService {
     try {
       await this.open(gatt);
     } catch {
-      throw new Error('Nie udało się połączyć z tą samą matą. Sprawdź, czy jest włączona i w pobliżu, albo wybierz ją z listy.');
+      throw new Error(
+        'Nie udało się połączyć z tą samą matą. Sprawdź, czy jest włączona i w pobliżu, albo wybierz ją z listy.',
+      );
     }
   }
 
@@ -128,23 +168,30 @@ export class ContactMatService {
   }
   private notification(value: DataView): void {
     try {
-      if (value.byteLength < 2 || value.getUint8(0) !== 1) throw new Error('Nieprawidłowy pakiet maty.');
+      if (value.byteLength < 2 || value.getUint8(0) !== 1)
+        throw new Error('Nieprawidłowy pakiet maty.');
       const kind = value.getUint8(1);
       if (kind === 83) {
         const status = parseMatStatus(value);
         this.status.set(status);
         const waiter = this.startWaiter;
-        if (waiter && (status.pendingId || this.isMeasurementState(waiter.protocol, status.state))) {
+        if (
+          waiter &&
+          (status.pendingId || this.isMeasurementState(waiter.protocol, status.state))
+        ) {
           this.startWaiter = null;
           waiter.resolve();
         }
         this.statusWaiter?.(status);
         this.statusWaiter = null;
       } else if (kind === 68 && value.byteLength >= 5) {
-        const offset = value.getUint16(2, true), length = value.getUint8(4);
-        if (length > 15 || value.byteLength !== length + 5) throw new Error('Nieprawidłowy fragment wyniku.');
+        const offset = value.getUint16(2, true),
+          length = value.getUint8(4);
+        if (length > 15 || value.byteLength !== length + 5)
+          throw new Error('Nieprawidłowy fragment wyniku.');
         if (this.waiter?.offset === offset) {
-          const waiter = this.waiter; this.waiter = null;
+          const waiter = this.waiter;
+          this.waiter = null;
           waiter.resolve(new Uint8Array(value.buffer, value.byteOffset + 5, length).slice());
         }
       } else if (kind === 69 && value.byteLength === 3) {
@@ -153,7 +200,9 @@ export class ContactMatService {
         this.startWaiter?.reject(new Error(message));
         this.startWaiter = null;
       } else throw new Error('Nieznany pakiet maty.');
-    } catch (error) { this.error.set(error instanceof Error ? error.message : 'Błąd pakietu maty.'); }
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Błąd pakietu maty.');
+    }
   }
   private send(text: string): Promise<void> {
     const command = this.command;
@@ -170,20 +219,35 @@ export class ContactMatService {
     let timer: ReturnType<typeof setTimeout>;
     const response = new Promise<MatStatus>((resolve, reject) => {
       this.statusWaiter = resolve;
-      timer = setTimeout(() => { this.statusWaiter = null; reject(new Error('Brak odpowiedzi maty na STATUS.')); }, 3000);
+      timer = setTimeout(() => {
+        this.statusWaiter = null;
+        reject(new Error('Brak odpowiedzi maty na STATUS.'));
+      }, 3000);
     });
     response.catch(() => {});
-    try { await this.send('STATUS'); return await response; }
-    finally { clearTimeout(timer!); this.statusWaiter = null; }
+    try {
+      await this.send('STATUS');
+      return await response;
+    } finally {
+      clearTimeout(timer!);
+      this.statusWaiter = null;
+    }
   }
   async start(protocol: TestingProtocol): Promise<void> {
     const status = await this.refreshStatus();
-    if (status.state !== 0 || status.pendingId) throw new Error('Mata nie jest gotowa lub ma oczekujący wynik.');
+    if (status.state !== 0 || status.pendingId)
+      throw new Error('Mata nie jest gotowa lub ma oczekujący wynik.');
     this.error.set(null);
     let timer: ReturnType<typeof setTimeout>;
     const confirmation = new Promise<void>((resolve, reject) => {
       this.startWaiter = { protocol, resolve, reject };
-      timer = setTimeout(() => reject(new Error('Mata nie potwierdziła gotowości. Sprawdź połączenie i spróbuj ponownie.')), 3000);
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error('Mata nie potwierdziła gotowości. Sprawdź połączenie i spróbuj ponownie.'),
+          ),
+        3000,
+      );
     });
     confirmation.catch(() => {});
     try {
@@ -195,12 +259,19 @@ export class ContactMatService {
     }
   }
   private isMeasurementState(protocol: TestingProtocol, state: number): boolean {
-    return protocol === 'CMJ' ? state >= 1 && state <= 2 :
-      protocol === 'DJ' ? state >= 3 && state <= 5 : state >= 6 && state <= 8;
+    return protocol === 'CMJ'
+      ? state >= 1 && state <= 2
+      : protocol === 'DJ'
+        ? state >= 3 && state <= 5
+        : state >= 6 && state <= 8;
   }
   /** Stops the measurement; the mat then holds a CANCELLED result, which is saved like any other. */
-  async cancel(): Promise<void> { await this.send('CANCEL'); }
-  async stop(): Promise<void> { await this.send('STOP'); }
+  async cancel(): Promise<void> {
+    await this.send('CANCEL');
+  }
+  async stop(): Promise<void> {
+    await this.send('STOP');
+  }
   async reconcileSavedResult(id: string): Promise<void> {
     if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('Nieprawidłowy identyfikator wyniku.');
     const status = await this.refreshStatus();
@@ -211,7 +282,8 @@ export class ContactMatService {
     if (!status.pendingId) return;
     await this.send(`ACK ${id}`);
     const after = await this.refreshStatus();
-    if (after.state !== 0 || after.pendingId) throw new Error('Mata nie potwierdziła ACK. Sprawdź stan ponownie.');
+    if (after.state !== 0 || after.pendingId)
+      throw new Error('Mata nie potwierdziła ACK. Sprawdź stan ponownie.');
   }
   private async chunk(offset: number, generation: number): Promise<Uint8Array> {
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -219,12 +291,21 @@ export class ContactMatService {
       let timer: ReturnType<typeof setTimeout>;
       const reply = new Promise<Uint8Array>((resolve, reject) => {
         this.waiter = { offset, resolve, reject };
-        timer = setTimeout(() => { this.waiter = null; reject(new Error('Przekroczono czas odbioru fragmentu.')); }, 1500);
+        timer = setTimeout(() => {
+          this.waiter = null;
+          reject(new Error('Przekroczono czas odbioru fragmentu.'));
+        }, 1500);
       });
       reply.catch(() => {});
-      try { await this.send(`GET ${offset}`); return await reply; }
-      catch (error) { if (attempt === 3 || generation !== this.generation) throw error; }
-      finally { clearTimeout(timer!); this.waiter = null; }
+      try {
+        await this.send(`GET ${offset}`);
+        return await reply;
+      } catch (error) {
+        if (attempt === 3 || generation !== this.generation) throw error;
+      } finally {
+        clearTimeout(timer!);
+        this.waiter = null;
+      }
     }
     throw new Error('Nie udało się pobrać wyniku.');
   }
@@ -246,16 +327,27 @@ export class ContactMatService {
       const raw = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes));
       console.info('Contact mat result received', raw);
       const payload: unknown = JSON.parse(raw);
-      if (typeof payload !== 'object' || payload === null ||
-          !('v' in payload) || payload.v !== 1 || !('type' in payload) || payload.type !== 'result' ||
-          !('id' in payload) || payload.id !== id) throw new Error('Niezgodny identyfikator wyniku.');
+      if (
+        typeof payload !== 'object' ||
+        payload === null ||
+        !('v' in payload) ||
+        payload.v !== 1 ||
+        !('type' in payload) ||
+        payload.type !== 'result' ||
+        !('id' in payload) ||
+        payload.id !== id
+      )
+        throw new Error('Niezgodny identyfikator wyniku.');
       await persist(raw);
-      if (generation !== this.generation) throw new Error('Wynik zapisano, ale połączenie zostało przerwane przed ACK.');
+      if (generation !== this.generation)
+        throw new Error('Wynik zapisano, ale połączenie zostało przerwane przed ACK.');
       const current = await this.refreshStatus();
       if (current.pendingId !== id) throw new Error('Stan wyniku zmienił się przed ACK.');
       await this.send(`ACK ${id}`);
       const after = await this.refreshStatus();
       if (after.pendingId) throw new Error('Mata nie potwierdziła ACK. Sprawdź stan ponownie.');
-    } finally { this.busy.set(false); }
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

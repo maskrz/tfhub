@@ -1,10 +1,28 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { TestResponse } from '../tests/test.model';
-import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select.component';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select.component';
 import {
   CreateResultRequest,
   ResultFormMode,
@@ -58,7 +76,9 @@ export class ResultFormComponent implements OnInit {
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly selectedTestId = signal('');
-  readonly currentTest = computed(() => this.tests.find((test) => test.id === Number(this.selectedTestId())) ?? null);
+  readonly currentTest = computed(
+    () => this.tests.find((test) => test.id === Number(this.selectedTestId())) ?? null,
+  );
   readonly currentUnit = computed(() => {
     const testId = Number(this.selectedTestId());
     return this.currentTest()?.unit ?? (testId === this.result?.testId ? this.result.unit : null);
@@ -114,7 +134,11 @@ export class ResultFormComponent implements OnInit {
         value: String(test.id),
         label: `${test.name}${test.active ? '' : ' (nieaktywny)'}`,
       }));
-    if (this.mode === 'EDIT' && this.result && !this.tests.some((test) => test.id === this.result?.testId)) {
+    if (
+      this.mode === 'EDIT' &&
+      this.result &&
+      !this.tests.some((test) => test.id === this.result?.testId)
+    ) {
       options.push({
         value: String(this.result.testId),
         label: `${this.result.testName} (nieaktywny)`,
@@ -172,12 +196,15 @@ export class ResultFormComponent implements OnInit {
     if (
       this.form.invalid ||
       !this.isResultType(type) ||
-      !this.athletes.some((athlete) =>
-        athlete.id === Number(athleteId) && (this.mode === 'EDIT' || athlete.active),
+      !this.athletes.some(
+        (athlete) => athlete.id === Number(athleteId) && (this.mode === 'EDIT' || athlete.active),
       ) ||
-      !this.tests.some((test) =>
-        test.id === Number(testId) && (test.active || (this.mode === 'EDIT' && test.id === this.result?.testId)),
-      ) && !(this.mode === 'EDIT' && Number(testId) === this.result?.testId)
+      (!this.tests.some(
+        (test) =>
+          test.id === Number(testId) &&
+          (test.active || (this.mode === 'EDIT' && test.id === this.result?.testId)),
+      ) &&
+        !(this.mode === 'EDIT' && Number(testId) === this.result?.testId))
     ) {
       return;
     }
@@ -196,9 +223,10 @@ export class ResultFormComponent implements OnInit {
     };
 
     this.setSaving(true);
-    const saveRequest = this.mode === 'CREATE'
-      ? this.api.createResult(request satisfies CreateResultRequest)
-      : this.api.updateResult(this.result!.id, request satisfies UpdateResultRequest);
+    const saveRequest =
+      this.mode === 'CREATE'
+        ? this.api.createResult(request satisfies CreateResultRequest)
+        : this.api.updateResult(this.result!.id, request satisfies UpdateResultRequest);
 
     saveRequest
       .pipe(
@@ -244,7 +272,11 @@ export class ResultFormComponent implements OnInit {
     if (error.status === 401) {
       this.errorMessage.set('Sesja wygasła lub użytkownik nie jest zalogowany.');
     } else if (error.status === 403) {
-      this.errorMessage.set(this.mode === 'CREATE' ? 'Brak dostępu do dodania wyniku.' : 'Brak dostępu do edycji wyniku.');
+      this.errorMessage.set(
+        this.mode === 'CREATE'
+          ? 'Brak dostępu do dodania wyniku.'
+          : 'Brak dostępu do edycji wyniku.',
+      );
     } else if (error.status === 404 && body?.title === 'Athlete not found') {
       this.errorMessage.set('Nie znaleziono wybranego zawodnika.');
     } else if (error.status === 404 && body?.title === 'Test not found') {
@@ -252,7 +284,9 @@ export class ResultFormComponent implements OnInit {
     } else if (error.status === 404 && this.mode === 'EDIT') {
       this.errorMessage.set('Nie znaleziono wyniku do edycji.');
     } else if (error.status === 409 && body?.title === 'Athlete is inactive') {
-      this.errorMessage.set('Nie można dodać wyniku zawodnikowi nieaktywnemu. Wybierz aktywnego zawodnika.');
+      this.errorMessage.set(
+        'Nie można dodać wyniku zawodnikowi nieaktywnemu. Wybierz aktywnego zawodnika.',
+      );
     } else if (error.status === 409 && body?.title === 'Test is inactive') {
       this.errorMessage.set(
         this.mode === 'CREATE'

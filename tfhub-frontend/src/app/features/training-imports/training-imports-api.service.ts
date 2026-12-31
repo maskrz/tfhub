@@ -60,15 +60,19 @@ export class TrainingImportsApiService {
     return `/api/training-imports/${importId}/source-image`;
   }
 
-  accept(importId: number): Observable<{ importId: number; status: 'ACCEPTED'; trainingId: number }> {
+  accept(
+    importId: number,
+  ): Observable<{ importId: number; status: 'ACCEPTED'; trainingId: number }> {
     return this.http.post<{ importId: number; status: 'ACCEPTED'; trainingId: number }>(
-      `/api/training-imports/${importId}/accept`, null,
+      `/api/training-imports/${importId}/accept`,
+      null,
     );
   }
 
   reject(importId: number): Observable<{ importId: number; status: 'REJECTED' }> {
     return this.http.post<{ importId: number; status: 'REJECTED' }>(
-      `/api/training-imports/${importId}/reject`, null,
+      `/api/training-imports/${importId}/reject`,
+      null,
     );
   }
 }

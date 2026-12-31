@@ -39,7 +39,11 @@ export class ListStateService {
     this.lists.delete(list);
     const navigation = this.router.currentNavigation();
     const previous = navigation?.previousNavigation?.finalUrl?.toString() ?? '';
-    const returning = navigation?.trigger === 'popstate' || (entries?.test(previous) && entries.test(saved?.opened ?? ''));
-    return saved && returning && saved.userId === this.auth.currentUser()?.userId ? saved.state as T : null;
+    const returning =
+      navigation?.trigger === 'popstate' ||
+      (entries?.test(previous) && entries.test(saved?.opened ?? ''));
+    return saved && returning && saved.userId === this.auth.currentUser()?.userId
+      ? (saved.state as T)
+      : null;
   }
 }

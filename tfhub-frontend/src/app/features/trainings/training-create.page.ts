@@ -1,14 +1,28 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
-import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  MultiSelectDropdownComponent,
+  MultiSelectOption,
+} from '../../shared/multi-select-dropdown.component';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import {
   CreateFreeTextTrainingRequest,
@@ -42,10 +56,12 @@ const trimmedRequired: ValidatorFn = (control) =>
     ? { required: true }
     : null;
 
-const trimmedMaxLength = (max: number): ValidatorFn => (control) =>
-  typeof control.value === 'string' && control.value.trim().length > max
-    ? { maxlength: { requiredLength: max } }
-    : null;
+const trimmedMaxLength =
+  (max: number): ValidatorFn =>
+  (control) =>
+    typeof control.value === 'string' && control.value.trim().length > max
+      ? { maxlength: { requiredLength: max } }
+      : null;
 
 const integer: ValidatorFn = (control) =>
   control.value !== null && !Number.isInteger(control.value) ? { integer: true } : null;
@@ -61,7 +77,8 @@ const validDate: ValidatorFn = (control) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { date: true };
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 &&
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day
     ? null
     : { date: true };
@@ -109,10 +126,12 @@ export class TrainingCreatePage implements OnInit, PageWithForm {
   readonly assignmentType = signal<TrainingAssignmentType>('GROUP');
   readonly groups = signal<TrainingGroup[]>([]);
   readonly athletes = signal<AthleteResponse[]>([]);
-  readonly athleteOptions = computed<MultiSelectOption[]>(() => this.athletes().map((athlete) => ({
-    id: athlete.id,
-    name: `${athlete.firstName} ${athlete.lastName}`,
-  })));
+  readonly athleteOptions = computed<MultiSelectOption[]>(() =>
+    this.athletes().map((athlete) => ({
+      id: athlete.id,
+      name: `${athlete.firstName} ${athlete.lastName}`,
+    })),
+  );
   readonly groupsLoading = signal(false);
   readonly athletesLoading = signal(false);
   readonly athletesError = signal<string | null>(null);
@@ -131,15 +150,21 @@ export class TrainingCreatePage implements OnInit, PageWithForm {
     }),
     equipment: new FormControl('', { nonNullable: true }),
     trainingGroupId: new FormControl<number | null>(null, Validators.required),
-    athleteIds: new FormControl<number[]>({ value: [], disabled: true }, {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    athleteIds: new FormControl<number[]>(
+      { value: [], disabled: true },
+      {
+        nonNullable: true,
+        validators: [Validators.required],
+      },
+    ),
     definitions: new FormArray<DefinitionForm>([createDefinitionForm()]),
   });
   readonly sections = new FormArray<TrainingSectionForm>([createTrainingSectionForm()]);
 
-  private readonly unsaved = trackUnsavedChanges(() => [this.form.getRawValue(), this.sections.getRawValue()]);
+  private readonly unsaved = trackUnsavedChanges(() => [
+    this.form.getRawValue(),
+    this.sections.getRawValue(),
+  ]);
 
   readonly auth = inject(AuthService);
   private readonly athletesApi = inject(AthletesApiService);
@@ -296,51 +321,59 @@ export class TrainingCreatePage implements OnInit, PageWithForm {
     if (this.form.invalid || (this.trainingType() === 'FREE_TEXT' && this.sections.invalid)) return;
 
     this.submitting.set(true);
-    const createRequest = this.trainingType() === 'TEMPO'
-      ? this.trainingsApi.create(this.toRequest())
-      : this.trainingsApi.createFreeText(this.toFreeTextRequest());
-    createRequest.pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.submitting.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response: CreateTrainingResponse) => {
-      this.unsaved.markSaved();
-      void this.router.navigate(['/trainings', response.id]);
-    });
+    const createRequest =
+      this.trainingType() === 'TEMPO'
+        ? this.trainingsApi.create(this.toRequest())
+        : this.trainingsApi.createFreeText(this.toFreeTextRequest());
+    createRequest
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.submitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response: CreateTrainingResponse) => {
+        this.unsaved.markSaved();
+        void this.router.navigate(['/trainings', response.id]);
+      });
   }
 
   private loadGroups(): void {
     this.groupsLoading.set(true);
     this.errorMessage.set(null);
-    this.groupsApi.getAssigned().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getResourceError(error, 'dostępnych grup treningowych'));
-        return EMPTY;
-      }),
-      finalize(() => this.groupsLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((groups) => {
-      this.groups.set(groups);
-      if (groups.length === 0) this.groupError.set('Nie masz dostępnych grup treningowych.');
-    });
+    this.groupsApi
+      .getAssigned()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getResourceError(error, 'dostępnych grup treningowych'));
+          return EMPTY;
+        }),
+        finalize(() => this.groupsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((groups) => {
+        this.groups.set(groups);
+        if (groups.length === 0) this.groupError.set('Nie masz dostępnych grup treningowych.');
+      });
   }
 
   private toRequest(): CreateTrainingRequest {
     const value = this.form.getRawValue();
-    const definitions: CreateTrainingDefinitionRequest[] = value.definitions.map((definition, index) => ({
-      name: definition.name.trim(),
-      sequenceNumber: index + 1,
-      segments: definition.segments.map((segment, segmentIndex) => ({
-        sequenceNumber: segmentIndex + 1,
-        distanceM: segment.distanceM!,
-        restAfterSeconds: parseRestDuration(segment.restAfterSeconds),
-      })),
-    }));
+    const definitions: CreateTrainingDefinitionRequest[] = value.definitions.map(
+      (definition, index) => ({
+        name: definition.name.trim(),
+        sequenceNumber: index + 1,
+        segments: definition.segments.map((segment, segmentIndex) => ({
+          sequenceNumber: segmentIndex + 1,
+          distanceM: segment.distanceM!,
+          restAfterSeconds: parseRestDuration(segment.restAfterSeconds),
+        })),
+      }),
+    );
     return {
       name: value.name.trim(),
       trainingDate: value.trainingDate || null,
@@ -351,11 +384,13 @@ export class TrainingCreatePage implements OnInit, PageWithForm {
 
   private toFreeTextRequest(): CreateFreeTextTrainingRequest {
     const value = this.form.getRawValue();
-    const sections: CreateTrainingSectionRequest[] = this.sections.getRawValue().map((section, index) => ({
-      title: section.title.trim(),
-      content: section.content.trim(),
-      sequenceNumber: index + 1,
-    }));
+    const sections: CreateTrainingSectionRequest[] = this.sections
+      .getRawValue()
+      .map((section, index) => ({
+        title: section.title.trim(),
+        content: section.content.trim(),
+        sequenceNumber: index + 1,
+      }));
     return {
       name: value.name.trim(),
       trainingDate: value.trainingDate || null,
@@ -390,15 +425,18 @@ export class TrainingCreatePage implements OnInit, PageWithForm {
     if (this.athletesLoading() || this.athletes().length > 0) return;
     this.athletesLoading.set(true);
     this.athletesError.set(null);
-    this.athletesApi.getTrainable().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.athletesError.set(this.getResourceError(error, 'aktywnych zawodników'));
-        return EMPTY;
-      }),
-      finalize(() => this.athletesLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((athletes) => this.athletes.set(athletes));
+    this.athletesApi
+      .getTrainable()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.athletesError.set(this.getResourceError(error, 'aktywnych zawodników'));
+          return EMPTY;
+        }),
+        finalize(() => this.athletesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((athletes) => this.athletes.set(athletes));
   }
 
   private getResourceError(error: unknown, resource: string): string {

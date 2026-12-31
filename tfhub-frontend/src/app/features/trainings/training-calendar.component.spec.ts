@@ -8,7 +8,8 @@ function training(
   trainingDate: string | null,
   status: TrainingListItem['status'] = 'PLANNED',
 ): TrainingListItem {
-  return { canManage: true,
+  return {
+    canManage: true,
     id,
     name: `Trening ${id}`,
     trainingDate,
@@ -46,14 +47,13 @@ describe('TrainingCalendarComponent', () => {
     const grid = fixture.nativeElement.querySelector('.calendar-grid') as HTMLElement;
     expect(grid.children[0].classList.contains('calendar-day-placeholder')).toBe(true);
     expect(grid.children[5].classList.contains('calendar-day-placeholder')).toBe(true);
-    expect((grid.children[6] as HTMLButtonElement).getAttribute('aria-label')).toContain('2026-11-01');
+    expect((grid.children[6] as HTMLButtonElement).getAttribute('aria-label')).toContain(
+      '2026-11-01',
+    );
   });
 
   it('counts multiple trainings on a day and indicates both statuses', async () => {
-    await createComponent([
-      training(1, '2026-11-12'),
-      training(2, '2026-11-12', 'COMPLETED'),
-    ]);
+    await createComponent([training(1, '2026-11-12'), training(2, '2026-11-12', 'COMPLETED')]);
 
     const day = fixture.nativeElement.querySelector('[aria-label^="2026-11-12"]') as HTMLElement;
     expect(day.querySelector('.calendar-day-count')?.textContent?.trim()).toBe('2');
@@ -62,7 +62,9 @@ describe('TrainingCalendarComponent', () => {
   });
 
   it('lists up to three training names in a day and counts the rest', async () => {
-    await createComponent([1, 2, 3, 4, 5].map((id) => training(id, '2026-11-12', id === 2 ? 'COMPLETED' : 'PLANNED')));
+    await createComponent(
+      [1, 2, 3, 4, 5].map((id) => training(id, '2026-11-12', id === 2 ? 'COMPLETED' : 'PLANNED')),
+    );
 
     const day = fixture.nativeElement.querySelector('[aria-label^="2026-11-12"]') as HTMLElement;
     const names = [...day.querySelectorAll('.calendar-day-name')];
@@ -72,11 +74,14 @@ describe('TrainingCalendarComponent', () => {
   });
 
   it('shows selected-day trainings with group, status, and existing details links', async () => {
-    await createComponent([
-      training(1, '2026-11-12'),
-      training(2, '2026-11-12', 'COMPLETED'),
-      training(3, '2026-11-13'),
-    ], '2026-11-12');
+    await createComponent(
+      [
+        training(1, '2026-11-12'),
+        training(2, '2026-11-12', 'COMPLETED'),
+        training(3, '2026-11-13'),
+      ],
+      '2026-11-12',
+    );
 
     const selected = fixture.nativeElement.querySelector(
       '[aria-labelledby="selected-day-heading"]',
@@ -93,11 +98,10 @@ describe('TrainingCalendarComponent', () => {
   });
 
   it('shows undated trainings separately and links them to details', async () => {
-    await createComponent([
-      training(1, null),
-      training(2, null, 'COMPLETED'),
-      training(3, '2026-11-12'),
-    ], '2026-11-12');
+    await createComponent(
+      [training(1, null), training(2, null, 'COMPLETED'), training(3, '2026-11-12')],
+      '2026-11-12',
+    );
 
     const undated = fixture.nativeElement.querySelector('.undated-section') as HTMLElement;
     expect(undated.querySelectorAll('a')).toHaveLength(2);
@@ -114,7 +118,9 @@ describe('TrainingCalendarComponent', () => {
     component.monthChanged.subscribe((month) => changedMonths.push(month));
     component.selectedDateChanged.subscribe((date) => changedDates.push(date));
 
-    (fixture.nativeElement.querySelector('[aria-label="Następny miesiąc"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[aria-label="Następny miesiąc"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(changedMonths).toEqual(['2026-12']);
 

@@ -28,7 +28,10 @@ export class CompetitionApiService {
     return this.http.put<CompetitionEvent>(`/api/competition-events/${id}`, request);
   }
 
-  changeEventStatus(id: number, request: ChangeCompetitionEventStatusRequest): Observable<CompetitionEvent> {
+  changeEventStatus(
+    id: number,
+    request: ChangeCompetitionEventStatusRequest,
+  ): Observable<CompetitionEvent> {
     return this.http.patch<CompetitionEvent>(`/api/competition-events/${id}/status`, request);
   }
 
@@ -36,8 +39,14 @@ export class CompetitionApiService {
     return this.http.get<CompetitionResult[]>(`/api/athletes/${athleteId}/competition-results`);
   }
 
-  createResult(athleteId: number, request: SaveCompetitionResultRequest): Observable<CompetitionResult> {
-    return this.http.post<CompetitionResult>(`/api/athletes/${athleteId}/competition-results`, request);
+  createResult(
+    athleteId: number,
+    request: SaveCompetitionResultRequest,
+  ): Observable<CompetitionResult> {
+    return this.http.post<CompetitionResult>(
+      `/api/athletes/${athleteId}/competition-results`,
+      request,
+    );
   }
 
   updateResult(id: number, request: SaveCompetitionResultRequest): Observable<CompetitionResult> {
@@ -48,19 +57,32 @@ export class CompetitionApiService {
     return this.http.delete<void>(`/api/competition-results/${id}`);
   }
 
-  startAthleteSync(athleteId: number, mode: CompetitionSyncMode): Observable<CompetitionSyncStatus> {
-    return this.http.post<CompetitionSyncStatus>(`/api/athletes/${athleteId}/competition-sync`, { mode });
+  startAthleteSync(
+    athleteId: number,
+    mode: CompetitionSyncMode,
+  ): Observable<CompetitionSyncStatus> {
+    return this.http.post<CompetitionSyncStatus>(`/api/athletes/${athleteId}/competition-sync`, {
+      mode,
+    });
   }
 
   getAthleteSyncStatus(athleteId: number): Observable<CompetitionSyncStatus> {
-    return this.http.get<CompetitionSyncStatus>(`/api/athletes/${athleteId}/competition-sync-status`);
+    return this.http.get<CompetitionSyncStatus>(
+      `/api/athletes/${athleteId}/competition-sync-status`,
+    );
   }
 
   getSyncStatus(runId: number): Observable<CompetitionSyncStatus> {
     return this.http.get<CompetitionSyncStatus>(`/api/competition-syncs/${runId}`);
   }
 
-  startGroupSync(groupId: number, mode: CompetitionSyncMode): Observable<GroupCompetitionSyncResponse> {
-    return this.http.post<GroupCompetitionSyncResponse>(`/api/training-groups/${groupId}/competition-sync`, { mode });
+  startGroupSync(
+    groupId: number,
+    mode: CompetitionSyncMode,
+  ): Observable<GroupCompetitionSyncResponse> {
+    return this.http.post<GroupCompetitionSyncResponse>(
+      `/api/training-groups/${groupId}/competition-sync`,
+      { mode },
+    );
   }
 }

@@ -8,14 +8,40 @@ import { TrainingGroupsPage } from './training-groups.page';
 
 describe('TrainingGroupsPage', () => {
   let fixture: ComponentFixture<TrainingGroupsPage>;
-  let api: { getAll: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>;
-    update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
-  const trainer = (id: number, username: string, firstName: string | null, active = true): AccountResponse => ({
-    id, username, firstName, lastName: null, roles: ['COACH'], active, trainingGroups: [], athlete: null,
+  let api: {
+    getAll: ReturnType<typeof vi.fn>;
+    create: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
+  };
+  const trainer = (
+    id: number,
+    username: string,
+    firstName: string | null,
+    active = true,
+  ): AccountResponse => ({
+    id,
+    username,
+    firstName,
+    lastName: null,
+    roles: ['COACH'],
+    active,
+    trainingGroups: [],
+    athlete: null,
   });
-  const trainers = [trainer(2, 'jk', 'Jacek'), trainer(3, 'ewa', null), trainer(4, 'dawny', null, false)];
-  const group: ManagedTrainingGroup = { id: 1, name: 'Sprint', mainTrainerId: 2, trainers: [trainers[0], trainers[2]],
-    athleteCount: 7, canDelete: true };
+  const trainers = [
+    trainer(2, 'jk', 'Jacek'),
+    trainer(3, 'ewa', null),
+    trainer(4, 'dawny', null, false),
+  ];
+  const group: ManagedTrainingGroup = {
+    id: 1,
+    name: 'Sprint',
+    mainTrainerId: 2,
+    trainers: [trainers[0], trainers[2]],
+    athleteCount: 7,
+    canDelete: true,
+  };
 
   beforeEach(async () => {
     api = {
@@ -73,7 +99,11 @@ describe('TrainingGroupsPage', () => {
     page.openForm(group);
     page.form.setValue({ name: 'Sprint 2', trainerIds: [2, 3], mainTrainerId: 3 });
     page.save();
-    expect(api.update).toHaveBeenCalledWith(1, { name: 'Sprint 2', trainerIds: [2, 3], mainTrainerId: 3 });
+    expect(api.update).toHaveBeenCalledWith(1, {
+      name: 'Sprint 2',
+      trainerIds: [2, 3],
+      mainTrainerId: 3,
+    });
   });
 
   it('requires confirmation and displays in-use conflicts without losing the group', () => {

@@ -1,11 +1,28 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, ViewChild, computed, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  Output,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
-import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  MultiSelectDropdownComponent,
+  MultiSelectOption,
+} from '../../shared/multi-select-dropdown.component';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import {
   FreeTextTrainingTransfer,
   TrainingAssignmentType,
@@ -56,19 +73,23 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
   readonly athletesError = signal<string | null>(null);
   readonly commonGroupId = signal<number | null>(null);
   readonly commonTrainingDate = signal('');
-  readonly athleteOptions = computed<MultiSelectOption[]>(() => this.athletes().map((athlete) => ({
-    id: athlete.id,
-    name: `${athlete.firstName} ${athlete.lastName}`,
-  })));
+  readonly athleteOptions = computed<MultiSelectOption[]>(() =>
+    this.athletes().map((athlete) => ({
+      id: athlete.id,
+      name: `${athlete.firstName} ${athlete.lastName}`,
+    })),
+  );
   readonly selectedCount = computed(() => this.rows().filter((row) => row.selected).length);
   readonly canImport = computed(() => {
     const rows = this.rows();
     const selectedRows = rows.filter((row) => row.selected);
-    return this.document() !== null
-      && !this.importing()
-      && !this.validating()
-      && selectedRows.length > 0
-      && selectedRows.every((row) => this.isAssignmentValid(row));
+    return (
+      this.document() !== null &&
+      !this.importing() &&
+      !this.validating() &&
+      selectedRows.length > 0 &&
+      selectedRows.every((row) => this.isAssignmentValid(row))
+    );
   });
 
   private readonly trainingsApi = inject(TrainingsApiService);
@@ -121,26 +142,33 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
     if (!file || this.validating()) return;
     this.errorMessage.set(null);
     this.validating.set(true);
-    this.trainingsApi.validateJsonImport(file).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error, 'Nie udało się zweryfikować pliku JSON.'));
-        return EMPTY;
-      }),
-      finalize(() => this.validating.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((document) => {
-      this.document.set(document);
-      this.rows.set(document.trainings.map((training): TrainingImportRow => ({
-        training,
-        selected: true,
-        trainingDate: '',
-        trainingGroupId: this.commonGroupId(),
-        assignmentType: 'GROUP',
-        athleteIds: [],
-      })));
-      this.errorMessage.set(null);
-    });
+    this.trainingsApi
+      .validateJsonImport(file)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Nie udało się zweryfikować pliku JSON.'),
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.validating.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((document) => {
+        this.document.set(document);
+        this.rows.set(
+          document.trainings.map((training): TrainingImportRow => ({
+            training,
+            selected: true,
+            trainingDate: '',
+            trainingGroupId: this.commonGroupId(),
+            assignmentType: 'GROUP',
+            athleteIds: [],
+          })),
+        );
+        this.errorMessage.set(null);
+      });
   }
 
   chooseAnotherFile(): void {
@@ -191,8 +219,11 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
 
   onAssignmentTypeChange(index: number, event: Event): void {
     const select = event.target;
-    if (!(select instanceof HTMLSelectElement)
-        || (select.value !== 'GROUP' && select.value !== 'ATHLETES')) return;
+    if (
+      !(select instanceof HTMLSelectElement) ||
+      (select.value !== 'GROUP' && select.value !== 'ATHLETES')
+    )
+      return;
     const assignmentType = select.value as TrainingAssignmentType;
     this.updateRow(index, { assignmentType });
     if (assignmentType === 'ATHLETES') this.loadAthletes();
@@ -222,29 +253,36 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
         selected: row.selected,
         trainingDate: row.trainingDate || null,
         assignmentType: row.training.trainingType === 'TEMPO' ? 'GROUP' : row.assignmentType,
-        trainingGroupId: row.training.trainingType === 'TEMPO' || row.assignmentType === 'GROUP'
-          ? row.trainingGroupId
-          : null,
-        athleteIds: row.training.trainingType === 'FREE_TEXT' && row.assignmentType === 'ATHLETES'
-          ? row.athleteIds
-          : [],
+        trainingGroupId:
+          row.training.trainingType === 'TEMPO' || row.assignmentType === 'GROUP'
+            ? row.trainingGroupId
+            : null,
+        athleteIds:
+          row.training.trainingType === 'FREE_TEXT' && row.assignmentType === 'ATHLETES'
+            ? row.athleteIds
+            : [],
       })),
     };
 
     this.errorMessage.set(null);
     this.importing.set(true);
-    this.trainingsApi.importJson(file, metadata).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error, 'Nie udało się zaimportować treningów.'));
-        return EMPTY;
-      }),
-      finalize(() => this.importing.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response) => {
-      this.closeDialog();
-      this.imported.emit(response);
-    });
+    this.trainingsApi
+      .importJson(file, metadata)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Nie udało się zaimportować treningów.'),
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.importing.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        this.closeDialog();
+        this.imported.emit(response);
+      });
   }
 
   cancel(): void {
@@ -260,8 +298,10 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
 
   isAssignmentValid(row: TrainingImportRow): boolean {
     if (row.training.trainingType === 'TEMPO' || row.assignmentType === 'GROUP') {
-      return row.trainingGroupId !== null
-        && this.groups().some((group) => group.id === row.trainingGroupId);
+      return (
+        row.trainingGroupId !== null &&
+        this.groups().some((group) => group.id === row.trainingGroupId)
+      );
     }
     const activeAthleteIds = new Set(this.athletes().map((athlete) => athlete.id));
     return row.athleteIds.length > 0 && row.athleteIds.every((id) => activeAthleteIds.has(id));
@@ -279,41 +319,54 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
   }
 
   formatRest(restAfterSeconds: number | null): string {
-    return restAfterSeconds === null ? 'bez przerwy' : `przerwa ${formatRestMinutes(restAfterSeconds)}`;
+    return restAfterSeconds === null
+      ? 'bez przerwy'
+      : `przerwa ${formatRestMinutes(restAfterSeconds)}`;
   }
 
   private updateRow(index: number, changes: Partial<TrainingImportRow>): void {
-    this.rows.update((rows) => rows.map((row, rowIndex) =>
-      rowIndex === index ? { ...row, ...changes } : row));
+    this.rows.update((rows) =>
+      rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...changes } : row)),
+    );
   }
 
   private loadGroups(): void {
     this.groupsLoading.set(true);
     this.groupsError.set(null);
-    this.groupsApi.getAssigned().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.groupsError.set(this.getErrorMessage(error, 'Nie udało się pobrać dostępnych grup.'));
-        return EMPTY;
-      }),
-      finalize(() => this.groupsLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((groups) => this.groups.set(groups));
+    this.groupsApi
+      .getAssigned()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.groupsError.set(
+            this.getErrorMessage(error, 'Nie udało się pobrać dostępnych grup.'),
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.groupsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((groups) => this.groups.set(groups));
   }
 
   private loadAthletes(force = false): void {
     if (this.athletesLoading() || (!force && this.athletes().length > 0)) return;
     this.athletesLoading.set(true);
     this.athletesError.set(null);
-    this.athletesApi.getTrainable().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.athletesError.set(this.getErrorMessage(error, 'Nie udało się pobrać aktywnych zawodników.'));
-        return EMPTY;
-      }),
-      finalize(() => this.athletesLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((athletes) => this.athletes.set(athletes));
+    this.athletesApi
+      .getTrainable()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.athletesError.set(
+            this.getErrorMessage(error, 'Nie udało się pobrać aktywnych zawodników.'),
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.athletesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((athletes) => this.athletes.set(athletes));
   }
 
   private getErrorMessage(error: unknown, fallback: string): string {
@@ -323,9 +376,13 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
     if (error instanceof HttpErrorResponse && error.status === 403) {
       return 'Brak dostępu do tej operacji.';
     }
-    if (error instanceof HttpErrorResponse && typeof error.error === 'object'
-        && error.error !== null && 'detail' in error.error
-        && typeof error.error.detail === 'string') {
+    if (
+      error instanceof HttpErrorResponse &&
+      typeof error.error === 'object' &&
+      error.error !== null &&
+      'detail' in error.error &&
+      typeof error.error.detail === 'string'
+    ) {
       return error.error.detail;
     }
     if (error instanceof HttpErrorResponse && error.status === 413) {

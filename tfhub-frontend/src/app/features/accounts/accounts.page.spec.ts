@@ -16,16 +16,55 @@ describe('AccountsPage', () => {
     changeStatus: ReturnType<typeof vi.fn>;
   };
   let auth: {
-    currentUser: ReturnType<typeof signal<{ userId: number; username: string; roles: 'ADMIN'[]; authenticated: true; athleteId: null } | null>>;
+    currentUser: ReturnType<
+      typeof signal<{
+        userId: number;
+        username: string;
+        roles: 'ADMIN'[];
+        authenticated: true;
+        athleteId: null;
+      } | null>
+    >;
     clearSession: ReturnType<typeof vi.fn>;
   };
   let router: { navigate: ReturnType<typeof vi.fn> };
   const accounts: AccountResponse[] = [
-    { id: 1, username: 'admin', firstName: null, lastName: null, roles: ['ADMIN'], active: true, trainingGroups: [], athlete: null },
-    { id: 2, username: 'coach', firstName: null, lastName: null, roles: ['COACH'], active: true, trainingGroups: [{ id: 3, name: 'Sprint', mainTrainer: true }], athlete: null },
     {
-      id: 4, username: 'athlete', firstName: null, lastName: null, roles: ['ATHLETE'], active: false, trainingGroups: [],
-      athlete: { id: 5, firstName: 'Anna', lastName: 'Nowak', birthYear: 2005, trainingGroupId: 3, trainingGroupName: 'Sprint' },
+      id: 1,
+      username: 'admin',
+      firstName: null,
+      lastName: null,
+      roles: ['ADMIN'],
+      active: true,
+      trainingGroups: [],
+      athlete: null,
+    },
+    {
+      id: 2,
+      username: 'coach',
+      firstName: null,
+      lastName: null,
+      roles: ['COACH'],
+      active: true,
+      trainingGroups: [{ id: 3, name: 'Sprint', mainTrainer: true }],
+      athlete: null,
+    },
+    {
+      id: 4,
+      username: 'athlete',
+      firstName: null,
+      lastName: null,
+      roles: ['ATHLETE'],
+      active: false,
+      trainingGroups: [],
+      athlete: {
+        id: 5,
+        firstName: 'Anna',
+        lastName: 'Nowak',
+        birthYear: 2005,
+        trainingGroupId: 3,
+        trainingGroupName: 'Sprint',
+      },
     },
   ];
 
@@ -35,7 +74,13 @@ describe('AccountsPage', () => {
       changeStatus: vi.fn(() => of({ ...accounts[2], active: true })),
     };
     auth = {
-      currentUser: signal({ userId: 1, username: 'admin', roles: ['ADMIN'], authenticated: true, athleteId: null }),
+      currentUser: signal({
+        userId: 1,
+        username: 'admin',
+        roles: ['ADMIN'],
+        authenticated: true,
+        athleteId: null,
+      }),
       clearSession: vi.fn(),
     };
     router = { navigate: vi.fn() };
@@ -69,11 +114,15 @@ describe('AccountsPage', () => {
     expect(fixture.componentInstance.visibleAccounts()).toEqual([]);
 
     fixture.componentInstance.activeFilter.set('true');
-    expect(fixture.componentInstance.visibleAccounts().map((account) => account.username)).toEqual(['coach']);
+    expect(fixture.componentInstance.visibleAccounts().map((account) => account.username)).toEqual([
+      'coach',
+    ]);
   });
 
   it('updates account filters immediately as the user types or changes selections', () => {
-    const input = fixture.nativeElement.querySelector('[aria-label="Filtruj według nazwy użytkownika, imienia lub nazwiska"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      '[aria-label="Filtruj według nazwy użytkownika, imienia lub nazwiska"]',
+    ) as HTMLInputElement;
     input.value = 'ath';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -86,8 +135,14 @@ describe('AccountsPage', () => {
 
   it('requires confirmation before deactivation and refreshes after status changes succeed', () => {
     const confirm = TestBed.inject(ConfirmService);
-    const toggles = fixture.nativeElement.querySelectorAll('.status-toggle') as NodeListOf<HTMLButtonElement>;
-    expect([...toggles].map((toggle) => toggle.getAttribute('aria-checked'))).toEqual(['true', 'true', 'false']);
+    const toggles = fixture.nativeElement.querySelectorAll(
+      '.status-toggle',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect([...toggles].map((toggle) => toggle.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'true',
+      'false',
+    ]);
 
     toggles[1].click();
     expect(confirm.question()?.title).toBe('Dezaktywować konto „coach”?');
@@ -106,10 +161,18 @@ describe('AccountsPage', () => {
   });
 
   it('translates backend protection when deactivation would remove the last active ADMIN', () => {
-    api.changeStatus.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 409,
-      error: { title: 'Administrator required', detail: 'The system must have at least one active ADMIN account' },
-    })));
+    api.changeStatus.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              title: 'Administrator required',
+              detail: 'The system must have at least one active ADMIN account',
+            },
+          }),
+      ),
+    );
     fixture.componentInstance.toggleStatus(accounts[0]);
     TestBed.inject(ConfirmService).answer(true);
 
@@ -133,10 +196,9 @@ describe('AccountsPage', () => {
     fixture.componentInstance.onPasswordReset();
 
     expect(auth.clearSession).toHaveBeenCalledOnce();
-    expect(router.navigate).toHaveBeenCalledWith(
-      ['/login'],
-      { queryParams: { notice: 'account-password-reset' } },
-    );
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { notice: 'account-password-reset' },
+    });
     expect(fixture.componentInstance.resetAccount()).toBeNull();
   });
 
@@ -146,7 +208,9 @@ describe('AccountsPage', () => {
     fixture.componentInstance.retry();
     fixture.detectChanges();
     expect(fixture.componentInstance.loading()).toBe(true);
-    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Ładowanie kont');
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(
+      'Ładowanie kont',
+    );
 
     pending.next(accounts);
     pending.complete();
@@ -155,21 +219,36 @@ describe('AccountsPage', () => {
   });
 
   it('explains that a main trainer must be replaced before deactivation', () => {
-    api.changeStatus.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { title: 'Main trainer required' },
-    })));
+    api.changeStatus.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { title: 'Main trainer required' },
+          }),
+      ),
+    );
     fixture.componentInstance.toggleStatus(accounts[1]);
     TestBed.inject(ConfirmService).answer(true);
-    expect(fixture.componentInstance.statusError()).toContain('Najpierw wybierz innego trenera głównego');
+    expect(fixture.componentInstance.statusError()).toContain(
+      'Najpierw wybierz innego trenera głównego',
+    );
   });
 
   it('shows and filters accounts that combine roles', () => {
-    fixture.componentInstance.accounts.set([{
-      ...accounts[2], firstName: 'Anna', lastName: 'Nowak', roles: ['ADMIN', 'COACH', 'ATHLETE'],
-    }]);
+    fixture.componentInstance.accounts.set([
+      {
+        ...accounts[2],
+        firstName: 'Anna',
+        lastName: 'Nowak',
+        roles: ['ADMIN', 'COACH', 'ATHLETE'],
+      },
+    ]);
     fixture.componentInstance.roleFilter.set('COACH');
     fixture.componentInstance.usernameFilter.set('nowak');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Administrator, Trener, Zawodnik');
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain(
+      'Administrator, Trener, Zawodnik',
+    );
   });
 });

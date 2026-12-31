@@ -1,9 +1,12 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .page {
   margin: 0 auto;
   max-width: var(--page-width);
-  padding: var(--space-8) clamp(var(--page-gutter-mobile), 3vw, var(--page-gutter-desktop)) var(--space-12);
+  padding: var(--space-8) clamp(var(--page-gutter-mobile), 3vw, var(--page-gutter-desktop))
+    var(--space-12);
 }
 
 .page-heading {
@@ -20,9 +23,9 @@ h1 {
   color: #141c2b;
   font-size: var(--heading-page-size);
   font-weight: 700;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   line-height: 1.05;
-  margin: 0 0 .4rem;
+  margin: 0 0 0.4rem;
 }
 
 .page-heading p {
@@ -49,9 +52,19 @@ table {
   width: 100%;
 }
 
-th, td { border-bottom: 1px solid #dce1ea; padding: 1rem 1.25rem; }
-th { color: #20283a; font-size: 1rem; font-weight: 650; }
-td { font-size: 1.05rem; }
+th,
+td {
+  border-bottom: 1px solid #dce1ea;
+  padding: 1rem 1.25rem;
+}
+th {
+  color: #20283a;
+  font-size: 1rem;
+  font-weight: 650;
+}
+td {
+  font-size: 1.05rem;
+}
 .sort-button {
   align-items: center;
   background: transparent;
@@ -61,19 +74,33 @@ td { font-size: 1.05rem; }
   display: inline-flex;
   font: inherit;
   font-weight: inherit;
-  gap: .45rem;
+  gap: 0.45rem;
   padding: 0;
 }
-.sort-indicator { color: #929baa; font-size: .9rem; }
-.sort-indicator.active { color: var(--brand-primary); font-weight: 700; }
-tbody tr:last-child td { border-bottom: 0; }
-tbody tr.inactive-row { background: #fff0f0; }
-td strong { display: block; font-size: 1.08rem; font-weight: 650; }
+.sort-indicator {
+  color: #929baa;
+  font-size: 0.9rem;
+}
+.sort-indicator.active {
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+tbody tr.inactive-row {
+  background: #fff0f0;
+}
+td strong {
+  display: block;
+  font-size: 1.08rem;
+  font-weight: 650;
+}
 
 .action-cell {
   align-items: center;
   display: flex;
-  gap: .5rem;
+  gap: 0.5rem;
   justify-content: flex-end;
   white-space: nowrap;
 }
@@ -87,31 +114,74 @@ td strong { display: block; font-size: 1.08rem; font-weight: 650; }
   padding: 2rem;
 }
 
-.feedback.error { color: #8d2929; }
-.status-error { margin-bottom: 1rem; }
-.feedback p { margin: 0; }
+.feedback.error {
+  color: #8d2929;
+}
+.status-error {
+  margin-bottom: 1rem;
+}
+.feedback p {
+  margin: 0;
+}
 .retry-button {
   margin-top: 1rem;
 }
 
 @media (max-width: 1000px) {
-  .page-heading { margin-bottom: var(--space-3); }
-  .table-surface { background: transparent; border: 0; border-radius: 0; overflow: visible; }
-  table, tbody { display: block; }
-  thead { clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; }
-  tbody { display: grid; gap: .7rem; }
+  .page-heading {
+    margin-bottom: var(--space-3);
+  }
+  .table-surface {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  table,
+  tbody {
+    display: block;
+  }
+  thead {
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+  tbody {
+    display: grid;
+    gap: 0.7rem;
+  }
   tbody tr {
     background: #fff;
     border: 1px solid #d8deea;
-    border-radius: .75rem;
+    border-radius: 0.75rem;
     display: grid;
-    gap: .7rem 1rem;
+    gap: 0.7rem 1rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: .9rem 1rem;
+    padding: 0.9rem 1rem;
   }
-  tbody tr.inactive-row { background: #fff0f0; }
-  td { border: 0; display: grid; gap: .2rem; padding: 0; }
-  td[data-label]::before { color: #59667e; content: attr(data-label); font-size: .78rem; font-weight: 650; }
-  td:first-child, td:last-child { grid-column: 1 / -1; }
-  .action-cell { justify-content: flex-start; }
+  tbody tr.inactive-row {
+    background: #fff0f0;
+  }
+  td {
+    border: 0;
+    display: grid;
+    gap: 0.2rem;
+    padding: 0;
+  }
+  td[data-label]::before {
+    color: #59667e;
+    content: attr(data-label);
+    font-size: 0.78rem;
+    font-weight: 650;
+  }
+  td:first-child,
+  td:last-child {
+    grid-column: 1 / -1;
+  }
+  .action-cell {
+    justify-content: flex-start;
+  }
 }

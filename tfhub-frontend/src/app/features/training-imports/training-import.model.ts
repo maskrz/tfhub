@@ -1,12 +1,7 @@
 import { TrainingType } from '../trainings/training.model';
 
 export type TrainingImportStatus =
-  | 'PENDING'
-  | 'PROCESSING'
-  | 'REVIEW_REQUIRED'
-  | 'FAILED'
-  | 'ACCEPTED'
-  | 'REJECTED';
+  'PENDING' | 'PROCESSING' | 'REVIEW_REQUIRED' | 'FAILED' | 'ACCEPTED' | 'REJECTED';
 
 export interface TrainingImportUploadResponse {
   id: number;
@@ -51,7 +46,8 @@ export interface TrainingImportStatusResponse {
   latestAttempt: TrainingImportAttempt | null;
 }
 
-export type ImportExecutionStatus = 'PENDING' | 'RECORDED' | 'COMPLETED_WITHOUT_RESULT' | 'NOT_COMPLETED';
+export type ImportExecutionStatus =
+  'PENDING' | 'RECORDED' | 'COMPLETED_WITHOUT_RESULT' | 'NOT_COMPLETED';
 export type ImportMatchStatus = 'UNRESOLVED' | 'MATCHED' | 'SKIPPED';
 
 export interface ImportCandidate {
@@ -125,7 +121,10 @@ export interface TrainingImportDraft {
     equipment?: string | null;
     equipmentRecognitionReviewed?: boolean;
   }[];
-  validation: { readyForAcceptance: boolean; issues: { code: string; path: string; message: string }[] };
+  validation: {
+    readyForAcceptance: boolean;
+    issues: { code: string; path: string; message: string }[];
+  };
   canManage: boolean;
 }
 
@@ -137,15 +136,26 @@ export interface TrainingImportDraftUpdate {
     id: number | null;
     name: string;
     sequenceNumber: number;
-    segments: { id: number | null; sequenceNumber: number; distanceM: number | null;
-      restAfterSeconds: number | null; recognitionReviewed: boolean }[];
+    segments: {
+      id: number | null;
+      sequenceNumber: number;
+      distanceM: number | null;
+      restAfterSeconds: number | null;
+      recognitionReviewed: boolean;
+    }[];
     athleteRows: {
       id: number | null;
       recognizedName: string;
       athleteId: number | null;
       matchStatus: ImportMatchStatus;
-      executions: { id: number | null; segmentSequenceNumber: number; status: ImportExecutionStatus;
-        measuredResult: number | null; usesSpikes: boolean | null; recognitionReviewed: boolean }[];
+      executions: {
+        id: number | null;
+        segmentSequenceNumber: number;
+        status: ImportExecutionStatus;
+        measuredResult: number | null;
+        usesSpikes: boolean | null;
+        recognitionReviewed: boolean;
+      }[];
     }[];
   }[];
   sections: {

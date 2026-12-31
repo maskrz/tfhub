@@ -1,23 +1,49 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, ElementRef, EventEmitter, Output, ViewChild, inject, signal } from '@angular/core';
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Output,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AuthService } from './auth.service';
 
 const passwordsMatch: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const newPassword = control.get('newPassword')?.value;
   const confirmation = control.get('passwordConfirmation')?.value;
-  return newPassword && confirmation && newPassword !== confirmation ? { passwordsMismatch: true } : null;
+  return newPassword && confirmation && newPassword !== confirmation
+    ? { passwordsMismatch: true }
+    : null;
 };
 
 const nonBlankPassword: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
-  typeof control.value === 'string' && control.value.trim().length === 0 ? { required: true } : null;
+  typeof control.value === 'string' && control.value.trim().length === 0
+    ? { required: true }
+    : null;
 
 @Component({
   imports: [ReactiveFormsModule],
   selector: 'app-change-password-modal',
   template: `
-    <dialog #dialog class="modal modal--small" aria-labelledby="change-password-title" (cancel)="onDialogCancel($event)">
+    <dialog
+      #dialog
+      class="modal modal--small"
+      aria-labelledby="change-password-title"
+      (cancel)="onDialogCancel($event)"
+    >
       <div class="modal-header">
         <h2 id="change-password-title">Zmień hasło</h2>
         <button
@@ -68,7 +94,9 @@ const nonBlankPassword: ValidatorFn = (control: AbstractControl): ValidationErro
             }
           </div>
           <div class="field">
-            <label for="password-confirmation">Powtórz nowe hasło <span aria-hidden="true">*</span></label>
+            <label for="password-confirmation"
+              >Powtórz nowe hasło <span aria-hidden="true">*</span></label
+            >
             <input
               id="password-confirmation"
               class="field-control"
@@ -86,7 +114,12 @@ const nonBlankPassword: ValidatorFn = (control: AbstractControl): ValidationErro
       </div>
 
       <footer class="modal-footer">
-        <button type="button" class="button button--secondary cancel-button" [disabled]="saving()" (click)="cancel()">
+        <button
+          type="button"
+          class="button button--secondary cancel-button"
+          [disabled]="saving()"
+          (click)="cancel()"
+        >
           Anuluj
         </button>
         <button
@@ -101,13 +134,33 @@ const nonBlankPassword: ValidatorFn = (control: AbstractControl): ValidationErro
     </dialog>
   `,
   styles: `
-    :host { display: contents; }
-    form { display: grid; gap: 1rem; }
-    .field { display: grid; gap: .4rem; }
-    label { color: #273248; font-weight: 600; }
-    .field-control[aria-invalid="true"] { border-color: #b4232d; }
-    .field-error, .form-error { color: #a3222b; font-size: .9rem; margin: 0; }
-    .form-error { margin-bottom: .15rem; }
+    :host {
+      display: contents;
+    }
+    form {
+      display: grid;
+      gap: 1rem;
+    }
+    .field {
+      display: grid;
+      gap: 0.4rem;
+    }
+    label {
+      color: #273248;
+      font-weight: 600;
+    }
+    .field-control[aria-invalid='true'] {
+      border-color: #b4232d;
+    }
+    .field-error,
+    .form-error {
+      color: #a3222b;
+      font-size: 0.9rem;
+      margin: 0;
+    }
+    .form-error {
+      margin-bottom: 0.15rem;
+    }
   `,
 })
 export class ChangePasswordModalComponent implements AfterViewInit {
@@ -117,20 +170,23 @@ export class ChangePasswordModalComponent implements AfterViewInit {
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly form = new FormGroup({
-    currentPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, nonBlankPassword, Validators.maxLength(1024)],
-    }),
-    newPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, nonBlankPassword, Validators.maxLength(1024)],
-    }),
-    passwordConfirmation: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, nonBlankPassword, Validators.maxLength(1024)],
-    }),
-  }, { validators: passwordsMatch });
+  readonly form = new FormGroup(
+    {
+      currentPassword: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, nonBlankPassword, Validators.maxLength(1024)],
+      }),
+      newPassword: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, nonBlankPassword, Validators.maxLength(1024)],
+      }),
+      passwordConfirmation: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, nonBlankPassword, Validators.maxLength(1024)],
+      }),
+    },
+    { validators: passwordsMatch },
+  );
 
   private readonly auth = inject(AuthService);
 
@@ -164,25 +220,28 @@ export class ChangePasswordModalComponent implements AfterViewInit {
     this.errorMessage.set(null);
     this.saving.set(true);
     const { currentPassword, newPassword } = this.form.getRawValue();
-    this.auth.changePassword(currentPassword, newPassword).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        if (error instanceof HttpErrorResponse && error.status === 401) {
-          this.cancelled.emit();
+    this.auth
+      .changePassword(currentPassword, newPassword)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            this.cancelled.emit();
+            return EMPTY;
+          }
+          this.errorMessage.set(
+            error instanceof HttpErrorResponse && error.status === 400
+              ? 'Nie udało się zmienić hasła. Sprawdź aktualne hasło i poprawność nowych danych.'
+              : 'Nie udało się zmienić hasła. Spróbuj ponownie.',
+          );
           return EMPTY;
-        }
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 400
-            ? 'Nie udało się zmienić hasła. Sprawdź aktualne hasło i poprawność nowych danych.'
-            : 'Nie udało się zmienić hasła. Spróbuj ponownie.',
-        );
-        return EMPTY;
-      }),
-      finalize(() => this.saving.set(false)),
-    ).subscribe(() => {
-      this.form.reset();
-      this.changed.emit();
-    });
+        }),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe(() => {
+        this.form.reset();
+        this.changed.emit();
+      });
   }
 
   cancel(): void {

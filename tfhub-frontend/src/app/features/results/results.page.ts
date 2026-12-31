@@ -1,18 +1,49 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subscription, catchError, finalize, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subscription,
+  catchError,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+  timer,
+} from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
-import { CreateMultipleResultsResponse, ResultFilters, ResultPage, ResultResponse, ResultRow, ResultType } from './result.model';
+import {
+  CreateMultipleResultsResponse,
+  ResultFilters,
+  ResultPage,
+  ResultResponse,
+  ResultRow,
+  ResultType,
+} from './result.model';
 import { ResultsApiService } from './results-api.service';
 import { ResultFormModalComponent } from './result-form-modal.component';
 import { MultipleResultsFormModalComponent } from './multiple-results-form-modal.component';
 import { DeleteResultConfirmationComponent } from './delete-result-confirmation.component';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
@@ -88,14 +119,18 @@ export class ResultsPage implements OnInit {
   private readonly auth = inject(AuthService);
   readonly canAddResults = computed(() => hasRole(this.auth.currentUser(), 'COACH'));
   /** Athletes whose results the current user may change. */
-  readonly trainableAthletes = computed(() => this.athletes().filter((athlete) => athlete.canTrain));
+  readonly trainableAthletes = computed(() =>
+    this.athletes().filter((athlete) => athlete.canTrain),
+  );
   readonly results = computed<ResultRow[]>(() => {
     const athletes = new Map(this.athletes().map((athlete) => [athlete.id, athlete]));
     return this.loadedResults().map((result) => {
       const athlete = athletes.get(result.athleteId);
       return {
         ...result,
-        athleteName: athlete ? `${athlete.firstName} ${athlete.lastName}` : `Zawodnik #${result.athleteId}`,
+        athleteName: athlete
+          ? `${athlete.firstName} ${athlete.lastName}`
+          : `Zawodnik #${result.athleteId}`,
         canEdit: athlete?.canTrain ?? false,
       };
     });
@@ -107,14 +142,26 @@ export class ResultsPage implements OnInit {
       const key = `${result.resultDate}-${result.testId}`;
       const group = groups.get(key);
       if (group) group.results.push(result);
-      else groups.set(key, { key, date: result.resultDate, testName: result.testName, results: [result] });
+      else
+        groups.set(key, {
+          key,
+          date: result.resultDate,
+          testName: result.testName,
+          results: [result],
+        });
     }
     return [...groups.values()];
   });
   readonly canEditVisible = computed(() => this.results().some((result) => result.canEdit));
-  readonly activeFilterCount = computed(() => [
-    this.selectedAthleteId(), this.selectedTestId(), this.fromDate() || this.toDate(), this.selectedType(),
-  ].filter(Boolean).length);
+  readonly activeFilterCount = computed(
+    () =>
+      [
+        this.selectedAthleteId(),
+        this.selectedTestId(),
+        this.fromDate() || this.toDate(),
+        this.selectedType(),
+      ].filter(Boolean).length,
+  );
 
   private readonly api = inject(ResultsApiService);
   private readonly athletesApi = inject(AthletesApiService);
@@ -129,9 +176,13 @@ export class ResultsPage implements OnInit {
 
   ngOnInit(): void {
     if (this.restored) this.applyFilters(this.restored.filters);
-    this.destroyRef.onDestroy(() => this.listState.save('results', {
-      filters: this.filters(), groupCount: this.resultGroups().length, scrollY: this.listState.scrollY,
-    } satisfies SavedResultsList));
+    this.destroyRef.onDestroy(() =>
+      this.listState.save('results', {
+        filters: this.filters(),
+        groupCount: this.resultGroups().length,
+        scrollY: this.listState.scrollY,
+      } satisfies SavedResultsList),
+    );
     this.loadResults({ groupCount: this.restored?.groupCount, scrollY: this.restored?.scrollY });
   }
 
@@ -185,7 +236,7 @@ export class ResultsPage implements OnInit {
   }
 
   toggleDateSort(): void {
-    this.sortDirection.update((direction) => direction === 'asc' ? 'desc' : 'asc');
+    this.sortDirection.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
     this.loadResults();
   }
 
@@ -203,9 +254,7 @@ export class ResultsPage implements OnInit {
 
   hasActiveFilters(): boolean {
     return Boolean(
-      this.query().trim() ||
-      this.activeFilterCount() > 0 ||
-      this.selectedGroupIds().length > 0,
+      this.query().trim() || this.activeFilterCount() > 0 || this.selectedGroupIds().length > 0,
     );
   }
 
@@ -288,19 +337,25 @@ export class ResultsPage implements OnInit {
     if (this.loadingMore() || this.refreshing()) return;
     this.loadingMore.set(true);
     this.loadMoreFailed.set(false);
-    this.resultsRequest = this.api.search(this.filters(), this.resultGroups().length, GROUPS_PER_PAGE).pipe(
-      catchError(() => {
-        this.loadMoreFailed.set(true);
-        return EMPTY;
-      }),
-      finalize(() => this.loadingMore.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((page) => {
-      // Results added meanwhile move the groups, so a part can repeat what is already shown.
-      const known = new Set(this.loadedResults().map((result) => result.id));
-      this.loadedResults.update((current) => [...current, ...page.results.filter((result) => !known.has(result.id))]);
-      this.total.set(page.results.length ? page.total : this.loadedResults().length);
-    });
+    this.resultsRequest = this.api
+      .search(this.filters(), this.resultGroups().length, GROUPS_PER_PAGE)
+      .pipe(
+        catchError(() => {
+          this.loadMoreFailed.set(true);
+          return EMPTY;
+        }),
+        finalize(() => this.loadingMore.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((page) => {
+        // Results added meanwhile move the groups, so a part can repeat what is already shown.
+        const known = new Set(this.loadedResults().map((result) => result.id));
+        this.loadedResults.update((current) => [
+          ...current,
+          ...page.results.filter((result) => !known.has(result.id)),
+        ]);
+        this.total.set(page.results.length ? page.total : this.loadedResults().length);
+      });
   }
 
   /** After a change of results: the same number of groups, so the list does not jump back to its beginning. */
@@ -340,24 +395,29 @@ export class ResultsPage implements OnInit {
     this.errorMessage.set(null);
     this.loadMoreFailed.set(false);
     const limit = Math.min(Math.max(groupCount, GROUPS_PER_PAGE), MAX_GROUPS_PER_REQUEST);
-    this.resultsRequest = (delay ? timer(delay) : of(0)).pipe(
-      switchMap(() => forkJoin([this.findResults(limit), this.choicesLoaded ? of(null) : this.loadChoices()])),
-      catchError((error: unknown) => {
-        this.loadedResults.set([]);
-        this.total.set(0);
-        this.errorMessage.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => {
-        this.loading.set(false);
-        this.refreshing.set(false);
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(([page]) => {
-      this.loadedResults.set(page.results);
-      this.total.set(page.total);
-      if (scrollY) afterNextRender(() => window.scrollTo({ top: scrollY }), { injector: this.injector });
-    });
+    this.resultsRequest = (delay ? timer(delay) : of(0))
+      .pipe(
+        switchMap(() =>
+          forkJoin([this.findResults(limit), this.choicesLoaded ? of(null) : this.loadChoices()]),
+        ),
+        catchError((error: unknown) => {
+          this.loadedResults.set([]);
+          this.total.set(0);
+          this.errorMessage.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => {
+          this.loading.set(false);
+          this.refreshing.set(false);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(([page]) => {
+        this.loadedResults.set(page.results);
+        this.total.set(page.total);
+        if (scrollY)
+          afterNextRender(() => window.scrollTo({ top: scrollY }), { injector: this.injector });
+      });
   }
 
   private findResults(limit: number): Observable<ResultPage> {

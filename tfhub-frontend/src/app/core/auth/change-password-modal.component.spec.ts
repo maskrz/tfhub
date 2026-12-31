@@ -37,9 +37,17 @@ describe('ChangePasswordModalComponent', () => {
 
     const inputs = fixture.nativeElement.querySelectorAll('input');
     expect(inputs.length).toBe(3);
-    expect(Array.from(inputs).every((input) => (input as HTMLInputElement).type === 'password')).toBe(true);
-    expect(Array.from(inputs).every((input) => (input as HTMLInputElement).classList.contains('field-control'))).toBe(true);
-    expect(fixture.nativeElement.querySelector('.save-button').classList.contains('button--primary')).toBe(true);
+    expect(
+      Array.from(inputs).every((input) => (input as HTMLInputElement).type === 'password'),
+    ).toBe(true);
+    expect(
+      Array.from(inputs).every((input) =>
+        (input as HTMLInputElement).classList.contains('field-control'),
+      ),
+    ).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('.save-button').classList.contains('button--primary'),
+    ).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Aktualne hasło');
     expect(fixture.nativeElement.textContent).toContain('Nowe hasło');
     expect(fixture.nativeElement.textContent).toContain('Powtórz nowe hasło');
@@ -85,10 +93,15 @@ describe('ChangePasswordModalComponent', () => {
   it('shows a useful Polish message for a rejected password without backend details', () => {
     const component = createModal();
     enterPasswords(component);
-    auth.changePassword.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 400,
-      error: { detail: 'internal backend detail' },
-    })));
+    auth.changePassword.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: 'internal backend detail' },
+          }),
+      ),
+    );
 
     component.submit();
     fixture.detectChanges();

@@ -17,18 +17,32 @@ let nextPanel = 0;
             <circle cx="10.8" cy="10.8" r="6.8"></circle>
             <path d="m16 16 5 5"></path>
           </svg>
-          <input type="search" [attr.aria-label]="searchHint() ?? label" [placeholder]="label + '...'"
-            [value]="query()" (input)="onInput($event)" />
+          <input
+            type="search"
+            [attr.aria-label]="searchHint() ?? label"
+            [placeholder]="label + '...'"
+            [value]="query()"
+            (input)="onInput($event)"
+          />
         </span>
       </label>
     }
     <div class="group" [class.open]="open()"><ng-content select="[filterGroup]" /></div>
     @if (activeCount() !== undefined) {
-      <button type="button" class="button button--secondary toggle" [attr.aria-controls]="panelId"
-        [attr.aria-expanded]="open()" (click)="open.set(!open())">
+      <button
+        type="button"
+        class="button button--secondary toggle"
+        [attr.aria-controls]="panelId"
+        [attr.aria-expanded]="open()"
+        (click)="open.set(!open())"
+      >
         Filtry
-        @if (activeCount()) { <span class="count count--wide">({{ activeCount() }})</span> }
-        @if (phoneCount()) { <span class="count count--phone">({{ phoneCount() }})</span> }
+        @if (activeCount()) {
+          <span class="count count--wide">({{ activeCount() }})</span>
+        }
+        @if (phoneCount()) {
+          <span class="count count--phone">({{ phoneCount() }})</span>
+        }
         <span aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
       </button>
     }
@@ -42,8 +56,13 @@ let nextPanel = 0;
       gap: 1rem;
       margin-bottom: 1.7rem;
     }
-    .search-filter { flex: 1 1 18rem; min-width: 0; }
-    .search-field { gap: .8rem; }
+    .search-filter {
+      flex: 1 1 18rem;
+      min-width: 0;
+    }
+    .search-field {
+      gap: 0.8rem;
+    }
     svg {
       fill: none;
       flex: 0 0 1.5rem;
@@ -62,12 +81,26 @@ let nextPanel = 0;
       padding: 0;
       width: 100%;
     }
-    .group { flex: 0 1 20rem; min-width: 0; }
-    .group:empty { display: none; }
-    .toggle { gap: .4rem; min-height: var(--field-height); }
-    .count { color: var(--brand-primary); }
-    .count--phone { display: none; }
-    .panel { display: none; }
+    .group {
+      flex: 0 1 20rem;
+      min-width: 0;
+    }
+    .group:empty {
+      display: none;
+    }
+    .toggle {
+      gap: 0.4rem;
+      min-height: var(--field-height);
+    }
+    .count {
+      color: var(--brand-primary);
+    }
+    .count--phone {
+      display: none;
+    }
+    .panel {
+      display: none;
+    }
     .panel.open {
       display: grid;
       flex: 0 0 100%;
@@ -76,14 +109,33 @@ let nextPanel = 0;
     }
 
     @media (max-width: 760px) {
-      :host { gap: .75rem; }
-      .search-filter { flex-basis: 0; }
-      .group { display: none; }
-      .group.open { display: block; flex: 0 0 100%; order: 1; }
-      .group.open:empty { display: none; }
-      .panel.open { gap: .75rem; order: 2; }
-      .count--wide { display: none; }
-      .count--phone { display: inline; }
+      :host {
+        gap: 0.75rem;
+      }
+      .search-filter {
+        flex-basis: 0;
+      }
+      .group {
+        display: none;
+      }
+      .group.open {
+        display: block;
+        flex: 0 0 100%;
+        order: 1;
+      }
+      .group.open:empty {
+        display: none;
+      }
+      .panel.open {
+        gap: 0.75rem;
+        order: 2;
+      }
+      .count--wide {
+        display: none;
+      }
+      .count--phone {
+        display: inline;
+      }
     }
   `,
 })

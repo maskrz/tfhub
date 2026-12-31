@@ -22,7 +22,8 @@
       <div class="summary-heading">
         <div>
           <h2>{{ currentTraining.name }}</h2>
-          <p>{{ formatDate(currentTraining.trainingDate) }}
+          <p>
+            {{ formatDate(currentTraining.trainingDate) }}
             @if (currentTraining.trainingGroup; as group) {
               · {{ group.name }}
             } @else {
@@ -30,9 +31,19 @@
             }
           </p>
           @if (currentTraining.assignmentType === 'ATHLETES' && hasStaffView) {
-            <p>Przypisani zawodnicy:
-              @for (athlete of currentTraining.assignedAthletes; track athlete.id; let last = $last) {
-                <a class="athlete-profile-link" [routerLink]="['/athletes', athlete.id]">{{ athlete.firstName }} {{ athlete.lastName }}</a>@if (!last) {<span>, </span>}
+            <p>
+              Przypisani zawodnicy:
+              @for (
+                athlete of currentTraining.assignedAthletes;
+                track athlete.id;
+                let last = $last
+              ) {
+                <a class="athlete-profile-link" [routerLink]="['/athletes', athlete.id]"
+                  >{{ athlete.firstName }} {{ athlete.lastName }}</a
+                >
+                @if (!last) {
+                  <span>, </span>
+                }
               }
             </p>
           } @else if (currentTraining.assignmentType === 'ATHLETES') {
@@ -43,21 +54,37 @@
           </span>
         </div>
         <div class="summary-controls">
-          <span class="status-badge" [class.status-badge--completed]="currentTraining.status === 'COMPLETED'">
+          <span
+            class="status-badge"
+            [class.status-badge--completed]="currentTraining.status === 'COMPLETED'"
+          >
             {{ currentTraining.status === 'COMPLETED' ? 'Zakończony' : 'Planowany' }}
           </span>
           @if (hasStaffView && currentTraining.trainingType === 'FREE_TEXT') {
             <div class="copy-control">
-              <button type="button" class="copy-button copy-training-button" aria-label="Kopiuj trening"
-                title="Kopiuj trening" [disabled]="copying()" (click)="copyFreeTextTraining()">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+              <button
+                type="button"
+                class="copy-button copy-training-button"
+                aria-label="Kopiuj trening"
+                title="Kopiuj trening"
+                [disabled]="copying()"
+                (click)="copyFreeTextTraining()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="8" y="8" width="12" height="12" rx="2" />
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
               </button>
               @if (copyFeedback(); as feedback) {
                 @if (feedback.target === 'training') {
                   @if (feedback.error) {
-                    <span class="copy-feedback copy-feedback--error" role="alert">{{ feedback.message }}</span>
+                    <span class="copy-feedback copy-feedback--error" role="alert">{{
+                      feedback.message
+                    }}</span>
                   } @else {
-                    <span class="copy-feedback" role="status" aria-live="polite">{{ feedback.message }}</span>
+                    <span class="copy-feedback" role="status" aria-live="polite">{{
+                      feedback.message
+                    }}</span>
                   }
                 }
               }
@@ -69,39 +96,54 @@
         <p class="feedback error" role="alert">{{ message }}</p>
       }
       @if (canManageTraining) {
-      <div class="training-actions">
-        <a
-          class="button button--secondary"
-          [routerLink]="currentTraining.trainingType === 'TEMPO'
-            ? ['/trainings', currentTraining.id, 'edit']
-            : ['/trainings', currentTraining.id, 'free-text', 'edit']"
-        >Edytuj trening</a>
-        @if (!currentTraining.trainingDate) {
-          <p>Dodaj datę treningu przed jego uzupełnieniem lub zakończeniem.</p>
-        } @else if (currentTraining.trainingType === 'TEMPO') {
-          <a class="button" [class.button--primary]="currentTraining.status === 'PLANNED'"
-            [class.button--secondary]="currentTraining.status === 'COMPLETED'"
-            [routerLink]="['/trainings', currentTraining.id, 'complete']">
-            {{ currentTraining.status === 'COMPLETED' ? 'Popraw wyniki' : 'Uzupełnij trening' }}
-          </a>
-        } @else if (currentTraining.status === 'PLANNED') {
-          <button type="button" class="button button--primary" [disabled]="completing()" (click)="completeFreeTextTraining()">
-            {{ completing() ? 'Zapisywanie...' : 'Oznacz jako zakończony' }}
-          </button>
-        }
-      </div>
+        <div class="training-actions">
+          <a
+            class="button button--secondary"
+            [routerLink]="
+              currentTraining.trainingType === 'TEMPO'
+                ? ['/trainings', currentTraining.id, 'edit']
+                : ['/trainings', currentTraining.id, 'free-text', 'edit']
+            "
+            >Edytuj trening</a
+          >
+          @if (!currentTraining.trainingDate) {
+            <p>Dodaj datę treningu przed jego uzupełnieniem lub zakończeniem.</p>
+          } @else if (currentTraining.trainingType === 'TEMPO') {
+            <a
+              class="button"
+              [class.button--primary]="currentTraining.status === 'PLANNED'"
+              [class.button--secondary]="currentTraining.status === 'COMPLETED'"
+              [routerLink]="['/trainings', currentTraining.id, 'complete']"
+            >
+              {{ currentTraining.status === 'COMPLETED' ? 'Popraw wyniki' : 'Uzupełnij trening' }}
+            </a>
+          } @else if (currentTraining.status === 'PLANNED') {
+            <button
+              type="button"
+              class="button button--primary"
+              [disabled]="completing()"
+              (click)="completeFreeTextTraining()"
+            >
+              {{ completing() ? 'Zapisywanie...' : 'Oznacz jako zakończony' }}
+            </button>
+          }
+        </div>
       }
     </section>
-
 
     @if (currentTraining.trainingType === 'FREE_TEXT') {
       @if (currentTraining.sections.length === 0) {
         <p class="feedback" role="status">Ten trening nie ma jeszcze sekcji.</p>
       } @else {
         @for (section of currentTraining.sections; track section.id) {
-          <section class="details-card definition-card" [attr.aria-labelledby]="'training-section-' + section.id">
+          <section
+            class="details-card definition-card"
+            [attr.aria-labelledby]="'training-section-' + section.id"
+          >
             <div class="section-heading">
-              <h2 [id]="'training-section-' + section.id">{{ section.sequenceNumber }}. {{ section.title }}</h2>
+              <h2 [id]="'training-section-' + section.id">
+                {{ section.sequenceNumber }}. {{ section.title }}
+              </h2>
             </div>
             <p class="training-section-content">{{ section.content }}</p>
           </section>
@@ -117,22 +159,39 @@
       <p class="feedback" role="status">Ten trening nie ma jeszcze podgrup.</p>
     } @else {
       @for (definition of currentTraining.definitions; track definition.id) {
-        <section class="details-card definition-card" [attr.aria-labelledby]="'definition-' + definition.id">
+        <section
+          class="details-card definition-card"
+          [attr.aria-labelledby]="'definition-' + definition.id"
+        >
           <div class="section-heading">
-            <h2 [id]="'definition-' + definition.id">{{ definition.sequenceNumber }}. {{ definition.name }}</h2>
+            <h2 [id]="'definition-' + definition.id">
+              {{ definition.sequenceNumber }}. {{ definition.name }}
+            </h2>
             @if (hasStaffView) {
               <div class="copy-control">
-                <button type="button" class="copy-button copy-definition-button"
-                  [attr.aria-label]="'Kopiuj podgrupę: ' + definition.name" title="Kopiuj podgrupę"
-                  [disabled]="copying()" (click)="copyTempoDefinition(definition)">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+                <button
+                  type="button"
+                  class="copy-button copy-definition-button"
+                  [attr.aria-label]="'Kopiuj podgrupę: ' + definition.name"
+                  title="Kopiuj podgrupę"
+                  [disabled]="copying()"
+                  (click)="copyTempoDefinition(definition)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="12" rx="2" />
+                    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                  </svg>
                 </button>
                 @if (copyFeedback(); as feedback) {
                   @if (feedback.target === definition.id) {
                     @if (feedback.error) {
-                      <span class="copy-feedback copy-feedback--error" role="alert">{{ feedback.message }}</span>
+                      <span class="copy-feedback copy-feedback--error" role="alert">{{
+                        feedback.message
+                      }}</span>
                     } @else {
-                      <span class="copy-feedback" role="status" aria-live="polite">{{ feedback.message }}</span>
+                      <span class="copy-feedback" role="status" aria-live="polite">{{
+                        feedback.message
+                      }}</span>
                     }
                   }
                 }
@@ -143,7 +202,12 @@
           @if (definition.segments.length === 0) {
             <p class="empty-message" role="status">Brak zaplanowanych odcinków.</p>
           } @else {
-            <div class="table-surface segments-surface" role="region" [attr.aria-label]="'Odcinki: ' + definition.name" tabindex="0">
+            <div
+              class="table-surface segments-surface"
+              role="region"
+              [attr.aria-label]="'Odcinki: ' + definition.name"
+              tabindex="0"
+            >
               <table class="segments-table">
                 <thead>
                   <tr>
@@ -157,7 +221,13 @@
                     <tr>
                       <th scope="row">{{ segment.sequenceNumber }}</th>
                       <td>{{ segment.distanceM }} m</td>
-                      <td>{{ segment.restAfterSeconds === null ? '—' : formatRestMinutes(segment.restAfterSeconds) }}</td>
+                      <td>
+                        {{
+                          segment.restAfterSeconds === null
+                            ? '—'
+                            : formatRestMinutes(segment.restAfterSeconds)
+                        }}
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -165,18 +235,32 @@
             </div>
           }
 
-          <section class="participants-section" [attr.aria-labelledby]="'participants-' + definition.id">
+          <section
+            class="participants-section"
+            [attr.aria-labelledby]="'participants-' + definition.id"
+          >
             <h3 [id]="'participants-' + definition.id">Zawodnicy</h3>
             @if (definition.participations.length === 0) {
               <p class="empty-message" role="status">Nie przypisano zawodników do tej podgrupy.</p>
             } @else if (definition.segments.length === 0) {
               <ul class="participant-list">
                 @for (participant of definition.participations; track participant.id) {
-                  <li><a class="athlete-profile-link" [routerLink]="['/athletes', participant.athleteId]">{{ participant.firstName }} {{ participant.lastName }}</a></li>
+                  <li>
+                    <a
+                      class="athlete-profile-link"
+                      [routerLink]="['/athletes', participant.athleteId]"
+                      >{{ participant.firstName }} {{ participant.lastName }}</a
+                    >
+                  </li>
                 }
               </ul>
             } @else {
-              <div class="table-scroll" role="region" [attr.aria-label]="'Wyniki zawodników: ' + definition.name" tabindex="0">
+              <div
+                class="table-scroll"
+                role="region"
+                [attr.aria-label]="'Wyniki zawodników: ' + definition.name"
+                tabindex="0"
+              >
                 <table class="executions-table">
                   <thead>
                     <tr>
@@ -192,7 +276,13 @@
                   <tbody>
                     @for (participant of definition.participations; track participant.id) {
                       <tr>
-                        <th scope="row"><a class="athlete-profile-link" [routerLink]="['/athletes', participant.athleteId]">{{ participant.firstName }} {{ participant.lastName }}</a></th>
+                        <th scope="row">
+                          <a
+                            class="athlete-profile-link"
+                            [routerLink]="['/athletes', participant.athleteId]"
+                            >{{ participant.firstName }} {{ participant.lastName }}</a
+                          >
+                        </th>
                         @for (segment of definition.segments; track segment.id) {
                           @if (executionFor(participant, segment.id); as execution) {
                             <td>

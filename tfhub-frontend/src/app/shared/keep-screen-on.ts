@@ -1,7 +1,11 @@
 import { DestroyRef, effect, inject } from '@angular/core';
 
-interface WakeLock { release(): Promise<void> }
-interface WakeLockNavigator { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
+interface WakeLock {
+  release(): Promise<void>;
+}
+interface WakeLockNavigator {
+  wakeLock?: { request(type: 'screen'): Promise<WakeLock> };
+}
 
 /**
  * Keeps the phone's screen on while `needed` is true. The browser drops the lock when the page is hidden,
@@ -26,7 +30,9 @@ export function keepScreenOn(needed: () => boolean): void {
       // Refused, for example with a low battery. The page works without it.
     }
   };
-  const onVisible = () => { if (wanted) void request(); };
+  const onVisible = () => {
+    if (wanted) void request();
+  };
   effect(() => {
     const next = needed();
     if (next === wanted) return;

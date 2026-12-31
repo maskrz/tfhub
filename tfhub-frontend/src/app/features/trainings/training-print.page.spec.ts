@@ -11,7 +11,10 @@ describe('TrainingPrintPage', () => {
   beforeEach(() => {
     sessionStorage.clear();
     api.printPreview.mockReset();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: Promise.resolve() },
+    });
     TestBed.configureTestingModule({
       imports: [TrainingPrintPage],
       providers: [provideRouter([]), { provide: TrainingsApiService, useValue: api }],
@@ -38,7 +41,9 @@ describe('TrainingPrintPage', () => {
     expect(TestBed.inject(TrainingPrintSelectionService).get()).toEqual([1, 2]);
     expect(print).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Nie udało się przygotować układu wydruku');
-    expect((fixture.nativeElement.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((fixture.nativeElement.querySelector('button') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     print.mockRestore();
   });
 
@@ -48,6 +53,8 @@ describe('TrainingPrintPage', () => {
     const fixture = TestBed.createComponent(TrainingPrintPage);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('brak dostępu');
-    expect((fixture.nativeElement.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((fixture.nativeElement.querySelector('button') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 });

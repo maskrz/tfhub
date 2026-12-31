@@ -1,26 +1,63 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, HostListener, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, Observable, Subscription, catchError, finalize, forkJoin, map, of, take, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subscription,
+  catchError,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  take,
+  tap,
+} from 'rxjs';
 import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
-import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
+import {
+  MultiSelectDropdownComponent,
+  MultiSelectOption,
+} from '../../shared/multi-select-dropdown.component';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { RowMenuComponent } from '../../shared/row-menu.component';
 import { completeDate, formatDate } from '../../shared/format';
 import { ListStateService } from '../../shared/list-state.service';
 import { LoadMoreComponent } from '../../shared/load-more.component';
 import { LoadOptions, Page, PagedList, TYPING_PAUSE_MS } from '../../shared/paged-list';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
-import { TrainingFilters, TrainingListItem, TrainingSort, TrainingStatus, TrainingType } from './training.model';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
+import {
+  TrainingFilters,
+  TrainingListItem,
+  TrainingSort,
+  TrainingStatus,
+  TrainingType,
+} from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 import { TrainingCalendarComponent } from './training-calendar.component';
 import { TrainingDeleteConfirmationComponent } from './training-delete-confirmation.component';
 import { TrainingImportRejectConfirmationComponent } from '../training-imports/training-import-reject-confirmation.component';
 import { TrainingImportUploadModalComponent } from '../training-imports/training-import-upload-modal.component';
 import { TrainingJsonImportDialogComponent } from './training-json-import-dialog.component';
-import { TrainingImportListItem, TrainingImportStatus, TrainingImportUploadResponse } from '../training-imports/training-import.model';
+import {
+  TrainingImportListItem,
+  TrainingImportStatus,
+  TrainingImportUploadResponse,
+} from '../training-imports/training-import.model';
 import { TrainingImportsApiService } from '../training-imports/training-imports-api.service';
 import { TrainingPrintSelectionService } from './training-print-selection.service';
 import { TrainingJsonImportResponse } from './training.model';
@@ -67,8 +104,12 @@ interface SavedTrainings {
   templateUrl: './trainings.page.html',
 })
 export class TrainingsPage implements OnInit {
-  readonly list = new PagedList<TrainingListItem>((offset, limit) => this.fetchTrainings(offset, limit));
-  readonly errorMessage = computed(() => this.list.error() ? this.getErrorMessage(this.list.error()) : null);
+  readonly list = new PagedList<TrainingListItem>((offset, limit) =>
+    this.fetchTrainings(offset, limit),
+  );
+  readonly errorMessage = computed(() =>
+    this.list.error() ? this.getErrorMessage(this.list.error()) : null,
+  );
   readonly successMessage = signal<string | null>(null);
   readonly selectedIds = signal<number[]>([]);
   readonly trainingToDelete = signal<TrainingListItem | null>(null);
@@ -85,8 +126,11 @@ export class TrainingsPage implements OnInit {
   readonly view = signal<'list' | 'calendar'>('list');
   /** Imports waiting for a person come first. */
   readonly importsToCheck = computed(() => this.imports().filter(needsAttention).length);
-  readonly sortedImports = computed(() => [...this.imports()]
-    .sort((left, right) => Number(needsAttention(right)) - Number(needsAttention(left))));
+  readonly sortedImports = computed(() =>
+    [...this.imports()].sort(
+      (left, right) => Number(needsAttention(right)) - Number(needsAttention(left)),
+    ),
+  );
   readonly importRetryErrors = signal<Record<number, string>>({});
   readonly query = signal('');
   readonly selectedGroupIds = signal<number[]>([]);
@@ -112,24 +156,32 @@ export class TrainingsPage implements OnInit {
     return this.calendarTrainings().filter((training) => {
       if (status && training.status !== status) return false;
       if (trainingType && training.trainingType !== trainingType) return false;
-      if (groupIds.length > 0
-        && (!training.trainingGroup || !groupIds.includes(training.trainingGroup.id))) return false;
+      if (
+        groupIds.length > 0 &&
+        (!training.trainingGroup || !groupIds.includes(training.trainingGroup.id))
+      )
+        return false;
       return true;
     });
   });
   /** The calendar does not use the date range. */
-  readonly activeFilterCount = computed(() => [
-    this.view() === 'list' && (this.trainingDateFrom() || this.trainingDateTo()), this.statusFilter(), this.trainingTypeFilter(),
-  ].filter(Boolean).length);
+  readonly activeFilterCount = computed(
+    () =>
+      [
+        this.view() === 'list' && (this.trainingDateFrom() || this.trainingDateTo()),
+        this.statusFilter(),
+        this.trainingTypeFilter(),
+      ].filter(Boolean).length,
+  );
   readonly visibleSelectedCount = computed(() => {
     const selected = new Set(this.selectedIds());
     return this.list.items().filter((training) => selected.has(training.id)).length;
   });
-  readonly allVisibleSelected = computed(() =>
-    this.list.items().length > 0 && this.visibleSelectedCount() === this.list.items().length,
+  readonly allVisibleSelected = computed(
+    () => this.list.items().length > 0 && this.visibleSelectedCount() === this.list.items().length,
   );
-  readonly someVisibleSelected = computed(() =>
-    this.visibleSelectedCount() > 0 && !this.allVisibleSelected(),
+  readonly someVisibleSelected = computed(
+    () => this.visibleSelectedCount() > 0 && !this.allVisibleSelected(),
   );
 
   readonly auth = inject(AuthService);
@@ -151,7 +203,10 @@ export class TrainingsPage implements OnInit {
   /** Every training loaded so far: selected ones may be hidden by the current filters. */
   private readonly known = new Map<number, TrainingListItem>();
   private readonly listState = inject(ListStateService);
-  private readonly restored = this.listState.restore<SavedTrainings>('trainings', /^\/trainings\/(\d+|print)/);
+  private readonly restored = this.listState.restore<SavedTrainings>(
+    'trainings',
+    /^\/trainings\/(\d+|print)/,
+  );
 
   get hasStaffView(): boolean {
     return isStaff(this.auth.currentUser());
@@ -167,22 +222,25 @@ export class TrainingsPage implements OnInit {
     this.actionsOpen.set(false);
     this.bulkError.set(null);
     this.successMessage.set(null);
-    this.api.exportJson(this.selectedIds()).pipe(
-      catchError((error: unknown) => {
-        this.bulkError.set(this.getExportErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.bulkPending.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((blob) => {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'tfhub-trainings.json';
-      link.click();
-      URL.revokeObjectURL(url);
-      this.successMessage.set(`Wyeksportowano treningi: ${this.selectedIds().length}.`);
-    });
+    this.api
+      .exportJson(this.selectedIds())
+      .pipe(
+        catchError((error: unknown) => {
+          this.bulkError.set(this.getExportErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.bulkPending.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'tfhub-trainings.json';
+        link.click();
+        URL.revokeObjectURL(url);
+        this.successMessage.set(`Wyeksportowano treningi: ${this.selectedIds().length}.`);
+      });
   }
 
   ngOnInit(): void {
@@ -293,7 +351,7 @@ export class TrainingsPage implements OnInit {
 
   sortBy(column: TrainingSort): void {
     if (this.sortColumn() === column) {
-      this.sortDirection.update((direction) => direction === 'asc' ? 'desc' : 'asc');
+      this.sortDirection.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
     } else {
       this.sortColumn.set(column);
       this.sortDirection.set(column === 'DATE' ? 'desc' : 'asc');
@@ -302,12 +360,14 @@ export class TrainingsPage implements OnInit {
   }
 
   get hasSearchQuery(): boolean {
-    return this.query().trim().length > 0 ||
+    return (
+      this.query().trim().length > 0 ||
       this.selectedGroupIds().length > 0 ||
       this.trainingDateFrom().length > 0 ||
       this.trainingDateTo().length > 0 ||
       this.statusFilter() !== '' ||
-      this.trainingTypeFilter() !== '';
+      this.trainingTypeFilter() !== ''
+    );
   }
 
   retry(): void {
@@ -317,9 +377,13 @@ export class TrainingsPage implements OnInit {
   toggleTraining(id: number, event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
-    this.selectedIds.update((ids) => input.checked
-      ? ids.includes(id) ? ids : [...ids, id]
-      : ids.filter((current) => current !== id));
+    this.selectedIds.update((ids) =>
+      input.checked
+        ? ids.includes(id)
+          ? ids
+          : [...ids, id]
+        : ids.filter((current) => current !== id),
+    );
     if (!this.selectedIds().length) this.actionsOpen.set(false);
   }
 
@@ -328,9 +392,11 @@ export class TrainingsPage implements OnInit {
     if (!(input instanceof HTMLInputElement)) return;
     const visibleIds = this.list.items().map((training) => training.id);
     const visible = new Set(visibleIds);
-    this.selectedIds.update((ids) => input.checked
-      ? [...ids, ...visibleIds.filter((id) => !ids.includes(id))]
-      : ids.filter((id) => !visible.has(id)));
+    this.selectedIds.update((ids) =>
+      input.checked
+        ? [...ids, ...visibleIds.filter((id) => !ids.includes(id))]
+        : ids.filter((id) => !visible.has(id)),
+    );
     if (!this.selectedIds().length) this.actionsOpen.set(false);
   }
 
@@ -377,28 +443,39 @@ export class TrainingsPage implements OnInit {
     this.actionsOpen.set(false);
     this.bulkError.set(null);
     this.successMessage.set(null);
-    this.api.bulkComplete(ids).pipe(
-      catchError((error: unknown) => {
-        this.bulkError.set(this.getBulkErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.bulkPending.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response) => {
-      const skipped = response.skippedUndatedIds.map((id) => this.known.get(id)?.name ?? `nr ${id}`);
-      this.selectedIds.set([]);
-      const message = skipped.length
-        ? `Zakończono: ${response.completedIds.length}. Bez daty, pominięto: ${skipped.join(', ')}.`
-        : `Zakończono treningi: ${response.completedIds.length}.`;
-      this.reloadAfterChange(readOnlyCount
-        ? `${message} Pominięto treningi innych trenerów: ${readOnlyCount}.` : message);
-    });
+    this.api
+      .bulkComplete(ids)
+      .pipe(
+        catchError((error: unknown) => {
+          this.bulkError.set(this.getBulkErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.bulkPending.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        const skipped = response.skippedUndatedIds.map(
+          (id) => this.known.get(id)?.name ?? `nr ${id}`,
+        );
+        this.selectedIds.set([]);
+        const message = skipped.length
+          ? `Zakończono: ${response.completedIds.length}. Bez daty, pominięto: ${skipped.join(', ')}.`
+          : `Zakończono treningi: ${response.completedIds.length}.`;
+        this.reloadAfterChange(
+          readOnlyCount
+            ? `${message} Pominięto treningi innych trenerów: ${readOnlyCount}.`
+            : message,
+        );
+      });
   }
 
   private getBulkErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse && error.status === 401) return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
-    if (error instanceof HttpErrorResponse && error.status === 403) return 'Brak dostępu do tej operacji.';
-    if (error instanceof HttpErrorResponse && error.status === 404) return 'Nie znaleziono treningu lub brak dostępu. Żaden trening nie został zmieniony.';
+    if (error instanceof HttpErrorResponse && error.status === 401)
+      return 'Sesja wygasła lub użytkownik nie jest zalogowany.';
+    if (error instanceof HttpErrorResponse && error.status === 403)
+      return 'Brak dostępu do tej operacji.';
+    if (error instanceof HttpErrorResponse && error.status === 404)
+      return 'Nie znaleziono treningu lub brak dostępu. Żaden trening nie został zmieniony.';
     return 'Nie udało się potwierdzić operacji. Odśwież listę przed ponowieniem.';
   }
 
@@ -428,9 +505,11 @@ export class TrainingsPage implements OnInit {
 
   onTrainingImportUploaded(response: TrainingImportUploadResponse): void {
     this.importModalOpen.set(false);
-    this.successMessage.set(response.possibleDuplicate
-      ? 'Zdjęcie przesłano. Możliwy duplikat: istnieje podobny import treningu.'
-      : 'Zdjęcie przesłano do przetworzenia.');
+    this.successMessage.set(
+      response.possibleDuplicate
+        ? 'Zdjęcie przesłano. Możliwy duplikat: istnieje podobny import treningu.'
+        : 'Zdjęcie przesłano do przetworzenia.',
+    );
     this.refreshImports();
   }
 
@@ -445,57 +524,70 @@ export class TrainingsPage implements OnInit {
       return;
     }
     this.importsLoading.set(true);
-    this.importsApi.getActive().pipe(
-      catchError((error: unknown) => {
-        this.importsError.set(this.getImportErrorMessage(error, 'Nie udało się pobrać importów treningów.'));
-        return EMPTY;
-      }),
-      finalize(() => {
-        this.importsLoading.set(false);
-        if (this.destroyRef.destroyed) return;
-        if (this.importRefreshPending) {
-          this.importRefreshPending = false;
-          this.refreshImports();
-        } else if (this.imports().some((item) => this.importMayChange(item))) {
-          this.importRefreshTimer = setTimeout(() => this.refreshImports(), 5000);
-        }
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((imports) => {
-      this.imports.set(imports);
-      this.importsError.set(null);
-    });
+    this.importsApi
+      .getActive()
+      .pipe(
+        catchError((error: unknown) => {
+          this.importsError.set(
+            this.getImportErrorMessage(error, 'Nie udało się pobrać importów treningów.'),
+          );
+          return EMPTY;
+        }),
+        finalize(() => {
+          this.importsLoading.set(false);
+          if (this.destroyRef.destroyed) return;
+          if (this.importRefreshPending) {
+            this.importRefreshPending = false;
+            this.refreshImports();
+          } else if (this.imports().some((item) => this.importMayChange(item))) {
+            this.importRefreshTimer = setTimeout(() => this.refreshImports(), 5000);
+          }
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((imports) => {
+        this.imports.set(imports);
+        this.importsError.set(null);
+      });
   }
 
   retryImport(item: TrainingImportListItem): void {
-    if (!item.canManage || item.status !== 'FAILED' || this.retryingImportIds().includes(item.id)) return;
+    if (!item.canManage || item.status !== 'FAILED' || this.retryingImportIds().includes(item.id))
+      return;
     this.retryingImportIds.update((ids) => [...ids, item.id]);
     this.importRetryErrors.update((errors) => {
       const updated = { ...errors };
       delete updated[item.id];
       return updated;
     });
-    this.importsApi.retry(item.id).pipe(
-      catchError((error: unknown) => {
-        this.importRetryErrors.update((errors) => ({
-          ...errors,
-          [item.id]: this.getImportErrorMessage(error, 'Nie udało się ponowić przetwarzania.'),
-        }));
-        return EMPTY;
-      }),
-      finalize(() => this.retryingImportIds.update((ids) => ids.filter((id) => id !== item.id))),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response) => {
-      this.imports.update((items) => items.map((current) => current.id === item.id
-        ? {
-          ...current,
-          status: response.status,
-          nextRetryAt: response.nextRetryAt,
-          failureMessage: response.latestAttempt?.failureMessage ?? null,
-        }
-        : current));
-      this.refreshImports();
-    });
+    this.importsApi
+      .retry(item.id)
+      .pipe(
+        catchError((error: unknown) => {
+          this.importRetryErrors.update((errors) => ({
+            ...errors,
+            [item.id]: this.getImportErrorMessage(error, 'Nie udało się ponowić przetwarzania.'),
+          }));
+          return EMPTY;
+        }),
+        finalize(() => this.retryingImportIds.update((ids) => ids.filter((id) => id !== item.id))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        this.imports.update((items) =>
+          items.map((current) =>
+            current.id === item.id
+              ? {
+                  ...current,
+                  status: response.status,
+                  nextRetryAt: response.nextRetryAt,
+                  failureMessage: response.latestAttempt?.failureMessage ?? null,
+                }
+              : current,
+          ),
+        );
+        this.refreshImports();
+      });
   }
 
   onImportRejected(importId: number): void {
@@ -517,8 +609,11 @@ export class TrainingsPage implements OnInit {
   }
 
   private importMayChange(item: TrainingImportListItem): boolean {
-    return item.status === 'PENDING' || item.status === 'PROCESSING'
-      || (item.status === 'FAILED' && item.nextRetryAt !== null);
+    return (
+      item.status === 'PENDING' ||
+      item.status === 'PROCESSING' ||
+      (item.status === 'FAILED' && item.nextRetryAt !== null)
+    );
   }
 
   private getImportErrorMessage(error: unknown, fallback: string): string {
@@ -561,17 +656,21 @@ export class TrainingsPage implements OnInit {
     const page = noDates ? of({ items: [], total: 0 }) : this.api.search(filters, offset, limit);
     return forkJoin([page, this.loadGroups()]).pipe(
       map(([trainings]) => trainings),
-      tap((trainings) => trainings.items.forEach((training) => this.known.set(training.id, training))),
+      tap((trainings) =>
+        trainings.items.forEach((training) => this.known.set(training.id, training)),
+      ),
     );
   }
 
   /** The groups to choose from are loaded once, with the first list or calendar. */
   private loadGroups(): Observable<unknown> {
     if (this.groupsLoaded || !this.hasStaffView) return of(null);
-    return this.groupsApi.getAccessible().pipe(tap((groups) => {
-      this.groups.set(groups);
-      this.groupsLoaded = true;
-    }));
+    return this.groupsApi.getAccessible().pipe(
+      tap((groups) => {
+        this.groups.set(groups);
+        this.groupsLoaded = true;
+      }),
+    );
   }
 
   private filters(): TrainingFilters {
@@ -603,24 +702,27 @@ export class TrainingsPage implements OnInit {
     this.calendarRequest?.unsubscribe();
     this.calendarLoading.set(true);
     this.calendarError.set(null);
-    this.calendarRequest = forkJoin([this.api.getCalendarMonth(month), this.loadGroups()]).pipe(
-      take(1),
-      map(([trainings]) => trainings),
-      catchError((error: unknown) => {
-        this.calendarError.set(this.getCalendarErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.calendarLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((trainings) => {
-      if (month !== this.calendarMonth()) return;
-      this.calendarTrainings.set(trainings);
-      this.loadedCalendarMonth = month;
-      if (!this.selectedCalendarDate()?.startsWith(month)) {
-        this.selectedCalendarDate.set(this.defaultCalendarDate(month));
-      }
-      if (scrollY) afterNextRender(() => window.scrollTo({ top: scrollY }), { injector: this.injector });
-    });
+    this.calendarRequest = forkJoin([this.api.getCalendarMonth(month), this.loadGroups()])
+      .pipe(
+        take(1),
+        map(([trainings]) => trainings),
+        catchError((error: unknown) => {
+          this.calendarError.set(this.getCalendarErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.calendarLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((trainings) => {
+        if (month !== this.calendarMonth()) return;
+        this.calendarTrainings.set(trainings);
+        this.loadedCalendarMonth = month;
+        if (!this.selectedCalendarDate()?.startsWith(month)) {
+          this.selectedCalendarDate.set(this.defaultCalendarDate(month));
+        }
+        if (scrollY)
+          afterNextRender(() => window.scrollTo({ top: scrollY }), { injector: this.injector });
+      });
   }
 
   private defaultCalendarDate(month: string): string {
@@ -652,5 +754,4 @@ export class TrainingsPage implements OnInit {
     }
     return 'Nie udało się pobrać listy treningów. Spróbuj ponownie.';
   }
-
 }

@@ -22,7 +22,12 @@
   />
 
   @if (isOpen()) {
-    <div class="searchable-select__options" [id]="inputId + '-options'" role="listbox" [attr.aria-label]="ariaLabel">
+    <div
+      class="searchable-select__options"
+      [id]="inputId + '-options'"
+      role="listbox"
+      [attr.aria-label]="ariaLabel"
+    >
       @for (option of filteredOptions; track option.value; let index = $index) {
         <button
           type="button"

@@ -13,24 +13,59 @@ import { TestingSessionsApiService } from './testing-sessions-api.service';
   selector: 'app-testing-session-owner-dialog',
   imports: [ModalDialogDirective, SearchableSelectDropdownComponent],
   template: `
-    <dialog appModalDialog class="modal modal--small" aria-labelledby="owner-title" (cancel)="$event.preventDefault(); cancel()">
+    <dialog
+      appModalDialog
+      class="modal modal--small"
+      aria-labelledby="owner-title"
+      (cancel)="$event.preventDefault(); cancel()"
+    >
       <header class="modal-header"><h2 id="owner-title">Zmień prowadzącego</h2></header>
       <div class="modal-content">
-        <p>Teraz sesję prowadzi {{ session().ownerName }}. Nowy prowadzący będzie mógł ją dokończyć i usunąć.</p>
-        <div class="filter-field"><span>Trener</span>
-          <app-searchable-select-dropdown [options]="trainers()" [selectedId]="selectedId()" label="Trener"
-            controlId="session-owner-options" placeholder="Wybierz trenera" (selectedIdChange)="selectedId.set($event)" />
+        <p>
+          Teraz sesję prowadzi {{ session().ownerName }}. Nowy prowadzący będzie mógł ją dokończyć i
+          usunąć.
+        </p>
+        <div class="filter-field">
+          <span>Trener</span>
+          <app-searchable-select-dropdown
+            [options]="trainers()"
+            [selectedId]="selectedId()"
+            label="Trener"
+            controlId="session-owner-options"
+            placeholder="Wybierz trenera"
+            (selectedIdChange)="selectedId.set($event)"
+          />
         </div>
         <p>Wynik zawodnika, którego nowy prowadzący nie trenuje, zostanie tylko w sesji.</p>
-        @if (error(); as message) { <p class="form-error" role="alert">{{ message }}</p> }
+        @if (error(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
       </div>
       <footer class="modal-footer">
-        <button type="button" class="button button--secondary" [disabled]="saving()" (click)="cancel()">Anuluj</button>
-        <button type="button" class="button button--primary" [disabled]="saving() || !selectedId()" (click)="save()">Zapisz</button>
+        <button
+          type="button"
+          class="button button--secondary"
+          [disabled]="saving()"
+          (click)="cancel()"
+        >
+          Anuluj
+        </button>
+        <button
+          type="button"
+          class="button button--primary"
+          [disabled]="saving() || !selectedId()"
+          (click)="save()"
+        >
+          Zapisz
+        </button>
       </footer>
     </dialog>
   `,
-  styles: `.form-error { color: var(--button-danger); }`,
+  styles: `
+    .form-error {
+      color: var(--button-danger);
+    }
+  `,
 })
 export class TestingSessionOwnerDialogComponent implements OnInit {
   readonly session = input.required<TestingSession>();
@@ -45,13 +80,28 @@ export class TestingSessionOwnerDialogComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
-    this.accountsApi.getTrainers().pipe(
-      catchError(() => { this.error.set('Nie udało się pobrać listy trenerów. Zamknij okno i spróbuj ponownie.'); return EMPTY; }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(accounts => this.trainers.set(accounts
-      .filter(account => account.active && account.id !== this.session().ownerId)
-      .map(account => ({ id: account.id, name: account.firstName && account.lastName
-        ? `${account.firstName} ${account.lastName} (${account.username})` : account.username }))));
+    this.accountsApi
+      .getTrainers()
+      .pipe(
+        catchError(() => {
+          this.error.set('Nie udało się pobrać listy trenerów. Zamknij okno i spróbuj ponownie.');
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((accounts) =>
+        this.trainers.set(
+          accounts
+            .filter((account) => account.active && account.id !== this.session().ownerId)
+            .map((account) => ({
+              id: account.id,
+              name:
+                account.firstName && account.lastName
+                  ? `${account.firstName} ${account.lastName} (${account.username})`
+                  : account.username,
+            })),
+        ),
+      );
   }
 
   save(): void {
@@ -59,14 +109,20 @@ export class TestingSessionOwnerDialogComponent implements OnInit {
     if (!userId || this.saving()) return;
     this.saving.set(true);
     this.error.set(null);
-    this.api.owner(this.session().id, userId).pipe(
-      catchError((error: unknown) => {
-        this.error.set((error instanceof HttpErrorResponse && error.error?.detail) || 'Nie udało się zmienić prowadzącego. Spróbuj ponownie.');
-        return EMPTY;
-      }),
-      finalize(() => this.saving.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(session => this.closed.emit(session));
+    this.api
+      .owner(this.session().id, userId)
+      .pipe(
+        catchError((error: unknown) => {
+          this.error.set(
+            (error instanceof HttpErrorResponse && error.error?.detail) ||
+              'Nie udało się zmienić prowadzącego. Spróbuj ponownie.',
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((session) => this.closed.emit(session));
   }
 
   cancel(): void {

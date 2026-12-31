@@ -25,8 +25,24 @@ describe('AccountFormComponent', () => {
     athlete: null,
   };
   const athletes: AthleteResponse[] = [
-    { id: 5, firstName: 'Anna', lastName: 'Nowak', birthYear: 2005, gender: 'FEMALE', active: true, canTrain: true },
-    { id: 6, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2004, gender: 'MALE', active: true, canTrain: true },
+    {
+      id: 5,
+      firstName: 'Anna',
+      lastName: 'Nowak',
+      birthYear: 2005,
+      gender: 'FEMALE',
+      active: true,
+      canTrain: true,
+    },
+    {
+      id: 6,
+      firstName: 'Jan',
+      lastName: 'Kowalski',
+      birthYear: 2004,
+      gender: 'MALE',
+      active: true,
+      canTrain: true,
+    },
   ];
 
   beforeEach(async () => {
@@ -38,9 +54,17 @@ describe('AccountFormComponent', () => {
       imports: [AccountFormComponent],
       providers: [
         { provide: AccountsApiService, useValue: api },
-        { provide: TrainingGroupsApiService, useValue: { getAccessible: vi.fn(() => of([
-          { id: 2, name: 'Sprint' }, { id: 3, name: 'Skok' },
-        ])) } },
+        {
+          provide: TrainingGroupsApiService,
+          useValue: {
+            getAccessible: vi.fn(() =>
+              of([
+                { id: 2, name: 'Sprint' },
+                { id: 3, name: 'Skok' },
+              ]),
+            ),
+          },
+        },
         { provide: AthletesApiService, useValue: { getAll: vi.fn(() => of(athletes)) } },
       ],
     }).compileComponents();
@@ -146,7 +170,9 @@ describe('AccountFormComponent', () => {
     fixture.detectChanges();
 
     expect(component.form.controls.athleteId.value).toBe(6);
-    expect((dropdown.querySelector('.trigger') as HTMLButtonElement).textContent).toContain('Jan Kowalski');
+    expect((dropdown.querySelector('.trigger') as HTMLButtonElement).textContent).toContain(
+      'Jan Kowalski',
+    );
   });
 
   it('loads edit values and submits role and assignment changes without a password', () => {
@@ -211,23 +237,43 @@ describe('AccountFormComponent', () => {
 
   it('combines roles and allows a trainer without groups', () => {
     const component = fixture.componentInstance;
-    component.form.patchValue({ username: 'all', password: 'initial', firstName: 'Jan', lastName: 'Nowak' });
+    component.form.patchValue({
+      username: 'all',
+      password: 'initial',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+    });
     component.toggleRole('ATHLETE');
     component.toggleRole('COACH');
     component.toggleRole('ADMIN');
     component.onAthleteIdChange(5);
     component.submit();
-    expect(api.createAccount).toHaveBeenCalledWith(expect.objectContaining({
-      roles: ['ADMIN', 'COACH', 'ATHLETE'], trainingGroupIds: [], athleteId: 5,
-    }));
+    expect(api.createAccount).toHaveBeenCalledWith(
+      expect.objectContaining({
+        roles: ['ADMIN', 'COACH', 'ATHLETE'],
+        trainingGroupIds: [],
+        athleteId: 5,
+      }),
+    );
   });
 
   it('explains that a main trainer must be replaced first', () => {
-    api.createAccount.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { title: 'Main trainer required' },
-    })));
+    api.createAccount.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { title: 'Main trainer required' },
+          }),
+      ),
+    );
     const component = fixture.componentInstance;
-    component.form.patchValue({ username: 'a', password: 'initial', firstName: 'Jan', lastName: 'Nowak' });
+    component.form.patchValue({
+      username: 'a',
+      password: 'initial',
+      firstName: 'Jan',
+      lastName: 'Nowak',
+    });
     component.toggleRole('ADMIN');
     component.submit();
     expect(component.errorMessage()).toContain('Najpierw wybierz innego trenera głównego');

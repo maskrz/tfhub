@@ -6,8 +6,12 @@
     @if (canCreateTrainings) {
       <div class="page-actions">
         <app-row-menu label="Importuj trening" text="Importuj">
-          <button type="button" class="row-menu-item" (click)="openImportModal()">Ze zdjęcia</button>
-          <button type="button" class="row-menu-item" (click)="openJsonImportDialog()">Z pliku JSON</button>
+          <button type="button" class="row-menu-item" (click)="openImportModal()">
+            Ze zdjęcia
+          </button>
+          <button type="button" class="row-menu-item" (click)="openJsonImportDialog()">
+            Z pliku JSON
+          </button>
         </app-row-menu>
         <a class="button button--primary" routerLink="/trainings/new">Dodaj trening</a>
       </div>
@@ -25,34 +29,56 @@
   }
 
   <div class="view-switcher" role="group" aria-label="Widok treningów">
-    <button type="button" class="button" [class.button--primary]="view() === 'list'"
-      [class.button--secondary]="view() !== 'list'" [attr.aria-pressed]="view() === 'list'"
-      (click)="setView('list')">Lista</button>
-    <button type="button" class="button" [class.button--primary]="view() === 'calendar'"
-      [class.button--secondary]="view() !== 'calendar'" [attr.aria-pressed]="view() === 'calendar'"
-      (click)="setView('calendar')">Kalendarz</button>
+    <button
+      type="button"
+      class="button"
+      [class.button--primary]="view() === 'list'"
+      [class.button--secondary]="view() !== 'list'"
+      [attr.aria-pressed]="view() === 'list'"
+      (click)="setView('list')"
+    >
+      Lista
+    </button>
+    <button
+      type="button"
+      class="button"
+      [class.button--primary]="view() === 'calendar'"
+      [class.button--secondary]="view() !== 'calendar'"
+      [attr.aria-pressed]="view() === 'calendar'"
+      (click)="setView('calendar')"
+    >
+      Kalendarz
+    </button>
   </div>
 
   @if (view() === 'list') {
     @if (importsError(); as message) {
       <div class="feedback error imports-feedback" role="alert">
         <p>{{ message }}</p>
-        <button type="button" class="button button--secondary retry-button" (click)="refreshImports()">
+        <button
+          type="button"
+          class="button button--secondary retry-button"
+          (click)="refreshImports()"
+        >
           Spróbuj ponownie
         </button>
       </div>
     }
     @if (imports().length > 0) {
       <section class="import-section" aria-labelledby="imports-heading">
-        <h2 id="imports-heading">{{ importsToCheck() ? 'Do weryfikacji (' + importsToCheck() + ')' : 'Importy w toku' }}</h2>
+        <h2 id="imports-heading">
+          {{ importsToCheck() ? 'Do weryfikacji (' + importsToCheck() + ')' : 'Importy w toku' }}
+        </h2>
         <ul>
           @for (item of sortedImports(); track item.id) {
             <li class="import-row">
               <div class="import-info">
                 <strong>{{ item.name || 'Import ze zdjęcia' }}</strong>
                 <span class="import-detail">
-                  Import nr {{ item.id }} · {{ item.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }}
-                  · {{ item.trainingGroupName ?? item.athleteName }}{{ item.trainingDate ? ' · ' + formatDate(item.trainingDate) : '' }}
+                  Import nr {{ item.id }} ·
+                  {{ item.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }} ·
+                  {{ item.trainingGroupName ?? item.athleteName
+                  }}{{ item.trainingDate ? ' · ' + formatDate(item.trainingDate) : '' }}
                 </span>
                 @if (item.possibleDuplicate) {
                   <span class="import-warning">Możliwy duplikat</span>
@@ -67,26 +93,39 @@
                   <span class="import-error" role="alert">{{ message }}</span>
                 }
               </div>
-              <span class="status-badge" [class.status-badge--warning]="item.status === 'REVIEW_REQUIRED'"
-                [class.status-badge--error]="item.status === 'FAILED'">{{ importStatusLabel(item.status) }}</span>
+              <span
+                class="status-badge"
+                [class.status-badge--warning]="item.status === 'REVIEW_REQUIRED'"
+                [class.status-badge--error]="item.status === 'FAILED'"
+                >{{ importStatusLabel(item.status) }}</span
+              >
               @if (item.status === 'FAILED' && item.canManage) {
                 <div class="training-action-buttons">
-                  <button type="button" class="button button--secondary"
+                  <button
+                    type="button"
+                    class="button button--secondary"
                     [disabled]="retryingImportIds().includes(item.id)"
                     [attr.aria-label]="'Ponów przetwarzanie importu nr ' + item.id"
-                    (click)="retryImport(item)">
+                    (click)="retryImport(item)"
+                  >
                     {{ retryingImportIds().includes(item.id) ? 'Ponawianie...' : 'Ponów' }}
                   </button>
                   <app-row-menu [label]="'Więcej akcji: import nr ' + item.id">
-                    <button type="button" class="row-menu-item row-menu-item--danger"
+                    <button
+                      type="button"
+                      class="row-menu-item row-menu-item--danger"
                       [disabled]="retryingImportIds().includes(item.id)"
-                      (click)="importToReject.set(item.id)">
+                      (click)="importToReject.set(item.id)"
+                    >
                       Odrzuć import
                     </button>
                   </app-row-menu>
                 </div>
               } @else if (item.status === 'REVIEW_REQUIRED') {
-                <a class="button button--secondary" [routerLink]="['/training-imports', item.id, 'review']">
+                <a
+                  class="button button--secondary"
+                  [routerLink]="['/training-imports', item.id, 'review']"
+                >
                   {{ item.canManage ? 'Zweryfikuj import' : 'Podgląd importu' }}
                 </a>
               }
@@ -97,20 +136,25 @@
     }
   }
 
-  <app-filter-bar [searchLabel]="view() === 'list' ? 'Szukaj treningu' : undefined" [query]="query()" (queryChange)="onQueryChange($event)"
-    [activeCount]="activeFilterCount()" [groupActive]="selectedGroupIds().length > 0">
+  <app-filter-bar
+    [searchLabel]="view() === 'list' ? 'Szukaj treningu' : undefined"
+    [query]="query()"
+    (queryChange)="onQueryChange($event)"
+    [activeCount]="activeFilterCount()"
+    [groupActive]="selectedGroupIds().length > 0"
+  >
     @if (hasStaffView) {
-    <div filterGroup class="filter-field">
-      <span>Grupa treningowa</span>
-      <app-multi-select-dropdown
-        [options]="groupOptions()"
-        [selectedIds]="selectedGroupIds()"
-        [label]="'Filtruj treningi według grup treningowych'"
-        [controlId]="'trainings-group-options'"
-        [emptySummary]="'Wszystkie grupy'"
-        (selectedIdsChange)="onGroupIdsChange($event)"
-      />
-    </div>
+      <div filterGroup class="filter-field">
+        <span>Grupa treningowa</span>
+        <app-multi-select-dropdown
+          [options]="groupOptions()"
+          [selectedIds]="selectedGroupIds()"
+          [label]="'Filtruj treningi według grup treningowych'"
+          [controlId]="'trainings-group-options'"
+          [emptySummary]="'Wszystkie grupy'"
+          (selectedIdsChange)="onGroupIdsChange($event)"
+        />
+      </div>
     }
 
     @if (view() === 'list') {
@@ -153,191 +197,328 @@
     </label>
 
     @if (hasStaffView) {
-    <label class="filter-field">
-      <span>Rodzaj treningu</span>
-      <select
-        class="field-control select-with-arrow"
-        aria-label="Filtruj według rodzaju treningu"
-        [value]="trainingTypeFilter()"
-        (change)="onTrainingTypeChange($event)"
-      >
-        <option value="">Wszystkie rodzaje</option>
-        <option value="TEMPO">Trening tempowy</option>
-        <option value="FREE_TEXT">Trening ogólny</option>
-      </select>
-    </label>
+      <label class="filter-field">
+        <span>Rodzaj treningu</span>
+        <select
+          class="field-control select-with-arrow"
+          aria-label="Filtruj według rodzaju treningu"
+          [value]="trainingTypeFilter()"
+          (change)="onTrainingTypeChange($event)"
+        >
+          <option value="">Wszystkie rodzaje</option>
+          <option value="TEMPO">Trening tempowy</option>
+          <option value="FREE_TEXT">Trening ogólny</option>
+        </select>
+      </label>
     }
   </app-filter-bar>
 
   @if (view() === 'list') {
-  @if (list.loading()) {
-    <p class="feedback" role="status">Ładowanie treningów...</p>
-  } @else if (errorMessage(); as message) {
-    <div class="feedback error" role="alert">
-      <p>{{ message }}</p>
-      <button type="button" class="button button--primary retry-button" (click)="retry()">
-        Spróbuj ponownie
-      </button>
-    </div>
-  } @else if (list.items().length === 0) {
-    <p class="feedback" role="status">
-      {{ hasSearchQuery ? 'Nie znaleziono treningów pasujących do wyszukiwania.' : 'Brak treningów do wyświetlenia.' }}
-    </p>
-  }
-
-  @if (list.items().length > 0) {
-    <p class="list-count" role="status">Pokazano {{ list.items().length }} z {{ list.total() }}</p>
-  }
-
-  @if (selectedIds().length > 0) {
-    <div class="bulk-actions">
-      <span aria-live="polite">Zaznaczone: {{ selectedIds().length }}</span>
-      <div class="bulk-menu">
-        <button type="button" class="button button--secondary" [disabled]="bulkPending()"
-          [attr.aria-expanded]="actionsOpen()" (click)="actionsOpen.set(!actionsOpen())">Akcje</button>
-        @if (actionsOpen()) {
-          <div>
-            <button type="button" [disabled]="bulkPending()" (click)="printSelected()">Drukuj</button>
-            @if (hasStaffView) {
-              <button type="button" [disabled]="bulkPending()" (click)="exportSelected()">Eksportuj do JSON</button>
-            }
-            @if (canCreateTrainings) {
-              <button type="button" [disabled]="!hasSelectedPlanned || bulkPending()" (click)="completeSelected()">Oznacz jako zakończony</button>
-            }
-          </div>
-        }
+    @if (list.loading()) {
+      <p class="feedback" role="status">Ładowanie treningów...</p>
+    } @else if (errorMessage(); as message) {
+      <div class="feedback error" role="alert">
+        <p>{{ message }}</p>
+        <button type="button" class="button button--primary retry-button" (click)="retry()">
+          Spróbuj ponownie
+        </button>
       </div>
-      <button type="button" class="button button--secondary" [disabled]="bulkPending()" (click)="clearSelection()">Odznacz</button>
-    </div>
-  }
+    } @else if (list.items().length === 0) {
+      <p class="feedback" role="status">
+        {{
+          hasSearchQuery
+            ? 'Nie znaleziono treningów pasujących do wyszukiwania.'
+            : 'Brak treningów do wyświetlenia.'
+        }}
+      </p>
+    }
 
-  @if (list.items().length > 0) {
-    <div class="table-surface" role="region" aria-label="Lista treningów" tabindex="0"
-      [class.refreshing]="list.refreshing()" [attr.aria-busy]="list.refreshing()">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" class="selection-header">
-              <label class="selection-target">
-                <input id="select-visible-trainings" type="checkbox" aria-label="Zaznacz wszystkie widoczne treningi"
-                  [checked]="allVisibleSelected()" [indeterminate]="someVisibleSelected()"
-                  (change)="toggleVisibleTrainings($event)" />
-              </label>
-              <label for="select-visible-trainings" class="selection-header-label">Zaznacz widoczne treningi</label>
-            </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'NAME' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('NAME')">
-                Trening
-                <span class="sort-indicator" [class.active]="sortColumn() === 'NAME'" aria-hidden="true">
-                  {{ sortColumn() === 'NAME' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
-                </span>
+    @if (list.items().length > 0) {
+      <p class="list-count" role="status">
+        Pokazano {{ list.items().length }} z {{ list.total() }}
+      </p>
+    }
+
+    @if (selectedIds().length > 0) {
+      <div class="bulk-actions">
+        <span aria-live="polite">Zaznaczone: {{ selectedIds().length }}</span>
+        <div class="bulk-menu">
+          <button
+            type="button"
+            class="button button--secondary"
+            [disabled]="bulkPending()"
+            [attr.aria-expanded]="actionsOpen()"
+            (click)="actionsOpen.set(!actionsOpen())"
+          >
+            Akcje
+          </button>
+          @if (actionsOpen()) {
+            <div>
+              <button type="button" [disabled]="bulkPending()" (click)="printSelected()">
+                Drukuj
               </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('DATE')">
-                Data
-                <span class="sort-indicator" [class.active]="sortColumn() === 'DATE'" aria-hidden="true">
-                  {{ sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
-                </span>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'GROUP' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('GROUP')">
-                Przypisanie
-                <span class="sort-indicator" [class.active]="sortColumn() === 'GROUP'" aria-hidden="true">
-                  {{ sortColumn() === 'GROUP' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
-                </span>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('PARTICIPANTS')">
-                Uczestnicy
-                <span class="sort-indicator" [class.active]="sortColumn() === 'PARTICIPANTS'" aria-hidden="true">
-                  {{ sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
-                </span>
-              </button>
-            </th>
-            <th scope="col">Status</th>
-            @if (canCreateTrainings) {
-              <th scope="col" aria-label="Akcje"></th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (training of list.items(); track training.id) {
-            <tr>
-              <td class="selection-cell" data-label="Wybór">
-                <label class="selection-target">
-                  <input type="checkbox" [checked]="selectedIds().includes(training.id)"
-                    [attr.aria-label]="'Zaznacz trening: ' + training.name"
-                    (change)="toggleTraining(training.id, $event)" />
-                </label>
-              </td>
-              <td data-label="Trening">
-                <a class="training-link" [routerLink]="['/trainings', training.id]">
-                  <strong>{{ training.name }}</strong>
-                </a>
-                <span class="training-type-badge">
-                  {{ training.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }}
-                </span>
-              </td>
-              <td data-label="Data">{{ formatDate(training.trainingDate) }}</td>
-              <td data-label="Przypisanie">
-                @if (training.assignmentType === 'GROUP') {
-                  {{ training.trainingGroup?.name ?? '—' }}
-                } @else if (hasStaffView) {
-                  Zawodnicy: {{ training.assignedAthleteCount }}
-                } @else {
-                  Trening indywidualny
-                }
-              </td>
-              <td data-label="Uczestnicy">{{ training.trainingType === 'TEMPO' ? training.participantCount : '—' }}</td>
-              <td data-label="Status">
-                <span class="status-badge" [class.status-badge--completed]="training.status === 'COMPLETED'">
-                  {{ training.status === 'COMPLETED' ? 'Zakończony' : 'Planowany' }}
-                </span>
-              </td>
+              @if (hasStaffView) {
+                <button type="button" [disabled]="bulkPending()" (click)="exportSelected()">
+                  Eksportuj do JSON
+                </button>
+              }
               @if (canCreateTrainings) {
-              <td data-label="Akcje" class="training-actions">
-                @if (training.canManage) {
-                @let editLink = training.trainingType === 'TEMPO'
-                  ? ['/trainings', training.id, 'edit']
-                  : ['/trainings', training.id, 'free-text', 'edit'];
-                @let hasResults = training.trainingType === 'TEMPO' && training.trainingDate !== null;
-                <div class="training-action-buttons">
-                  @if (hasResults) {
-                    <a
-                      class="button complete-training-link"
-                      [class.button--primary]="training.status === 'PLANNED'"
-                      [class.button--secondary]="training.status === 'COMPLETED'"
-                      [routerLink]="['/trainings', training.id, 'complete']"
-                      [attr.aria-label]="(training.status === 'COMPLETED' ? 'Popraw wyniki: ' : 'Uzupełnij trening: ') + training.name"
-                    >{{ training.status === 'COMPLETED' ? 'Popraw wyniki' : 'Uzupełnij' }}</a>
-                  } @else {
-                    <a class="button button--secondary edit-training-link" [routerLink]="editLink"
-                      [attr.aria-label]="'Edytuj trening: ' + training.name">Edytuj</a>
-                  }
-                  <app-row-menu [label]="'Więcej akcji: ' + training.name">
-                    @if (hasResults) {
-                      <a class="row-menu-item edit-training-link" [routerLink]="editLink"
-                        [attr.aria-label]="'Edytuj trening: ' + training.name">Edytuj</a>
-                    }
-                    <button type="button" class="row-menu-item row-menu-item--danger delete-training-button"
-                      [disabled]="bulkPending()" [attr.aria-label]="'Usuń trening: ' + training.name"
-                      (click)="openDeletionConfirmation(training)">Usuń</button>
-                  </app-row-menu>
-                </div>
-                }
-              </td>
+                <button
+                  type="button"
+                  [disabled]="!hasSelectedPlanned || bulkPending()"
+                  (click)="completeSelected()"
+                >
+                  Oznacz jako zakończony
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <button
+          type="button"
+          class="button button--secondary"
+          [disabled]="bulkPending()"
+          (click)="clearSelection()"
+        >
+          Odznacz
+        </button>
+      </div>
+    }
+
+    @if (list.items().length > 0) {
+      <div
+        class="table-surface"
+        role="region"
+        aria-label="Lista treningów"
+        tabindex="0"
+        [class.refreshing]="list.refreshing()"
+        [attr.aria-busy]="list.refreshing()"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" class="selection-header">
+                <label class="selection-target">
+                  <input
+                    id="select-visible-trainings"
+                    type="checkbox"
+                    aria-label="Zaznacz wszystkie widoczne treningi"
+                    [checked]="allVisibleSelected()"
+                    [indeterminate]="someVisibleSelected()"
+                    (change)="toggleVisibleTrainings($event)"
+                  />
+                </label>
+                <label for="select-visible-trainings" class="selection-header-label"
+                  >Zaznacz widoczne treningi</label
+                >
+              </th>
+              <th
+                scope="col"
+                [attr.aria-sort]="
+                  sortColumn() === 'NAME'
+                    ? sortDirection() === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                "
+              >
+                <button type="button" class="sort-button" (click)="sortBy('NAME')">
+                  Trening
+                  <span
+                    class="sort-indicator"
+                    [class.active]="sortColumn() === 'NAME'"
+                    aria-hidden="true"
+                  >
+                    {{ sortColumn() === 'NAME' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                  </span>
+                </button>
+              </th>
+              <th
+                scope="col"
+                [attr.aria-sort]="
+                  sortColumn() === 'DATE'
+                    ? sortDirection() === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                "
+              >
+                <button type="button" class="sort-button" (click)="sortBy('DATE')">
+                  Data
+                  <span
+                    class="sort-indicator"
+                    [class.active]="sortColumn() === 'DATE'"
+                    aria-hidden="true"
+                  >
+                    {{ sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                  </span>
+                </button>
+              </th>
+              <th
+                scope="col"
+                [attr.aria-sort]="
+                  sortColumn() === 'GROUP'
+                    ? sortDirection() === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                "
+              >
+                <button type="button" class="sort-button" (click)="sortBy('GROUP')">
+                  Przypisanie
+                  <span
+                    class="sort-indicator"
+                    [class.active]="sortColumn() === 'GROUP'"
+                    aria-hidden="true"
+                  >
+                    {{ sortColumn() === 'GROUP' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                  </span>
+                </button>
+              </th>
+              <th
+                scope="col"
+                [attr.aria-sort]="
+                  sortColumn() === 'PARTICIPANTS'
+                    ? sortDirection() === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                "
+              >
+                <button type="button" class="sort-button" (click)="sortBy('PARTICIPANTS')">
+                  Uczestnicy
+                  <span
+                    class="sort-indicator"
+                    [class.active]="sortColumn() === 'PARTICIPANTS'"
+                    aria-hidden="true"
+                  >
+                    {{
+                      sortColumn() === 'PARTICIPANTS'
+                        ? sortDirection() === 'asc'
+                          ? '↑'
+                          : '↓'
+                        : '↕'
+                    }}
+                  </span>
+                </button>
+              </th>
+              <th scope="col">Status</th>
+              @if (canCreateTrainings) {
+                <th scope="col" aria-label="Akcje"></th>
               }
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    <app-load-more [shown]="list.items().length" [total]="list.total()" [loading]="list.loadingMore()"
-      [failed]="list.loadMoreFailed()" (more)="list.loadMore()" />
-  }
+          </thead>
+          <tbody>
+            @for (training of list.items(); track training.id) {
+              <tr>
+                <td class="selection-cell" data-label="Wybór">
+                  <label class="selection-target">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedIds().includes(training.id)"
+                      [attr.aria-label]="'Zaznacz trening: ' + training.name"
+                      (change)="toggleTraining(training.id, $event)"
+                    />
+                  </label>
+                </td>
+                <td data-label="Trening">
+                  <a class="training-link" [routerLink]="['/trainings', training.id]">
+                    <strong>{{ training.name }}</strong>
+                  </a>
+                  <span class="training-type-badge">
+                    {{ training.trainingType === 'TEMPO' ? 'Trening tempowy' : 'Trening ogólny' }}
+                  </span>
+                </td>
+                <td data-label="Data">{{ formatDate(training.trainingDate) }}</td>
+                <td data-label="Przypisanie">
+                  @if (training.assignmentType === 'GROUP') {
+                    {{ training.trainingGroup?.name ?? '—' }}
+                  } @else if (hasStaffView) {
+                    Zawodnicy: {{ training.assignedAthleteCount }}
+                  } @else {
+                    Trening indywidualny
+                  }
+                </td>
+                <td data-label="Uczestnicy">
+                  {{ training.trainingType === 'TEMPO' ? training.participantCount : '—' }}
+                </td>
+                <td data-label="Status">
+                  <span
+                    class="status-badge"
+                    [class.status-badge--completed]="training.status === 'COMPLETED'"
+                  >
+                    {{ training.status === 'COMPLETED' ? 'Zakończony' : 'Planowany' }}
+                  </span>
+                </td>
+                @if (canCreateTrainings) {
+                  <td data-label="Akcje" class="training-actions">
+                    @if (training.canManage) {
+                      @let editLink =
+                        training.trainingType === 'TEMPO'
+                          ? ['/trainings', training.id, 'edit']
+                          : ['/trainings', training.id, 'free-text', 'edit'];
+                      @let hasResults =
+                        training.trainingType === 'TEMPO' && training.trainingDate !== null;
+                      <div class="training-action-buttons">
+                        @if (hasResults) {
+                          <a
+                            class="button complete-training-link"
+                            [class.button--primary]="training.status === 'PLANNED'"
+                            [class.button--secondary]="training.status === 'COMPLETED'"
+                            [routerLink]="['/trainings', training.id, 'complete']"
+                            [attr.aria-label]="
+                              (training.status === 'COMPLETED'
+                                ? 'Popraw wyniki: '
+                                : 'Uzupełnij trening: ') + training.name
+                            "
+                            >{{
+                              training.status === 'COMPLETED' ? 'Popraw wyniki' : 'Uzupełnij'
+                            }}</a
+                          >
+                        } @else {
+                          <a
+                            class="button button--secondary edit-training-link"
+                            [routerLink]="editLink"
+                            [attr.aria-label]="'Edytuj trening: ' + training.name"
+                            >Edytuj</a
+                          >
+                        }
+                        <app-row-menu [label]="'Więcej akcji: ' + training.name">
+                          @if (hasResults) {
+                            <a
+                              class="row-menu-item edit-training-link"
+                              [routerLink]="editLink"
+                              [attr.aria-label]="'Edytuj trening: ' + training.name"
+                              >Edytuj</a
+                            >
+                          }
+                          <button
+                            type="button"
+                            class="row-menu-item row-menu-item--danger delete-training-button"
+                            [disabled]="bulkPending()"
+                            [attr.aria-label]="'Usuń trening: ' + training.name"
+                            (click)="openDeletionConfirmation(training)"
+                          >
+                            Usuń
+                          </button>
+                        </app-row-menu>
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-load-more
+        [shown]="list.items().length"
+        [total]="list.total()"
+        [loading]="list.loadingMore()"
+        [failed]="list.loadMoreFailed()"
+        (more)="list.loadMore()"
+      />
+    }
   } @else {
     <app-training-calendar
       [month]="calendarMonth()"

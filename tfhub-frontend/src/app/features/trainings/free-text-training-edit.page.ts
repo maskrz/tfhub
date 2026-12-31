@@ -1,14 +1,28 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { isAccessDenied } from '../../shared/access-denied';
-import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  MultiSelectDropdownComponent,
+  MultiSelectOption,
+} from '../../shared/multi-select-dropdown.component';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { TrainingAssignmentType, TrainingDetails } from './training.model';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { trainingReturnLink } from './training-return-link';
@@ -31,8 +45,11 @@ const validDate: ValidatorFn = (control) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { date: true };
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day ? null : { date: true };
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+    ? null
+    : { date: true };
 };
 
 function createSectionForm(
@@ -69,24 +86,38 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
   readonly athleteOptions = computed((): MultiSelectOption[] => {
     const own = this.athletes();
     const ownIds = new Set(own.map((athlete) => athlete.id));
-    const others = (this.training()?.assignedAthletes ?? []).filter((athlete) => !ownIds.has(athlete.id));
+    const others = (this.training()?.assignedAthletes ?? []).filter(
+      (athlete) => !ownIds.has(athlete.id),
+    );
     const suffix = this.athletesLoading() ? '' : ' (nieaktywny lub spoza Twoich grup)';
     return [
-      ...own.map((athlete) => ({ id: athlete.id, name: `${athlete.firstName} ${athlete.lastName}` })),
-      ...others.map((athlete) => ({ id: athlete.id, name: `${athlete.firstName} ${athlete.lastName}${suffix}` })),
+      ...own.map((athlete) => ({
+        id: athlete.id,
+        name: `${athlete.firstName} ${athlete.lastName}`,
+      })),
+      ...others.map((athlete) => ({
+        id: athlete.id,
+        name: `${athlete.firstName} ${athlete.lastName}${suffix}`,
+      })),
     ];
   });
   readonly groupsLoading = signal(true);
   readonly athletesLoading = signal(true);
   readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [trimmedRequired, Validators.maxLength(255)] }),
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [trimmedRequired, Validators.maxLength(255)],
+    }),
     trainingDate: new FormControl('', { nonNullable: true, validators: [validDate] }),
     equipment: new FormControl('', { nonNullable: true }),
     trainingGroupId: new FormControl<number | null>(null, Validators.required),
-    athleteIds: new FormControl<number[]>({ value: [], disabled: true }, {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    athleteIds: new FormControl<number[]>(
+      { value: [], disabled: true },
+      {
+        nonNullable: true,
+        validators: [Validators.required],
+      },
+    ),
     sections: new FormArray<TrainingSectionForm>([], { validators: [Validators.minLength(1)] }),
   });
 
@@ -180,94 +211,108 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
 
     const value = this.form.getRawValue();
     this.submitting.set(true);
-    this.trainingsApi.updateFreeText(this.trainingId, {
-      name: value.name.trim(),
-      trainingDate: value.trainingDate || null,
-      assignmentType: this.assignmentType(),
-      trainingGroupId: this.assignmentType() === 'GROUP' ? value.trainingGroupId : null,
-      athleteIds: this.assignmentType() === 'ATHLETES' ? value.athleteIds : [],
-      equipment: value.equipment || null,
-      sections: value.sections.map((section, index) => ({
-        id: section.id,
-        title: section.title.trim(),
-        content: section.content.trim(),
-        sequenceNumber: index + 1,
-      })),
-    }).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.submitting.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.unsaved.markSaved();
-      void this.router.navigate([this.back.url]);
-    });
+    this.trainingsApi
+      .updateFreeText(this.trainingId, {
+        name: value.name.trim(),
+        trainingDate: value.trainingDate || null,
+        assignmentType: this.assignmentType(),
+        trainingGroupId: this.assignmentType() === 'GROUP' ? value.trainingGroupId : null,
+        athleteIds: this.assignmentType() === 'ATHLETES' ? value.athleteIds : [],
+        equipment: value.equipment || null,
+        sections: value.sections.map((section, index) => ({
+          id: section.id,
+          title: section.title.trim(),
+          content: section.content.trim(),
+          sequenceNumber: index + 1,
+        })),
+      })
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.submitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.unsaved.markSaved();
+        void this.router.navigate([this.back.url]);
+      });
   }
 
   private loadTraining(): void {
     this.loading.set(true);
     this.loadError.set(null);
     this.accessDenied.set(false);
-    this.trainingsApi.getById(this.trainingId).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.loadError.set(this.getErrorMessage(error));
-        this.accessDenied.set(isAccessDenied(error));
-        return EMPTY;
-      }),
-      finalize(() => this.loading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((training) => {
-      if (!training.canManage) {
-        void this.router.navigate(['/trainings', training.id], { replaceUrl: true });
-        return;
-      }
-      if (training.trainingType !== 'FREE_TEXT') {
-        void this.router.navigate(['/trainings', training.id, 'edit'], { replaceUrl: true });
-        return;
-      }
-      this.training.set(training);
-      this.form.controls.name.setValue(training.name);
-      this.form.controls.trainingDate.setValue(training.trainingDate ?? '');
-      this.form.controls.equipment.setValue(training.equipment ?? '');
-      if (training.status === 'COMPLETED') {
-        this.form.controls.trainingDate.addValidators(Validators.required);
-        this.form.controls.trainingDate.updateValueAndValidity();
-      }
-      this.applyAssignmentType(training.assignmentType, false);
-      this.form.controls.trainingGroupId.setValue(training.trainingGroup?.id ?? null);
-      this.form.controls.athleteIds.setValue(training.assignedAthletes.map((athlete) => athlete.id));
-      this.sections.clear();
-      for (const section of training.sections) {
-        this.sections.push(createSectionForm(section.id, section.title, section.content));
-      }
-      this.sections.updateValueAndValidity();
-      this.unsaved.markSaved();
-    });
+    this.trainingsApi
+      .getById(this.trainingId)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.loadError.set(this.getErrorMessage(error));
+          this.accessDenied.set(isAccessDenied(error));
+          return EMPTY;
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((training) => {
+        if (!training.canManage) {
+          void this.router.navigate(['/trainings', training.id], { replaceUrl: true });
+          return;
+        }
+        if (training.trainingType !== 'FREE_TEXT') {
+          void this.router.navigate(['/trainings', training.id, 'edit'], { replaceUrl: true });
+          return;
+        }
+        this.training.set(training);
+        this.form.controls.name.setValue(training.name);
+        this.form.controls.trainingDate.setValue(training.trainingDate ?? '');
+        this.form.controls.equipment.setValue(training.equipment ?? '');
+        if (training.status === 'COMPLETED') {
+          this.form.controls.trainingDate.addValidators(Validators.required);
+          this.form.controls.trainingDate.updateValueAndValidity();
+        }
+        this.applyAssignmentType(training.assignmentType, false);
+        this.form.controls.trainingGroupId.setValue(training.trainingGroup?.id ?? null);
+        this.form.controls.athleteIds.setValue(
+          training.assignedAthletes.map((athlete) => athlete.id),
+        );
+        this.sections.clear();
+        for (const section of training.sections) {
+          this.sections.push(createSectionForm(section.id, section.title, section.content));
+        }
+        this.sections.updateValueAndValidity();
+        this.unsaved.markSaved();
+      });
   }
 
   private loadAssignmentOptions(): void {
-    this.groupsApi.getAssigned().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.assignmentError.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.groupsLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((groups) => this.groups.set(groups));
-    this.athletesApi.getTrainable().pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.assignmentError.set(this.getErrorMessage(error));
-        return EMPTY;
-      }),
-      finalize(() => this.athletesLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((athletes) => this.athletes.set(athletes));
+    this.groupsApi
+      .getAssigned()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.assignmentError.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.groupsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((groups) => this.groups.set(groups));
+    this.athletesApi
+      .getTrainable()
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.assignmentError.set(this.getErrorMessage(error));
+          return EMPTY;
+        }),
+        finalize(() => this.athletesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((athletes) => this.athletes.set(athletes));
   }
 
   private applyAssignmentType(assignmentType: TrainingAssignmentType, clearTargets = true): void {

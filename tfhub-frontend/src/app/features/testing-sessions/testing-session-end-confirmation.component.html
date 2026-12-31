@@ -1,4 +1,9 @@
-<dialog appModalDialog class="modal modal--small" aria-labelledby="end-session-title" (cancel)="onDialogCancel($event)">
+<dialog
+  appModalDialog
+  class="modal modal--small"
+  aria-labelledby="end-session-title"
+  (cancel)="onDialogCancel($event)"
+>
   <header class="modal-header">
     <h2 id="end-session-title">Zakończ sesję</h2>
   </header>
@@ -11,19 +16,32 @@
       <p class="confirmation-message">Wyniki do zapisania:</p>
       <ul class="end-results">
         @for (result of summary.results; track result.id) {
-          <li>{{ result.name }}: <strong>{{ result.value }}</strong> @if (result.guest) { (gość, tylko w tej sesji) }</li>
+          <li>
+            {{ result.name }}: <strong>{{ result.value }}</strong>
+            @if (result.guest) {
+              (gość, tylko w tej sesji)
+            }
+          </li>
         }
       </ul>
     }
     @if (summary.withoutResult.length) {
-      <p class="confirmation-message">Bez zaakceptowanej próby: {{ summary.withoutResult.join(', ') }}.</p>
+      <p class="confirmation-message">
+        Bez zaakceptowanej próby: {{ summary.withoutResult.join(', ') }}.
+      </p>
     }
     @if (summary.unfinished.length) {
-      <p class="confirmation-message">Nieoznaczeni jako zakończeni: {{ summary.unfinished.join(', ') }}.</p>
+      <p class="confirmation-message">
+        Nieoznaczeni jako zakończeni: {{ summary.unfinished.join(', ') }}.
+      </p>
     }
   </div>
   <footer class="modal-footer">
-    <button type="button" class="button button--secondary" (click)="closed.emit(false)">Wróć</button>
-    <button type="button" class="button button--primary" (click)="closed.emit(true)">Zakończ sesję</button>
+    <button type="button" class="button button--secondary" (click)="closed.emit(false)">
+      Wróć
+    </button>
+    <button type="button" class="button button--primary" (click)="closed.emit(true)">
+      Zakończ sesję
+    </button>
   </footer>
 </dialog>

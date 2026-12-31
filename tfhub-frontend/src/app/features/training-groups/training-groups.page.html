@@ -1,7 +1,9 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <h1 id="page-title">Grupy treningowe</h1>
-    <button type="button" class="button button--primary" (click)="openForm(null)">Dodaj grupę</button>
+    <button type="button" class="button button--primary" (click)="openForm(null)">
+      Dodaj grupę
+    </button>
   </div>
   <app-filter-bar searchLabel="Szukaj grupy lub trenera" [(query)]="query" />
   @if (successMessage(); as message) {
@@ -12,28 +14,54 @@
   } @else if (listError(); as message) {
     <div class="feedback error" role="alert">
       <p>{{ message }}</p>
-      <button type="button" class="button button--primary retry-button" (click)="load()">Spróbuj ponownie</button>
+      <button type="button" class="button button--primary retry-button" (click)="load()">
+        Spróbuj ponownie
+      </button>
     </div>
   } @else if (visibleGroups().length === 0) {
-    <p class="feedback" role="status">{{ query().trim() ? 'Nie znaleziono grup pasujących do wyszukiwania.' : 'Brak grup do wyświetlenia.' }}</p>
+    <p class="feedback" role="status">
+      {{
+        query().trim()
+          ? 'Nie znaleziono grup pasujących do wyszukiwania.'
+          : 'Brak grup do wyświetlenia.'
+      }}
+    </p>
   } @else {
     <div class="table-surface" role="region" aria-label="Lista grup treningowych" tabindex="0">
       <table>
-        <thead><tr><th scope="col">Nazwa grupy</th><th scope="col">Trener główny</th><th scope="col">Pozostali trenerzy</th><th scope="col">Aktywni zawodnicy</th><th scope="col">Akcje</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">Nazwa grupy</th>
+            <th scope="col">Trener główny</th>
+            <th scope="col">Pozostali trenerzy</th>
+            <th scope="col">Aktywni zawodnicy</th>
+            <th scope="col">Akcje</th>
+          </tr>
+        </thead>
         <tbody>
           @for (group of visibleGroups(); track group.id) {
             <tr>
-              <td><strong>{{ group.name }}</strong></td>
+              <td>
+                <strong>{{ group.name }}</strong>
+              </td>
               <td data-label="Trener główny">{{ mainTrainer(group) }}</td>
               <td data-label="Pozostali trenerzy">{{ otherTrainers(group) }}</td>
               <td data-label="Aktywni zawodnicy">{{ group.athleteCount }}</td>
               <td class="action-cell">
-                <button type="button" class="button button--secondary" (click)="openForm(group)">Edytuj</button>
-                <button type="button" class="icon-button" [disabled]="!group.canDelete"
+                <button type="button" class="button button--secondary" (click)="openForm(group)">
+                  Edytuj
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!group.canDelete"
                   [title]="group.canDelete ? 'Usuń' : 'Nie można usunąć używanej grupy'"
                   [attr.aria-label]="'Usuń grupę: ' + group.name"
                   [attr.aria-describedby]="group.canDelete ? null : 'group-in-use-hint'"
-                  (click)="askDelete(group)"><app-trash-icon /></button>
+                  (click)="askDelete(group)"
+                >
+                  <app-trash-icon />
+                </button>
               </td>
             </tr>
           }
@@ -41,17 +69,32 @@
       </table>
     </div>
     @if (hasGroupInUse()) {
-      <p id="group-in-use-hint" class="field-hint table-hint">Nie można usunąć grupy, która ma zawodników (także nieaktywnych), treningi, importy lub sesje z matą.</p>
+      <p id="group-in-use-hint" class="field-hint table-hint">
+        Nie można usunąć grupy, która ma zawodników (także nieaktywnych), treningi, importy lub
+        sesje z matą.
+      </p>
     }
   }
 </section>
 
 @if (formOpen()) {
-  <dialog appModalDialog class="modal modal--small" aria-labelledby="group-form-title"
-    (cancel)="$event.preventDefault(); closeForm()">
+  <dialog
+    appModalDialog
+    class="modal modal--small"
+    aria-labelledby="group-form-title"
+    (cancel)="$event.preventDefault(); closeForm()"
+  >
     <header class="modal-header">
       <h2 id="group-form-title">{{ selectedGroup() ? 'Edytuj grupę' : 'Dodaj grupę' }}</h2>
-      <button type="button" class="button button--icon" aria-label="Anuluj i zamknij okno" [disabled]="saving()" (click)="closeForm()">×</button>
+      <button
+        type="button"
+        class="button button--icon"
+        aria-label="Anuluj i zamknij okno"
+        [disabled]="saving()"
+        (click)="closeForm()"
+      >
+        ×
+      </button>
     </header>
     <form id="group-form" class="modal-content" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (formError(); as message) {
@@ -59,9 +102,22 @@
       }
       <label class="field">
         <span>Nazwa grupy <span class="required-mark" aria-hidden="true">*</span></span>
-        <input autofocus class="field-control" type="text" formControlName="name" maxlength="150" required
-          [attr.aria-invalid]="form.controls.name.touched && (!form.controls.name.value.trim() || form.controls.name.invalid)" />
-        @if (form.controls.name.touched && (!form.controls.name.value.trim() || form.controls.name.invalid)) {
+        <input
+          autofocus
+          class="field-control"
+          type="text"
+          formControlName="name"
+          maxlength="150"
+          required
+          [attr.aria-invalid]="
+            form.controls.name.touched &&
+            (!form.controls.name.value.trim() || form.controls.name.invalid)
+          "
+        />
+        @if (
+          form.controls.name.touched &&
+          (!form.controls.name.value.trim() || form.controls.name.invalid)
+        ) {
           <span class="form-error">Podaj nazwę grupy o długości do 150 znaków.</span>
         }
       </label>
@@ -69,7 +125,9 @@
         <span>Trenerzy <span class="required-mark" aria-hidden="true">*</span></span>
         @if (trainersError(); as message) {
           <p class="form-error" role="alert">{{ message }}</p>
-          <button type="button" class="button button--secondary" (click)="loadTrainers()">Spróbuj ponownie</button>
+          <button type="button" class="button button--secondary" (click)="loadTrainers()">
+            Spróbuj ponownie
+          </button>
         } @else if (trainerOptions.length === 0) {
           <p class="field-hint">Brak aktywnych kont z rolą trenera. Najpierw utwórz takie konto.</p>
         } @else {
@@ -87,8 +145,14 @@
       </div>
       <label class="field">
         <span>Trener główny <span class="required-mark" aria-hidden="true">*</span></span>
-        <select class="field-control select-with-arrow" formControlName="mainTrainerId" required
-          [attr.aria-invalid]="form.controls.mainTrainerId.touched && form.controls.mainTrainerId.invalid">
+        <select
+          class="field-control select-with-arrow"
+          formControlName="mainTrainerId"
+          required
+          [attr.aria-invalid]="
+            form.controls.mainTrainerId.touched && form.controls.mainTrainerId.invalid
+          "
+        >
           <option [ngValue]="null" disabled>Wybierz trenera głównego</option>
           @for (trainer of mainTrainerOptions; track trainer.id) {
             <option [ngValue]="trainer.id">{{ displayName(trainer) }}</option>
@@ -98,30 +162,62 @@
           <span class="form-error">Wybierz trenera głównego spośród trenerów grupy.</span>
         }
       </label>
-      <p class="field-hint">Wszyscy trenerzy grupy mają te same uprawnienia. Trener główny odpowiada za grupę.</p>
+      <p class="field-hint">
+        Wszyscy trenerzy grupy mają te same uprawnienia. Trener główny odpowiada za grupę.
+      </p>
     </form>
     <footer class="modal-footer">
-      <button type="button" class="button button--secondary" [disabled]="saving()" (click)="closeForm()">Anuluj</button>
-      <button type="submit" form="group-form" class="button button--primary" [disabled]="saving()">{{ saving() ? 'Zapisywanie...' : 'Zapisz' }}</button>
+      <button
+        type="button"
+        class="button button--secondary"
+        [disabled]="saving()"
+        (click)="closeForm()"
+      >
+        Anuluj
+      </button>
+      <button type="submit" form="group-form" class="button button--primary" [disabled]="saving()">
+        {{ saving() ? 'Zapisywanie...' : 'Zapisz' }}
+      </button>
     </footer>
   </dialog>
 }
 
 @if (pendingDelete(); as group) {
-  <dialog appModalDialog class="modal modal--small" aria-labelledby="delete-group-title"
-    (cancel)="$event.preventDefault(); cancelDelete()">
+  <dialog
+    appModalDialog
+    class="modal modal--small"
+    aria-labelledby="delete-group-title"
+    (cancel)="$event.preventDefault(); cancelDelete()"
+  >
     <header class="modal-header"><h2 id="delete-group-title">Usuń grupę</h2></header>
     <div class="modal-content">
-      <p><strong>{{ group.name }}</strong></p>
-      <p>Czy na pewno chcesz trwale usunąć tę grupę? Trenerzy stracą do niej przypisanie, ale ich konta pozostaną. Tej operacji nie można cofnąć.</p>
+      <p>
+        <strong>{{ group.name }}</strong>
+      </p>
+      <p>
+        Czy na pewno chcesz trwale usunąć tę grupę? Trenerzy stracą do niej przypisanie, ale ich
+        konta pozostaną. Tej operacji nie można cofnąć.
+      </p>
       <p>Grupy, która ma zawodników lub treningi, nie można usunąć.</p>
       @if (deleteError(); as message) {
         <p class="form-error" role="alert">{{ message }}</p>
       }
     </div>
     <footer class="modal-footer">
-      <button type="button" class="button button--secondary" [disabled]="deleting()" (click)="cancelDelete()">Anuluj</button>
-      <button type="button" class="button button--danger" [disabled]="deleting()" (click)="delete()">
+      <button
+        type="button"
+        class="button button--secondary"
+        [disabled]="deleting()"
+        (click)="cancelDelete()"
+      >
+        Anuluj
+      </button>
+      <button
+        type="button"
+        class="button button--danger"
+        [disabled]="deleting()"
+        (click)="delete()"
+      >
         {{ deleting() ? 'Usuwanie...' : 'Usuń grupę' }}
       </button>
     </footer>

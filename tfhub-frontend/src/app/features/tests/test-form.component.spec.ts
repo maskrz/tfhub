@@ -7,14 +7,20 @@ import { TestsApiService } from './tests-api.service';
 describe('TestFormComponent', () => {
   const api = { createTest: vi.fn(), updateTest: vi.fn() };
   const older: TestResponse = {
-    id: 3, name: 'Starszy', unit: 'm', category: 'TIME', higherIsBetter: false, active: true,
+    id: 3,
+    name: 'Starszy',
+    unit: 'm',
+    category: 'TIME',
+    higherIsBetter: false,
+    active: true,
   };
 
   beforeEach(() => {
     api.createTest.mockReset().mockReturnValue(of(older));
     api.updateTest.mockReset().mockReturnValue(of(older));
     TestBed.configureTestingModule({
-      imports: [TestFormComponent], providers: [{ provide: TestsApiService, useValue: api }],
+      imports: [TestFormComponent],
+      providers: [{ provide: TestsApiService, useValue: api }],
     });
   });
 

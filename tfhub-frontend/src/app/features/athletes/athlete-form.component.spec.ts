@@ -16,8 +16,16 @@ describe('AthleteFormComponent PZLA ID', () => {
 
   async function create(pzlaId: string | null): Promise<void> {
     const athlete: AthleteResponse = {
-      id: 8, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE',
-      active: true, canTrain: true, pzlaId, trainingGroupId: null, aliases: [],
+      id: 8,
+      firstName: 'Jan',
+      lastName: 'Kowalski',
+      birthYear: 2010,
+      gender: 'MALE',
+      active: true,
+      canTrain: true,
+      pzlaId,
+      trainingGroupId: null,
+      aliases: [],
     };
     api = { updateAthlete: vi.fn(() => of(athlete)), updatePzlaId: vi.fn(() => of(athlete)) };
     await TestBed.configureTestingModule({
@@ -27,7 +35,15 @@ describe('AthleteFormComponent PZLA ID', () => {
         { provide: TrainingGroupsApiService, useValue: { getAccessible: () => of([]) } },
         {
           provide: AuthService,
-          useValue: { currentUser: signal({ authenticated: true, userId: 1, username: 'u', roles: ['ADMIN'], athleteId: null }) },
+          useValue: {
+            currentUser: signal({
+              authenticated: true,
+              userId: 1,
+              username: 'u',
+              roles: ['ADMIN'],
+              athleteId: null,
+            }),
+          },
         },
       ],
     }).compileComponents();
@@ -48,7 +64,9 @@ describe('AthleteFormComponent PZLA ID', () => {
   it('saves nothing when replacing the ID is not confirmed', async () => {
     await create('163067');
     enterPzlaId('200000');
-    expect(fixture.nativeElement.querySelector('#athlete-pzla-id-warning').textContent).toContain('zostaną usunięte');
+    expect(fixture.nativeElement.querySelector('#athlete-pzla-id-warning').textContent).toContain(
+      'zostaną usunięte',
+    );
 
     fixture.componentInstance.submit();
 
@@ -68,16 +86,18 @@ describe('AthleteFormComponent PZLA ID', () => {
     expect(api.updatePzlaId).toHaveBeenCalledWith(8, '200000');
   });
 
-  it.each([['163067', '', null], [null, '200000', '200000']])(
-    'does not ask when the ID %s becomes "%s"', async (previous, next, sent) => {
-      await create(previous);
-      enterPzlaId(next);
+  it.each([
+    ['163067', '', null],
+    [null, '200000', '200000'],
+  ])('does not ask when the ID %s becomes "%s"', async (previous, next, sent) => {
+    await create(previous);
+    enterPzlaId(next);
 
-      fixture.componentInstance.submit();
+    fixture.componentInstance.submit();
 
-      expect(confirm.question()).toBeNull();
-      expect(api.updatePzlaId).toHaveBeenCalledWith(8, sent);
-    });
+    expect(confirm.question()).toBeNull();
+    expect(api.updatePzlaId).toHaveBeenCalledWith(8, sent);
+  });
 
   it('passes on the data that was saved before the ID was rejected', async () => {
     await create(null);

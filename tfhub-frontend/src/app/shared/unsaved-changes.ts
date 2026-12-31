@@ -19,7 +19,9 @@ export interface UnsavedChanges {
 export function trackUnsavedChanges(value: () => unknown): UnsavedChanges {
   let saved: string | null = null;
   const changes: UnsavedChanges = {
-    markSaved: () => { saved = JSON.stringify(value()); },
+    markSaved: () => {
+      saved = JSON.stringify(value());
+    },
     changed: () => saved !== null && saved !== JSON.stringify(value()),
   };
   warnBeforeUnload(() => changes.changed());
@@ -35,7 +37,8 @@ export function warnBeforeUnload(hasChanges: () => boolean): void {
 }
 
 export const unsavedChangesGuard: CanDeactivateFn<PageWithForm> = (page) =>
-  !page.hasUnsavedChanges() || inject(ConfirmService).ask({
+  !page.hasUnsavedChanges() ||
+  inject(ConfirmService).ask({
     title: 'Masz niezapisane zmiany',
     message: 'Jeśli opuścisz tę stronę, zmiany nie zostaną zapisane.',
     confirmLabel: 'Opuść stronę',

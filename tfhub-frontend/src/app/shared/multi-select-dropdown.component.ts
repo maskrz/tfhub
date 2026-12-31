@@ -1,4 +1,12 @@
-import { Component, ElementRef, HostListener, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 export interface MultiSelectOption {
   id: number;
@@ -43,7 +51,11 @@ export interface MultiSelectOption {
             </label>
           }
           @if (filteredOptions().length === 0) {
-            <p class="no-options">{{ searchQuery() ? 'Nie znaleziono pasujących pozycji.' : 'Brak dostępnych pozycji.' }}</p>
+            <p class="no-options">
+              {{
+                searchQuery() ? 'Nie znaleziono pasujących pozycji.' : 'Brak dostępnych pozycji.'
+              }}
+            </p>
           }
           @if (selectedIds().length > 0) {
             <button class="clear" type="button" (click)="clearSelection()">Wyczyść wybór</button>
@@ -53,8 +65,13 @@ export interface MultiSelectOption {
     </div>
   `,
   styles: `
-    :host { display: block; min-width: 13rem; }
-    .multi-select { position: relative; }
+    :host {
+      display: block;
+      min-width: 13rem;
+    }
+    .multi-select {
+      position: relative;
+    }
     .trigger {
       align-items: center;
       cursor: pointer;
@@ -63,44 +80,56 @@ export interface MultiSelectOption {
       text-align: left;
       width: 100%;
     }
-    .trigger:focus-visible, .option:focus-within, .clear:focus-visible {
+    .trigger:focus-visible,
+    .option:focus-within,
+    .clear:focus-visible {
       outline: 3px solid var(--button-focus);
       outline-offset: 2px;
     }
     .options {
       background: #fff;
       border: 1px solid #d6dbe2;
-      border-radius: .55rem;
-      box-shadow: 0 .5rem 1.4rem #17203324;
+      border-radius: 0.55rem;
+      box-shadow: 0 0.5rem 1.4rem #17203324;
       left: 0;
       max-height: 16rem;
       min-width: 100%;
       overflow-y: auto;
-      padding: .35rem;
+      padding: 0.35rem;
       position: absolute;
-      top: calc(100% + .35rem);
+      top: calc(100% + 0.35rem);
       z-index: 20;
     }
     .option-search {
-      margin: .25rem;
+      margin: 0.25rem;
       position: sticky;
       top: 0;
-      width: calc(100% - .5rem);
+      width: calc(100% - 0.5rem);
       z-index: 1;
     }
     .option {
       align-items: center;
-      border-radius: .35rem;
+      border-radius: 0.35rem;
       cursor: pointer;
       display: flex;
-      gap: .65rem;
+      gap: 0.65rem;
       min-height: 2.6rem;
-      padding: .35rem .55rem;
+      padding: 0.35rem 0.55rem;
       white-space: nowrap;
     }
-    .option:hover { background: #f2f4f8; }
-    .option input { accent-color: var(--brand-primary); height: 1rem; width: 1rem; }
-    .no-options { color: #59667e; font-size: .9rem; margin: .5rem; }
+    .option:hover {
+      background: #f2f4f8;
+    }
+    .option input {
+      accent-color: var(--brand-primary);
+      height: 1rem;
+      width: 1rem;
+    }
+    .no-options {
+      color: #59667e;
+      font-size: 0.9rem;
+      margin: 0.5rem;
+    }
     .clear {
       background: transparent;
       border: 0;
@@ -108,12 +137,14 @@ export interface MultiSelectOption {
       color: var(--brand-primary);
       cursor: pointer;
       font: inherit;
-      margin-top: .25rem;
-      padding: .65rem .55rem .35rem;
+      margin-top: 0.25rem;
+      padding: 0.65rem 0.55rem 0.35rem;
       text-align: left;
       width: 100%;
     }
-    .clear:hover { color: var(--brand-primary-hover); }
+    .clear:hover {
+      color: var(--brand-primary-hover);
+    }
   `,
 })
 export class MultiSelectDropdownComponent {

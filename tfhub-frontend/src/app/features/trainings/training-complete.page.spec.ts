@@ -9,7 +9,8 @@ import { CompleteTrainingRequest, TrainingDetails, UpdateTrainingResponse } from
 import { TrainingCompletePage } from './training-complete.page';
 import { TrainingsApiService } from './trainings-api.service';
 
-const training: TrainingDetails = { canManage: true,
+const training: TrainingDetails = {
+  canManage: true,
   id: 12,
   name: 'Trening szybkościowy',
   trainingDate: '2026-11-11',
@@ -17,39 +18,85 @@ const training: TrainingDetails = { canManage: true,
   trainingGroup: { id: 3, name: 'Sprint' },
   assignmentType: 'GROUP',
   assignedAthletes: [],
-  definitions: [{
-    id: 5,
-    name: 'Główna',
-    sequenceNumber: 1,
-    segments: [
-      { id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 },
-      { id: 9, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null },
-    ],
-    participations: [{
-      id: 10,
-      athleteId: 20,
-      firstName: 'Jan',
-      lastName: 'Kowalski',
-      executions: [
-        { id: 15, segmentId: 8, segmentSequenceNumber: 1, status: 'RECORDED', measuredResult: 52.4, usesSpikes: true },
-        { id: 16, segmentId: 9, segmentSequenceNumber: 2, status: 'PENDING', measuredResult: null, usesSpikes: false },
+  definitions: [
+    {
+      id: 5,
+      name: 'Główna',
+      sequenceNumber: 1,
+      segments: [
+        { id: 8, sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 },
+        { id: 9, sequenceNumber: 2, distanceM: 200, restAfterSeconds: null },
       ],
-    }],
-  }, {
-    id: 6,
-    name: 'Alternatywna',
-    sequenceNumber: 2,
-    segments: [{ id: 18, sequenceNumber: 1, distanceM: 100, restAfterSeconds: null }],
-    participations: [],
-  }],
+      participations: [
+        {
+          id: 10,
+          athleteId: 20,
+          firstName: 'Jan',
+          lastName: 'Kowalski',
+          executions: [
+            {
+              id: 15,
+              segmentId: 8,
+              segmentSequenceNumber: 1,
+              status: 'RECORDED',
+              measuredResult: 52.4,
+              usesSpikes: true,
+            },
+            {
+              id: 16,
+              segmentId: 9,
+              segmentSequenceNumber: 2,
+              status: 'PENDING',
+              measuredResult: null,
+              usesSpikes: false,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 6,
+      name: 'Alternatywna',
+      sequenceNumber: 2,
+      segments: [{ id: 18, sequenceNumber: 1, distanceM: 100, restAfterSeconds: null }],
+      participations: [],
+    },
+  ],
   trainingType: 'TEMPO',
   sections: [],
 };
 
 const athletes: AthleteResponse[] = [
-  { id: 20, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE', active: true, canTrain: true, trainingGroupId: 2 },
-  { id: 21, firstName: 'Anna', lastName: 'Nowak', birthYear: 2011, gender: 'FEMALE', active: true, canTrain: true, trainingGroupId: 3 },
-  { id: 22, firstName: 'Piotr', lastName: 'Wiśniewski', birthYear: 2009, gender: 'MALE', active: true, canTrain: true, trainingGroupId: 4 },
+  {
+    id: 20,
+    firstName: 'Jan',
+    lastName: 'Kowalski',
+    birthYear: 2010,
+    gender: 'MALE',
+    active: true,
+    canTrain: true,
+    trainingGroupId: 2,
+  },
+  {
+    id: 21,
+    firstName: 'Anna',
+    lastName: 'Nowak',
+    birthYear: 2011,
+    gender: 'FEMALE',
+    active: true,
+    canTrain: true,
+    trainingGroupId: 3,
+  },
+  {
+    id: 22,
+    firstName: 'Piotr',
+    lastName: 'Wiśniewski',
+    birthYear: 2009,
+    gender: 'MALE',
+    active: true,
+    canTrain: true,
+    trainingGroupId: 4,
+  },
 ];
 
 describe('TrainingCompletePage', () => {
@@ -60,7 +107,8 @@ describe('TrainingCompletePage', () => {
   };
 
   async function createPage(
-    completeLoader: (request: CompleteTrainingRequest) => Observable<UpdateTrainingResponse> = () => of({ id: 12 }),
+    completeLoader: (request: CompleteTrainingRequest) => Observable<UpdateTrainingResponse> = () =>
+      of({ id: 12 }),
     detail: TrainingDetails = training,
   ): Promise<void> {
     trainingsApi = {
@@ -71,8 +119,7 @@ describe('TrainingCompletePage', () => {
       imports: [TrainingCompletePage],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } },
-        },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } } },
         { provide: TrainingsApiService, useValue: trainingsApi },
         { provide: AthletesApiService, useValue: { getAll: vi.fn(() => of(athletes)) } },
       ],
@@ -92,24 +139,42 @@ describe('TrainingCompletePage', () => {
     expect(page.optionsFor(0)).toContainEqual({ id: 21, name: 'Anna Nowak' });
     expect(page.optionsFor(0).map((option) => option.id)).not.toContain(22);
     expect(page.executionFor(page.participants(0).at(0), 8)?.controls.id.value).toBe(15);
-    expect(page.executionFor(page.participants(0).at(0), 8)?.controls.measuredResult.value).toBe('52,40');
+    expect(page.executionFor(page.participants(0).at(0), 8)?.controls.measuredResult.value).toBe(
+      '52,40',
+    );
     expect(fixture.nativeElement.querySelector('.results-table')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Odcinek 1');
-    expect(fixture.nativeElement.querySelector('.results-table thead').textContent).toContain('400 m / 1 min 30 s');
-    expect(fixture.nativeElement.querySelector('.results-table thead').textContent).toContain('200 m');
-    expect(fixture.nativeElement.querySelector('.results-table thead').textContent).not.toContain('200 m /');
+    expect(fixture.nativeElement.querySelector('.results-table thead').textContent).toContain(
+      '400 m / 1 min 30 s',
+    );
+    expect(fixture.nativeElement.querySelector('.results-table thead').textContent).toContain(
+      '200 m',
+    );
+    expect(fixture.nativeElement.querySelector('.results-table thead').textContent).not.toContain(
+      '200 m /',
+    );
     expect(fixture.nativeElement.querySelectorAll('.results-table tfoot th')).toHaveLength(3);
-    expect(fixture.nativeElement.querySelector('.results-table tfoot').textContent).toContain('Odcinek 2');
-    expect(fixture.nativeElement.querySelector('.results-table tfoot').textContent).toContain('400 m / 1 min 30 s');
-    expect(fixture.nativeElement.querySelector('.results-table thead .field-names').textContent).toBe('CzasKolce');
+    expect(fixture.nativeElement.querySelector('.results-table tfoot').textContent).toContain(
+      'Odcinek 2',
+    );
+    expect(fixture.nativeElement.querySelector('.results-table tfoot').textContent).toContain(
+      '400 m / 1 min 30 s',
+    );
+    expect(
+      fixture.nativeElement.querySelector('.results-table thead .field-names').textContent,
+    ).toBe('CzasKolce');
     expect(fixture.nativeElement.querySelector('.phone-fields')).toBeNull();
     expect(fixture.nativeElement.querySelector('footer a').getAttribute('href')).toBe('/trainings');
   });
 
   it('does not offer inactive athletes unless they already take part', async () => {
     const group = { ...training, trainingGroup: { id: 2, name: 'Sprint' } };
-    const saved = athletes.splice(0, athletes.length,
-      { ...athletes[0], active: false }, { ...athletes[1], trainingGroupId: 2, active: false });
+    const saved = athletes.splice(
+      0,
+      athletes.length,
+      { ...athletes[0], active: false },
+      { ...athletes[1], trainingGroupId: 2, active: false },
+    );
     try {
       await createPage(undefined, group);
       const page = fixture.componentInstance;
@@ -149,9 +214,7 @@ describe('TrainingCompletePage', () => {
     expect(request.add[0].executionUpdates).toEqual([]);
     expect(request.update[0]).toEqual({
       id: 10,
-      executionUpdates: [
-        { id: 16, status: 'RECORDED', measuredResult: 0.5, usesSpikes: false },
-      ],
+      executionUpdates: [{ id: 16, status: 'RECORDED', measuredResult: 0.5, usesSpikes: false }],
     });
     expect(request.removeParticipationIds).toEqual([]);
     expect(trainingsApi.getById).toHaveBeenCalledTimes(2);
@@ -163,7 +226,9 @@ describe('TrainingCompletePage', () => {
     const detail = structuredClone(training);
     detail.definitions[0].participations[0].executions[0].measuredResult = 12.345;
     detail.definitions[0].participations[0].executions[1] = {
-      ...detail.definitions[0].participations[0].executions[1], status: 'RECORDED', measuredResult: 9.876,
+      ...detail.definitions[0].participations[0].executions[1],
+      status: 'RECORDED',
+      measuredResult: 9.876,
     };
     await createPage(undefined, detail);
     const page = fixture.componentInstance;
@@ -173,10 +238,12 @@ describe('TrainingCompletePage', () => {
     await fixture.whenStable();
 
     const request = trainingsApi.complete.mock.calls[0][1] as CompleteTrainingRequest;
-    expect(request.update).toEqual([{
-      id: 10,
-      executionUpdates: [{ id: 16, status: 'RECORDED', measuredResult: 9.876, usesSpikes: true }],
-    }]);
+    expect(request.update).toEqual([
+      {
+        id: 10,
+        executionUpdates: [{ id: 16, status: 'RECORDED', measuredResult: 9.876, usesSpikes: true }],
+      },
+    ]);
   });
 
   it('maps X and - to their execution statuses and submits spikes per segment', async () => {
@@ -215,7 +282,10 @@ describe('TrainingCompletePage', () => {
           ...participant,
           executions: participant.executions.map((execution) => ({
             ...execution,
-            status: execution.segmentId === 8 ? 'NOT_COMPLETED' as const : 'COMPLETED_WITHOUT_RESULT' as const,
+            status:
+              execution.segmentId === 8
+                ? ('NOT_COMPLETED' as const)
+                : ('COMPLETED_WITHOUT_RESULT' as const),
             measuredResult: null,
           })),
         })),
@@ -224,8 +294,12 @@ describe('TrainingCompletePage', () => {
     await createPage(() => of({ id: 12 }), savedStatuses);
     const participant = fixture.componentInstance.participants(0).at(0);
 
-    expect(fixture.componentInstance.executionFor(participant, 8)?.controls.measuredResult.value).toBe('-');
-    expect(fixture.componentInstance.executionFor(participant, 9)?.controls.measuredResult.value).toBe('X');
+    expect(
+      fixture.componentInstance.executionFor(participant, 8)?.controls.measuredResult.value,
+    ).toBe('-');
+    expect(
+      fixture.componentInstance.executionFor(participant, 9)?.controls.measuredResult.value,
+    ).toBe('X');
   });
 
   it('formats accepted time variations only after focus is lost', async () => {
@@ -322,7 +396,9 @@ describe('TrainingCompletePage', () => {
 
       expect(page.successMessage()).toBe('Uzupełnienie treningu zostało zapisane.');
       expect(fixture.nativeElement.querySelector('.success-toast')).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('[aria-label="Zamknij powiadomienie"]')).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[aria-label="Zamknij powiadomienie"]'),
+      ).not.toBeNull();
 
       vi.advanceTimersByTime(4999);
       expect(page.successMessage()).not.toBeNull();
@@ -349,10 +425,15 @@ describe('TrainingCompletePage', () => {
   });
 
   it('validates time format and keeps changes after failed submission', async () => {
-    await createPage(() => throwError(() => new HttpErrorResponse({
-      status: 400,
-      error: { detail: 'Execution result must be positive' },
-    })));
+    await createPage(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: 'Execution result must be positive' },
+          }),
+      ),
+    );
     const page = fixture.componentInstance;
     const pending = page.executionFor(page.participants(0).at(0), 9)!;
     pending.controls.measuredResult.setValue('00:00:12');
@@ -367,7 +448,9 @@ describe('TrainingCompletePage', () => {
     page.submit();
     await fixture.whenStable();
 
-    expect(page.executionFor(page.participants(0).at(0), 9)?.controls.measuredResult.value).toBe('00:14');
+    expect(page.executionFor(page.participants(0).at(0), 9)?.controls.measuredResult.value).toBe(
+      '00:14',
+    );
     expect(page.errorMessage()).toContain('Nie udało się zapisać');
   });
 
@@ -380,17 +463,27 @@ describe('TrainingCompletePage', () => {
 
   describe('on a phone', () => {
     const host = () => fixture.nativeElement as HTMLElement;
-    const labels = () => [...host().querySelectorAll('.phone-label')].map((label) => label.firstChild!.textContent!.trim());
-    const inputs = () => [...host().querySelectorAll<HTMLInputElement>('.phone-fields .result-input')];
+    const labels = () =>
+      [...host().querySelectorAll('.phone-label')].map((label) =>
+        label.firstChild!.textContent!.trim(),
+      );
+    const inputs = () => [
+      ...host().querySelectorAll<HTMLInputElement>('.phone-fields .result-input'),
+    ];
     const press = (text: string) => {
-      const button = [...host().querySelectorAll('button')].find((item) =>
-        item.textContent?.trim() === text || item.getAttribute('aria-label') === text)!;
+      const button = [...host().querySelectorAll('button')].find(
+        (item) => item.textContent?.trim() === text || item.getAttribute('aria-label') === text,
+      )!;
       button.click();
       fixture.detectChanges();
     };
 
     beforeEach(async () => {
-      vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
       await createPage();
       fixture.componentInstance.onAthletesChange(0, [20, 21]);
       fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
@@ -402,8 +495,10 @@ describe('TrainingCompletePage', () => {
       expect(host().querySelector('.results-table')).toBeNull();
       expect(labels()).toEqual(['Odcinek 1', 'Odcinek 2']);
       expect(inputs().map((input) => input.value)).toEqual(['52,40', '']);
-      expect(host().querySelector('option')?.textContent).toBe('Jan Kowalski (1/2)');
-      expect(host().querySelector('.phone-progress')?.textContent).toBe('Uzupełniono 1 z 2');
+      expect(host().querySelector('option')?.textContent?.trim()).toBe('Jan Kowalski (1/2)');
+      expect(host().querySelector('.phone-progress')?.textContent?.trim()).toBe(
+        'Uzupełniono 1 z 2',
+      );
 
       press('Następny zawodnik');
       expect(inputs().map((input) => input.value)).toEqual(['', '']);
@@ -425,10 +520,18 @@ describe('TrainingCompletePage', () => {
       expect(all().indeterminate).toBe(true);
       all().click();
       fixture.detectChanges();
-      expect(page.participants(0).at(0).controls.executions.controls.map((item) => item.controls.usesSpikes.value))
-        .toEqual([true, true]);
-      expect(page.participants(0).at(1).controls.executions.controls.map((item) => item.controls.usesSpikes.value))
-        .toEqual([false, false]);
+      expect(
+        page
+          .participants(0)
+          .at(0)
+          .controls.executions.controls.map((item) => item.controls.usesSpikes.value),
+      ).toEqual([true, true]);
+      expect(
+        page
+          .participants(0)
+          .at(1)
+          .controls.executions.controls.map((item) => item.controls.usesSpikes.value),
+      ).toEqual([false, false]);
       all().click();
       fixture.detectChanges();
       expect(page.spikesState(page.participants(0).at(0))).toBe('none');

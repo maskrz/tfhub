@@ -1,7 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import {
@@ -44,8 +52,11 @@ const validDate: ValidatorFn = (control) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { date: true };
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day ? null : { date: true };
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+    ? null
+    : { date: true };
 };
 
 function createSegmentForm(
@@ -56,7 +67,12 @@ function createSegmentForm(
   return new FormGroup({
     id: new FormControl(id),
     distanceM: new FormControl(distanceM, {
-      validators: [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^\d+$/)],
+      validators: [
+        Validators.required,
+        Validators.min(1),
+        Validators.max(2147483647),
+        Validators.pattern(/^\d+$/),
+      ],
     }),
     restAfterSeconds: new FormControl(formatRestMinutes(restAfterSeconds), {
       nonNullable: true,
@@ -161,7 +177,8 @@ export class TrainingEditPage implements OnInit, PageWithForm {
   fieldError(control: AbstractControl, required: string, invalid: string): string | null {
     if (!this.attemptedSubmit() || control.valid) return null;
     if (control.hasError('required')) return required;
-    if (control.hasError('min') || control.hasError('max') || control.hasError('pattern')) return invalid;
+    if (control.hasError('min') || control.hasError('max') || control.hasError('pattern'))
+      return invalid;
     if (control.hasError('restDuration')) return invalid;
     if (control.hasError('date')) return invalid;
     return null;
@@ -180,18 +197,21 @@ export class TrainingEditPage implements OnInit, PageWithForm {
     if (this.form.invalid) return;
 
     this.submitting.set(true);
-    this.trainingsApi.update(this.trainingId, this.toRequest()).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.handleUpdateError(error);
-        return EMPTY;
-      }),
-      finalize(() => this.submitting.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.unsaved.markSaved();
-      void this.router.navigate([this.back.url]);
-    });
+    this.trainingsApi
+      .update(this.trainingId, this.toRequest())
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.handleUpdateError(error);
+          return EMPTY;
+        }),
+        finalize(() => this.submitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.unsaved.markSaved();
+        void this.router.navigate([this.back.url]);
+      });
   }
 
   retry(): void {
@@ -202,52 +222,64 @@ export class TrainingEditPage implements OnInit, PageWithForm {
     this.loading.set(true);
     this.loadError.set(null);
     this.accessDenied.set(false);
-    this.trainingsApi.getById(id).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        this.loadError.set(this.getLoadError(error));
-        this.accessDenied.set(isAccessDenied(error));
-        return EMPTY;
-      }),
-      finalize(() => this.loading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((training) => {
-      if (!training.canManage) {
-        void this.router.navigate(['/trainings', training.id], { replaceUrl: true });
-        return;
-      }
-      if (training.trainingType === 'FREE_TEXT') {
-        void this.router.navigate(['/trainings', training.id, 'free-text', 'edit'], { replaceUrl: true });
-        return;
-      }
-      this.training.set(training);
-      this.populateForm(training);
-    });
+    this.trainingsApi
+      .getById(id)
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          this.loadError.set(this.getLoadError(error));
+          this.accessDenied.set(isAccessDenied(error));
+          return EMPTY;
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((training) => {
+        if (!training.canManage) {
+          void this.router.navigate(['/trainings', training.id], { replaceUrl: true });
+          return;
+        }
+        if (training.trainingType === 'FREE_TEXT') {
+          void this.router.navigate(['/trainings', training.id, 'free-text', 'edit'], {
+            replaceUrl: true,
+          });
+          return;
+        }
+        this.training.set(training);
+        this.populateForm(training);
+      });
   }
 
   private populateForm(training: TrainingDetails): void {
     this.form.controls.name.setValue(training.name);
     this.form.controls.trainingDate.setValue(training.trainingDate ?? '');
-    if (training.status === 'COMPLETED'
-      || training.definitions.some((definition) => definition.participations.some((participation) =>
-        participation.executions.some((execution) => execution.status !== 'PENDING')))) {
+    if (
+      training.status === 'COMPLETED' ||
+      training.definitions.some((definition) =>
+        definition.participations.some((participation) =>
+          participation.executions.some((execution) => execution.status !== 'PENDING'),
+        ),
+      )
+    ) {
       this.form.controls.trainingDate.addValidators(Validators.required);
       this.form.controls.trainingDate.updateValueAndValidity();
     }
     this.definitions.clear();
     for (const definition of training.definitions) {
-      const segments = definition.segments.map((segment) => createSegmentForm(
-        segment.id,
-        segment.distanceM,
-        segment.restAfterSeconds,
-      ));
+      const segments = definition.segments.map((segment) =>
+        createSegmentForm(segment.id, segment.distanceM, segment.restAfterSeconds),
+      );
       this.definitions.push(createDefinitionForm(definition.id, definition.name, segments));
     }
     this.definitions.updateValueAndValidity();
     this.unsaved.markSaved();
   }
 
-  private moveControl<T extends AbstractControl>(array: FormArray<T>, index: number, offset: number): void {
+  private moveControl<T extends AbstractControl>(
+    array: FormArray<T>,
+    index: number,
+    offset: number,
+  ): void {
     const target = index + offset;
     if (target < 0 || target >= array.length) return;
     const controls = [...array.controls];
@@ -259,17 +291,19 @@ export class TrainingEditPage implements OnInit, PageWithForm {
 
   private toRequest(): EditTrainingRequest {
     const value = this.form.getRawValue();
-    const definitions: EditTrainingDefinitionRequest[] = value.definitions.map((definition, definitionIndex) => ({
-      id: definition.id,
-      name: definition.name.trim(),
-      sequenceNumber: definitionIndex + 1,
-      segments: definition.segments.map((segment, segmentIndex) => ({
-        id: segment.id,
-        sequenceNumber: segmentIndex + 1,
-        distanceM: segment.distanceM!,
-        restAfterSeconds: parseRestDuration(segment.restAfterSeconds),
-      })),
-    }));
+    const definitions: EditTrainingDefinitionRequest[] = value.definitions.map(
+      (definition, definitionIndex) => ({
+        id: definition.id,
+        name: definition.name.trim(),
+        sequenceNumber: definitionIndex + 1,
+        segments: definition.segments.map((segment, segmentIndex) => ({
+          id: segment.id,
+          sequenceNumber: segmentIndex + 1,
+          distanceM: segment.distanceM!,
+          restAfterSeconds: parseRestDuration(segment.restAfterSeconds),
+        })),
+      }),
+    );
     return {
       name: value.name.trim(),
       trainingDate: value.trainingDate || null,
@@ -279,7 +313,9 @@ export class TrainingEditPage implements OnInit, PageWithForm {
 
   private handleUpdateError(error: unknown): void {
     if (!(error instanceof HttpErrorResponse)) {
-      this.errorMessage.set('Wystąpił nieoczekiwany błąd. Wprowadzone zmiany nie zostały utracone.');
+      this.errorMessage.set(
+        'Wystąpił nieoczekiwany błąd. Wprowadzone zmiany nie zostały utracone.',
+      );
       return;
     }
     const body = error.error as { detail?: string } | null;
@@ -291,8 +327,10 @@ export class TrainingEditPage implements OnInit, PageWithForm {
       this.errorMessage.set('Nie znaleziono treningu.');
     } else if (error.status === 409 || error.status === 400) {
       const detail = body?.detail;
-      this.errorMessage.set(this.translateBackendDetail(detail) ??
-        'Nie udało się zapisać zmian. Sprawdź formularz i spróbuj ponownie.');
+      this.errorMessage.set(
+        this.translateBackendDetail(detail) ??
+          'Nie udało się zapisać zmian. Sprawdź formularz i spróbuj ponownie.',
+      );
     } else {
       this.errorMessage.set('Nie udało się zapisać zmian. Wprowadzone dane nie zostały utracone.');
     }

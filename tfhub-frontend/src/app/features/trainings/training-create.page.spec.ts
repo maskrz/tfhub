@@ -5,7 +5,10 @@ import { signal } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AthletesApiService } from '../athletes/athletes-api.service';
-import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
+import {
+  TrainingGroup,
+  TrainingGroupsApiService,
+} from '../training-groups/training-groups-api.service';
 import { TrainingCreatePage } from './training-create.page';
 import { CreateTrainingRequest, CreateTrainingResponse } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
@@ -25,14 +28,33 @@ describe('TrainingCreatePage', () => {
   };
 
   async function createPage(
-    createLoader: (request: CreateTrainingRequest) => Observable<CreateTrainingResponse> = () => of({ id: 77 }),
+    createLoader: (request: CreateTrainingRequest) => Observable<CreateTrainingResponse> = () =>
+      of({ id: 77 }),
   ): Promise<void> {
     groupsApi = { getAssigned: vi.fn(() => of(groups)) };
     athletesApi = {
-      getTrainable: vi.fn(() => of([
-        { id: 1, firstName: 'Alex', lastName: 'Runner', birthYear: 2000, gender: 'MALE', active: true, canTrain: true },
-        { id: 2, firstName: 'Sam', lastName: 'Runner', birthYear: 2001, gender: 'MALE', active: true, canTrain: true },
-      ])),
+      getTrainable: vi.fn(() =>
+        of([
+          {
+            id: 1,
+            firstName: 'Alex',
+            lastName: 'Runner',
+            birthYear: 2000,
+            gender: 'MALE',
+            active: true,
+            canTrain: true,
+          },
+          {
+            id: 2,
+            firstName: 'Sam',
+            lastName: 'Runner',
+            birthYear: 2001,
+            gender: 'MALE',
+            active: true,
+            canTrain: true,
+          },
+        ]),
+      ),
     };
     trainingsApi = {
       create: vi.fn(createLoader),
@@ -52,7 +74,9 @@ describe('TrainingCreatePage', () => {
               authenticated: true,
               userId: 1,
               username: 'coach',
-              firstName: null, lastName: null, roles: ['COACH'],
+              firstName: null,
+              lastName: null,
+              roles: ['COACH'],
               athleteId: null,
             }),
           },
@@ -87,7 +111,9 @@ describe('TrainingCreatePage', () => {
   }
 
   function selectAssignmentType(assignmentType: 'GROUP' | 'ATHLETES'): void {
-    const select = fixture.nativeElement.querySelector('#training-assignment-type') as HTMLSelectElement;
+    const select = fixture.nativeElement.querySelector(
+      '#training-assignment-type',
+    ) as HTMLSelectElement;
     select.value = assignmentType;
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -101,11 +127,15 @@ describe('TrainingCreatePage', () => {
   }
 
   function enterDefinition(definitionIndex: number, name: string, distance: string): void {
-    const definition = fixture.nativeElement.querySelectorAll('.definition-card')[definitionIndex] as HTMLElement;
+    const definition = fixture.nativeElement.querySelectorAll('.definition-card')[
+      definitionIndex
+    ] as HTMLElement;
     const nameInput = definition.querySelector('input[id^="definition-name-"]') as HTMLInputElement;
     nameInput.value = name;
     nameInput.dispatchEvent(new Event('input'));
-    const distanceInput = definition.querySelector('input[id^="segment-distance-"]') as HTMLInputElement;
+    const distanceInput = definition.querySelector(
+      'input[id^="segment-distance-"]',
+    ) as HTMLInputElement;
     distanceInput.value = distance;
     distanceInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -130,14 +160,18 @@ describe('TrainingCreatePage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     enterDefinition(0, 'Główna', '2147483648');
-    const restInput = fixture.nativeElement.querySelector('input[id^="segment-rest-"]') as HTMLInputElement;
+    const restInput = fixture.nativeElement.querySelector(
+      'input[id^="segment-rest-"]',
+    ) as HTMLInputElement;
     restInput.value = '35791395';
     restInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Dystans musi być dodatnią liczbą całkowitą.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Dystans musi być dodatnią liczbą całkowitą.',
+    );
     expect(fixture.nativeElement.textContent).toContain('Podaj przerwę');
     expect(trainingsApi.create).not.toHaveBeenCalled();
   });
@@ -167,7 +201,9 @@ describe('TrainingCreatePage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     enterDefinition(0, 'Główna', '400');
-    const restInput = fixture.nativeElement.querySelector('input[id^="segment-rest-"]') as HTMLInputElement;
+    const restInput = fixture.nativeElement.querySelector(
+      'input[id^="segment-rest-"]',
+    ) as HTMLInputElement;
     restInput.value = '1,5';
     restInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -182,11 +218,13 @@ describe('TrainingCreatePage', () => {
       name: 'Trening szybkościowy',
       trainingDate: '2026-11-11',
       trainingGroupId: 1,
-      definitions: [{
-        name: 'Główna',
-        sequenceNumber: 1,
-        segments: [{ sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 }],
-      }],
+      definitions: [
+        {
+          name: 'Główna',
+          sequenceNumber: 1,
+          segments: [{ sequenceNumber: 1, distanceM: 400, restAfterSeconds: 90 }],
+        },
+      ],
     });
     expect(navigate).toHaveBeenCalledWith(['/trainings', 77]);
   });
@@ -207,7 +245,9 @@ describe('TrainingCreatePage', () => {
     page.submit();
 
     const request = trainingsApi.create.mock.calls[0][0] as CreateTrainingRequest;
-    expect(request.definitions[0].segments.map((segment) => segment.restAfterSeconds)).toEqual([300, 45]);
+    expect(request.definitions[0].segments.map((segment) => segment.restAfterSeconds)).toEqual([
+      300, 45,
+    ]);
   });
 
   it('creates ordered FREE_TEXT sections without requiring tempo definitions', async () => {
@@ -288,8 +328,12 @@ describe('TrainingCreatePage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('#training-name').value).toBe('Trening szybkościowy');
-    expect(fixture.nativeElement.querySelector('input[id^="definition-name-"]').value).toBe('Główna');
+    expect(fixture.nativeElement.querySelector('#training-name').value).toBe(
+      'Trening szybkościowy',
+    );
+    expect(fixture.nativeElement.querySelector('input[id^="definition-name-"]').value).toBe(
+      'Główna',
+    );
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Nie udało się utworzyć treningu',
     );

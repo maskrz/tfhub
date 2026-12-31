@@ -7,7 +7,11 @@ import { TestsApiService } from './tests-api.service';
 import { TestFormModalComponent } from './test-form-modal.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
-import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
+import {
+  ActiveFilter,
+  StatusFilterComponent,
+  matchesActiveFilter,
+} from '../../shared/status-filter.component';
 
 @Component({
   imports: [FilterBarComponent, StatusFilterComponent, TestFormModalComponent, TestTabsComponent],
@@ -29,26 +33,30 @@ export class TestManagementPage implements OnInit {
   readonly isFormOpen = signal(false);
   readonly statusUpdatingId = signal<number | null>(null);
   readonly statusError = signal<string | null>(null);
-  readonly activeFilterCount = computed(() =>
-    [this.selectedCategory(), this.statusFilter() !== 'true'].filter(Boolean).length);
+  readonly activeFilterCount = computed(
+    () => [this.selectedCategory(), this.statusFilter() !== 'true'].filter(Boolean).length,
+  );
   readonly visibleTests = computed(() => {
     const query = this.query().trim().toLowerCase();
     const category = this.selectedCategory();
     const direction = this.sortDirection() === 'asc' ? 1 : -1;
-    return this.allTests().filter(
-      (test) =>
-        matchesActiveFilter(this.statusFilter(), test.active) &&
-        (!query || test.name.toLowerCase().includes(query)) &&
-        (!category || test.category === category),
-    ).sort((left, right) => {
-      const leftValue = this.sortColumn() === 'name'
-        ? left.name
-        : this.categoryLabel(left.category);
-      const rightValue = this.sortColumn() === 'name'
-        ? right.name
-        : this.categoryLabel(right.category);
-      return leftValue.localeCompare(rightValue, 'pl', { sensitivity: 'base', numeric: true }) * direction;
-    });
+    return this.allTests()
+      .filter(
+        (test) =>
+          matchesActiveFilter(this.statusFilter(), test.active) &&
+          (!query || test.name.toLowerCase().includes(query)) &&
+          (!category || test.category === category),
+      )
+      .sort((left, right) => {
+        const leftValue =
+          this.sortColumn() === 'name' ? left.name : this.categoryLabel(left.category);
+        const rightValue =
+          this.sortColumn() === 'name' ? right.name : this.categoryLabel(right.category);
+        return (
+          leftValue.localeCompare(rightValue, 'pl', { sensitivity: 'base', numeric: true }) *
+          direction
+        );
+      });
   });
 
   private readonly api = inject(TestsApiService);
@@ -70,7 +78,7 @@ export class TestManagementPage implements OnInit {
 
   sortBy(column: 'name' | 'category'): void {
     if (this.sortColumn() === column) {
-      this.sortDirection.update((direction) => direction === 'asc' ? 'desc' : 'asc');
+      this.sortDirection.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
       return;
     }
     this.sortColumn.set(column);

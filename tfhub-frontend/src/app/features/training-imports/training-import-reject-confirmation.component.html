@@ -1,11 +1,17 @@
-<dialog #dialog class="modal modal--small" aria-labelledby="reject-import-title" (cancel)="$event.preventDefault(); cancel()">
+<dialog
+  #dialog
+  class="modal modal--small"
+  aria-labelledby="reject-import-title"
+  (cancel)="$event.preventDefault(); cancel()"
+>
   <header class="modal-header">
     <h2 id="reject-import-title">Odrzucić import?</h2>
   </header>
 
   <div class="modal-content">
     <p class="confirmation-message">
-      Import nr {{ importId() }} zostanie zamknięty bez tworzenia treningu. Po 30 dniach zostanie trwale usunięty razem ze zdjęciem.
+      Import nr {{ importId() }} zostanie zamknięty bez tworzenia treningu. Po 30 dniach zostanie
+      trwale usunięty razem ze zdjęciem.
     </p>
 
     @if (errorMessage(); as message) {
@@ -14,8 +20,20 @@
   </div>
 
   <footer class="modal-footer">
-    <button type="button" class="button button--secondary" [disabled]="rejecting()" (click)="cancel()">Anuluj</button>
-    <button type="button" class="button button--danger" [disabled]="rejecting()" (click)="confirm()">
+    <button
+      type="button"
+      class="button button--secondary"
+      [disabled]="rejecting()"
+      (click)="cancel()"
+    >
+      Anuluj
+    </button>
+    <button
+      type="button"
+      class="button button--danger"
+      [disabled]="rejecting()"
+      (click)="confirm()"
+    >
       {{ rejecting() ? 'Odrzucanie...' : 'Odrzuć import' }}
     </button>
   </footer>

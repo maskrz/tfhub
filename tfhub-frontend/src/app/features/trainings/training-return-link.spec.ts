@@ -22,10 +22,12 @@ describe('trainingReturnLink', () => {
     [null, '/trainings', '← Wróć do treningów'],
   ])('leads back from %s to %s', async (previous, url, label) => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([
-        { path: 'trainings/:id/edit', component: FormPage },
-        { path: '**', component: OtherPage },
-      ])],
+      providers: [
+        provideRouter([
+          { path: 'trainings/:id/edit', component: FormPage },
+          { path: '**', component: OtherPage },
+        ]),
+      ],
     });
     const harness = await RouterTestingHarness.create();
     if (previous) await harness.navigateByUrl(previous);

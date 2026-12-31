@@ -23,7 +23,10 @@ describe('RowMenuComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     const trigger = host.querySelector('.trigger') as HTMLButtonElement;
     const item = () => host.querySelector('.row-menu-item') as HTMLButtonElement | null;
-    const open = () => { trigger.click(); fixture.detectChanges(); };
+    const open = () => {
+      trigger.click();
+      fixture.detectChanges();
+    };
     return { fixture, host, trigger, item, open };
   }
 

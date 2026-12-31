@@ -5,7 +5,9 @@ import { TestingSessionsApiService } from './testing-sessions-api.service';
 
 describe('TestingSessionsApiService', () => {
   it('deletes the selected session', () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     const http = TestBed.inject(HttpTestingController);
     TestBed.inject(TestingSessionsApiService).delete(42).subscribe();
     const request = http.expectOne('/api/testing-sessions/42');
@@ -15,7 +17,9 @@ describe('TestingSessionsApiService', () => {
   });
 
   it('sends a free-text participant without an athlete ID', () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     const http = TestBed.inject(HttpTestingController);
     TestBed.inject(TestingSessionsApiService).addGuest(42, 'Jan Gość').subscribe();
     const request = http.expectOne('/api/testing-sessions/42/participants');

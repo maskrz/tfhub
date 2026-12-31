@@ -18,7 +18,10 @@ export class ResultsApiService {
 
   /** `offset` and `limit` count groups of one date and test, not single results. */
   search(filters: ResultFilters, offset: number, limit: number): Observable<ResultPage> {
-    let params = new HttpParams().set('offset', offset).set('limit', limit).set('oldestFirst', filters.oldestFirst);
+    let params = new HttpParams()
+      .set('offset', offset)
+      .set('limit', limit)
+      .set('oldestFirst', filters.oldestFirst);
     for (const name of ['query', 'athleteId', 'testId', 'fromDate', 'toDate', 'type'] as const) {
       if (filters[name]) params = params.set(name, filters[name]);
     }
@@ -39,7 +42,9 @@ export class ResultsApiService {
     return this.http.put<ResultResponse>(`/api/results/${id}`, request);
   }
 
-  createMultipleResults(request: CreateMultipleResultsRequest): Observable<CreateMultipleResultsResponse> {
+  createMultipleResults(
+    request: CreateMultipleResultsRequest,
+  ): Observable<CreateMultipleResultsResponse> {
     return this.http.post<CreateMultipleResultsResponse>('/api/results/batch', request);
   }
 

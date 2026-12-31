@@ -47,8 +47,9 @@ export class TrainingCalendarComponent {
   readonly weekdays = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
   readonly monthLabel = computed(() => {
     const [year, month] = this.month().split('-').map(Number);
-    return new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' })
-      .format(new Date(year, month - 1, 1));
+    return new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' }).format(
+      new Date(year, month - 1, 1),
+    );
   });
   readonly cells = computed<Array<CalendarDayCell | null>>(() => {
     const [year, month] = this.month().split('-').map(Number);

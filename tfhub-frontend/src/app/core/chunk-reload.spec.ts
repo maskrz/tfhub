@@ -10,7 +10,9 @@ describe('reloadAfterDeployment', () => {
   it('reloads when a page file is missing, but not repeatedly', () => {
     vi.useFakeTimers();
     const open = vi.fn();
-    const error = failure('Failed to fetch dynamically imported module: http://localhost/chunk-ABC.js');
+    const error = failure(
+      'Failed to fetch dynamically imported module: http://localhost/chunk-ABC.js',
+    );
     reloadAfterDeployment(error, open);
     reloadAfterDeployment(error, open);
     expect(open).toHaveBeenCalledOnce();

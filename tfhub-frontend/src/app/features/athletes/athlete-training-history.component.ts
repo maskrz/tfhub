@@ -26,20 +26,41 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
   /** The whole history; the filters only choose what is shown. */
   readonly history = signal<AthleteTrainingHistory[]>([]);
   readonly selectedDistances = signal<number[]>([]);
-  readonly filterError = computed(() => this.fromDate() && this.toDate() && this.fromDate() > this.toDate()
-    ? 'Data początkowa nie może być późniejsza niż data końcowa.'
-    : this.distances().length > 0 && this.selectedDistances().length === 0 ? 'Wybierz co najmniej jeden dystans.' : null);
-  readonly visibleHistory = computed(() => this.history().filter((training) =>
-    (!this.fromDate() || training.trainingDate >= this.fromDate())
-    && (!this.toDate() || training.trainingDate <= this.toDate())
-    && (this.distances().length === 0 || this.allSelected() || this.visibleSegments(training).length > 0)));
-  readonly activeFilterCount = computed(() =>
-    [this.fromDate() || this.toDate(), this.distances().length > 0 && !this.allSelected()].filter(Boolean).length);
-  readonly distances = computed(() => [...new Set(
-    this.history().flatMap((training) => training.segments.map((segment) => segment.distanceM)),
-  )].sort((a, b) => a - b));
-  readonly allSelected = computed(() =>
-    this.distances().length > 0 && this.distances().every((distance) => this.selectedDistances().includes(distance)));
+  readonly filterError = computed(() =>
+    this.fromDate() && this.toDate() && this.fromDate() > this.toDate()
+      ? 'Data początkowa nie może być późniejsza niż data końcowa.'
+      : this.distances().length > 0 && this.selectedDistances().length === 0
+        ? 'Wybierz co najmniej jeden dystans.'
+        : null,
+  );
+  readonly visibleHistory = computed(() =>
+    this.history().filter(
+      (training) =>
+        (!this.fromDate() || training.trainingDate >= this.fromDate()) &&
+        (!this.toDate() || training.trainingDate <= this.toDate()) &&
+        (this.distances().length === 0 ||
+          this.allSelected() ||
+          this.visibleSegments(training).length > 0),
+    ),
+  );
+  readonly activeFilterCount = computed(
+    () =>
+      [this.fromDate() || this.toDate(), this.distances().length > 0 && !this.allSelected()].filter(
+        Boolean,
+      ).length,
+  );
+  readonly distances = computed(() =>
+    [
+      ...new Set(
+        this.history().flatMap((training) => training.segments.map((segment) => segment.distanceM)),
+      ),
+    ].sort((a, b) => a - b),
+  );
+  readonly allSelected = computed(
+    () =>
+      this.distances().length > 0 &&
+      this.distances().every((distance) => this.selectedDistances().includes(distance)),
+  );
   private readonly api = inject(AthletesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private requestId = 0;
@@ -63,7 +84,11 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
   setQuickRange(months: number): void {
     const today = new Date();
     const lastDay = new Date(today.getFullYear(), today.getMonth() - months + 1, 0).getDate();
-    const start = new Date(today.getFullYear(), today.getMonth() - months, Math.min(today.getDate(), lastDay));
+    const start = new Date(
+      today.getFullYear(),
+      today.getMonth() - months,
+      Math.min(today.getDate(), lastDay),
+    );
     this.fromDate.set(this.dateValue(start));
     this.toDate.set(this.dateValue(today));
   }
@@ -76,9 +101,11 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
   toggleDistance(distance: number, event: Event): void {
     const checkbox = event.target;
     if (!(checkbox instanceof HTMLInputElement)) return;
-    this.selectedDistances.update((selected) => checkbox.checked
-      ? [...selected.filter((value) => value !== distance), distance]
-      : selected.filter((value) => value !== distance));
+    this.selectedDistances.update((selected) =>
+      checkbox.checked
+        ? [...selected.filter((value) => value !== distance), distance]
+        : selected.filter((value) => value !== distance),
+    );
   }
 
   toggleAll(): void {
@@ -92,21 +119,31 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
 
   statusLabel(segment: AthleteTrainingHistorySegment): string {
     switch (segment.status) {
-      case 'PENDING': return 'Oczekuje na uzupełnienie';
-      case 'COMPLETED_WITHOUT_RESULT': return 'Ukończono bez wyniku';
-      case 'NOT_COMPLETED': return 'Nie ukończono';
-      case 'RECORDED': return 'Zapisany czas';
+      case 'PENDING':
+        return 'Oczekuje na uzupełnienie';
+      case 'COMPLETED_WITHOUT_RESULT':
+        return 'Ukończono bez wyniku';
+      case 'NOT_COMPLETED':
+        return 'Nie ukończono';
+      case 'RECORDED':
+        return 'Zapisany czas';
     }
   }
 
   resultLabel(segment: AthleteTrainingHistorySegment): string {
     switch (segment.status) {
-      case 'PENDING': return '';
-      case 'COMPLETED_WITHOUT_RESULT': return 'X';
-      case 'NOT_COMPLETED': return '–';
+      case 'PENDING':
+        return '';
+      case 'COMPLETED_WITHOUT_RESULT':
+        return 'X';
+      case 'NOT_COMPLETED':
+        return '–';
       case 'RECORDED':
         if (segment.measuredResult === null) return '';
-        return formatResult(segment.measuredResult, Math.round(segment.measuredResult * 1000) % 10 === 0 ? 2 : 3);
+        return formatResult(
+          segment.measuredResult,
+          Math.round(segment.measuredResult * 1000) % 10 === 0 ? 2 : 3,
+        );
     }
   }
 
@@ -120,26 +157,34 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
     const requestId = ++this.requestId;
     this.loading.set(true);
     this.error.set(null);
-    this.api.getTrainingHistory(this.athleteId, {}).pipe(
-      take(1),
-      catchError((error: unknown) => {
-        if (requestId === this.requestId) {
-          this.error.set(error instanceof HttpErrorResponse && error.status === 401
-            ? 'Sesja wygasła lub użytkownik nie jest zalogowany.'
-            : 'Nie udało się pobrać historii treningów. Spróbuj ponownie.');
-        }
-        return EMPTY;
-      }),
-      finalize(() => {
-        if (requestId === this.requestId) this.loading.set(false);
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((history) => {
-      if (requestId !== this.requestId) return;
-      this.history.set([...history].sort((a, b) =>
-        b.trainingDate.localeCompare(a.trainingDate) || b.trainingId - a.trainingId));
-      this.selectedDistances.set([...this.distances()]);
-      this.loaded.set(true);
-    });
+    this.api
+      .getTrainingHistory(this.athleteId, {})
+      .pipe(
+        take(1),
+        catchError((error: unknown) => {
+          if (requestId === this.requestId) {
+            this.error.set(
+              error instanceof HttpErrorResponse && error.status === 401
+                ? 'Sesja wygasła lub użytkownik nie jest zalogowany.'
+                : 'Nie udało się pobrać historii treningów. Spróbuj ponownie.',
+            );
+          }
+          return EMPTY;
+        }),
+        finalize(() => {
+          if (requestId === this.requestId) this.loading.set(false);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((history) => {
+        if (requestId !== this.requestId) return;
+        this.history.set(
+          [...history].sort(
+            (a, b) => b.trainingDate.localeCompare(a.trainingDate) || b.trainingId - a.trainingId,
+          ),
+        );
+        this.selectedDistances.set([...this.distances()]);
+        this.loaded.set(true);
+      });
   }
 }

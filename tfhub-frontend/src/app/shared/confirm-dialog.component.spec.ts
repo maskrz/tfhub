@@ -3,7 +3,12 @@ import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { ConfirmQuestion, ConfirmService } from './confirm.service';
 
 describe('ConfirmDialogComponent', () => {
-  const question: ConfirmQuestion = { title: 'Usunąć wynik?', message: 'Nie można tego cofnąć.', confirmLabel: 'Usuń wynik', danger: true };
+  const question: ConfirmQuestion = {
+    title: 'Usunąć wynik?',
+    message: 'Nie można tego cofnąć.',
+    confirmLabel: 'Usuń wynik',
+    danger: true,
+  };
 
   function open() {
     const fixture = TestBed.createComponent(ConfirmDialogComponent);
