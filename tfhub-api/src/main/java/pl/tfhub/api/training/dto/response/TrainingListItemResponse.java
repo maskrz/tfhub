@@ -25,9 +25,4 @@ public record TrainingListItemResponse(
         this(id, name, trainingDate, trainingGroup, definitionCount, participantCount, status, trainingType,
                 assignmentType, assignedAthleteCount, false);
     }
-
-    public TrainingListItemResponse manageable() {
-        return new TrainingListItemResponse(id, name, trainingDate, trainingGroup, definitionCount, participantCount,
-                status, trainingType, assignmentType, assignedAthleteCount, true);
-    }
 }

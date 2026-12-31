@@ -172,6 +172,16 @@ If the user has no sessions matching the requested status, the operation returns
 15. Unauthorized users cannot retrieve the training list.
 16. Optional month retrieval returns only dated sessions in the requested month, optionally including undated sessions, while preserving the same role and group visibility rules.
 
+## Trainings of the main panel
+
+`GET /api/trainings/due?date=YYYY-MM-DD` returns only what the main panel shows, with the same visibility rules:
+
+- `today` – visible planned trainings dated on `date` (the user's local date, required);
+- `overdue` – the five most recent planned trainings before `date` that the current user can manage; always empty for users who are not coaches;
+- `overdueCount` – the number of all such overdue trainings.
+
+Optional repeated `groupIds` limit all three to trainings of those groups; trainings of single athletes have no group and are then left out.
+
 ## Management flag
 
 The response contains `canManage`: true only when the current user is a COACH of the training's group (or of at least one selected athlete's current group). ADMIN access is read-only. Users holding several roles receive the combined visibility of those roles.

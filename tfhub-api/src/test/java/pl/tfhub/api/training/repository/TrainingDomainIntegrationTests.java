@@ -435,6 +435,45 @@ class TrainingDomainIntegrationTests {
     }
 
     @Test
+    void dueTrainingsHoldTodayForEveryReaderAndOverdueOnesOnlyForTheirCoach() {
+        LocalDate today = LocalDate.parse("2026-05-10");
+        long otherGroup = TestData.insertGroup(jdbcTemplate, "Due group");
+        long ownToday = insertTraining("Own today", 1, today);
+        long otherToday = insertTraining("Other today", otherGroup, today);
+        insertTraining("Tomorrow", 1, today.plusDays(1));
+        insertTraining("Undated", 1, null);
+        List<Long> overdue = new java.util.ArrayList<>();
+        for (int days = 1; days <= 6; days++) {
+            overdue.add(insertTraining("Overdue " + days, 1, today.minusDays(days)));
+        }
+        long done = insertTraining("Done", 1, today.minusDays(1));
+        jdbcTemplate.update("UPDATE training_sessions SET status = 'COMPLETED' WHERE id = ?", done);
+        long otherOverdue = insertTraining("Other overdue", otherGroup, today.minusDays(20));
+
+        authenticate(99, UserRole.ADMIN, "admin");
+        var admin = trainingQueryService.dueTrainings(today, null);
+        assertEquals(List.of(otherToday, ownToday), admin.today().stream().map(item -> item.id()).toList());
+        assertFalse(admin.today().getFirst().canManage());
+        assertTrue(admin.overdue().isEmpty());
+        assertEquals(0, admin.overdueCount());
+
+        long coachId = insertUser("due-coach", "COACH");
+        jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (?, 1)", coachId);
+        authenticate(coachId, UserRole.COACH, "due-coach");
+        var coach = trainingQueryService.dueTrainings(today, List.of());
+        assertEquals(List.of(ownToday), coach.today().stream().map(item -> item.id()).toList());
+        assertTrue(coach.today().getFirst().canManage());
+        assertEquals(overdue.subList(0, 5), coach.overdue().stream().map(item -> item.id()).toList());
+        assertEquals(6, coach.overdueCount());
+
+        jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (?, ?)", coachId, otherGroup);
+        var filtered = trainingQueryService.dueTrainings(today, List.of(otherGroup));
+        assertEquals(List.of(otherToday), filtered.today().stream().map(item -> item.id()).toList());
+        assertEquals(List.of(otherOverdue), filtered.overdue().stream().map(item -> item.id()).toList());
+        assertEquals(1, filtered.overdueCount());
+    }
+
+    @Test
     void calendarMonthQueryFiltersDatesAndPreservesCoachGroupVisibility() {
         long monthStart = insertTraining("Month start", 1, LocalDate.parse("2026-01-01"));
         long monthEnd = insertTraining("Month end", 1, LocalDate.parse("2026-01-31"));

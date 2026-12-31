@@ -403,6 +403,18 @@ class TrainingControllerTests {
     }
 
     @Test
+    void returnsTrainingsOfTheMainPanelAndRequiresAValidDate() throws Exception {
+        when(trainingQueryService.dueTrainings(LocalDate.parse("2026-12-31"), List.of(3L, 4L)))
+                .thenReturn(new pl.tfhub.api.training.dto.response.DueTrainingsResponse(List.of(), List.of(), 7));
+
+        mockMvc.perform(get("/api/trainings/due").param("date", "2026-12-31").param("groupIds", "3", "4"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"today\":[],\"overdue\":[],\"overdueCount\":7}", true));
+        mockMvc.perform(get("/api/trainings/due")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/trainings/due").param("date", "31.12.2026")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void includesCompletedTrainingsWhenRequested() throws Exception {
         when(trainingQueryService.listTrainings(true, null)).thenReturn(List.of(
                 new TrainingListItemResponse(8, "Archived", LocalDate.parse("2026-11-09"),

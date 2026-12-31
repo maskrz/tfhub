@@ -14,7 +14,6 @@ Ideas that were left for later during the project review and the UI work (Decemb
 | # | Improvement | Why | Size |
 | --- | --- | --- | --- |
 | 1.1 | **Pagination** of results, trainings, athletes and testing sessions | Every list is downloaded whole and filtered in the browser. See below. | L |
-| 1.4 | **Small query for main panel trainings** | The panel downloads all planned trainings to show today's and overdue ones. Needed at the latest together with 1.1. | S |
 
 ### 1.1 Pagination
 

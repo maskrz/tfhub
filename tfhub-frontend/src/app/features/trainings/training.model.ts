@@ -274,3 +274,10 @@ export interface CompleteTrainingRequest {
   update: UpdateTrainingParticipationRequest[];
   removeParticipationIds: number[];
 }
+
+/** What the main panel shows: planned trainings of one day and the most recent overdue ones. */
+export interface DueTrainings {
+  today: TrainingListItem[];
+  overdue: TrainingListItem[];
+  overdueCount: number;
+}

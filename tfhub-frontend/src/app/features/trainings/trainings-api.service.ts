@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -9,6 +9,7 @@ import {
   EditTrainingRequest,
   EditFreeTextTrainingRequest,
   TrainingDetails,
+  DueTrainings,
   TrainingListItem,
   TrainingType,
   UpdateTrainingResponse,
@@ -30,6 +31,13 @@ export class TrainingsApiService {
     return this.http.get<TrainingListItem[]>('/api/trainings', {
       params,
     });
+  }
+
+  /** Planned trainings of the given day and the most recent overdue ones. */
+  getDue(date: string, groupIds: number[] = []): Observable<DueTrainings> {
+    let params = new HttpParams().set('date', date);
+    for (const groupId of groupIds) params = params.append('groupIds', groupId);
+    return this.http.get<DueTrainings>('/api/trainings/due', { params });
   }
 
   getCalendarMonth(month: string): Observable<TrainingListItem[]> {

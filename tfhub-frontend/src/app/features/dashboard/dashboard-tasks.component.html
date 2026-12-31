@@ -1,4 +1,4 @@
-@for (session of sessions.items() ?? []; track session.id) {
+@for (session of sessions.data() ?? []; track session.id) {
   <section class="task-card task-card--running" aria-label="Trwająca sesja z matą">
     <div class="task-info">
       <h2>Trwająca sesja z matą</h2>
@@ -21,11 +21,9 @@
       <span>Nie udało się pobrać treningów.</span>
       <button type="button" class="button button--secondary" (click)="trainings.load()">Spróbuj ponownie</button>
     </div>
-  } @else if (trainings.items() === null) {
-    <p role="status">Ładowanie treningów…</p>
-  } @else {
+  } @else if (trainings.data(); as due) {
     <ul>
-      @for (training of todayTrainings(); track training.id) {
+      @for (training of due.today; track training.id) {
         <li>
           <div class="task-info">
             <a [routerLink]="['/trainings', training.id]">{{ training.name }}</a>
@@ -43,17 +41,20 @@
         <li class="task-empty">Brak zaplanowanych treningów na dziś.</li>
       }
     </ul>
+  } @else {
+    <p role="status">Ładowanie treningów…</p>
   }
 </section>
 
-@if (overdueTrainings().length > 0) {
+@if (!trainings.failed() && trainings.data(); as due) {
+  @if (due.overdueCount > 0) {
   <section class="task-card" aria-labelledby="overdue-heading">
     <div class="task-heading">
-      <h2 id="overdue-heading">Zaległe ({{ overdueTrainings().length }})</h2>
+      <h2 id="overdue-heading">Zaległe ({{ due.overdueCount }})</h2>
       <a routerLink="/trainings" [queryParams]="{ status: 'PLANNED' }">Wszystkie planowane treningi →</a>
     </div>
     <ul>
-      @for (training of shownOverdue(); track training.id) {
+      @for (training of due.overdue; track training.id) {
         <li>
           <div class="task-info">
             <a [routerLink]="['/trainings', training.id]">{{ training.name }}</a>
@@ -70,6 +71,7 @@
       }
     </ul>
   </section>
+  }
 }
 
 @if (imports.failed()) {

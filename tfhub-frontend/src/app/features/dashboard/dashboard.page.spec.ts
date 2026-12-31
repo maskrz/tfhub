@@ -71,7 +71,7 @@ describe('DashboardPage', () => {
         { provide: StatisticsApiService, useValue: statistics },
         { provide: AthletesApiService, useValue: athletesApi },
         { provide: TestsApiService, useValue: testsApi },
-        { provide: TrainingsApiService, useValue: { getAll: () => of([]) } },
+        { provide: TrainingsApiService, useValue: { getDue: () => of({ today: [], overdue: [], overdueCount: 0 }) } },
         { provide: TrainingImportsApiService, useValue: { getActive: () => of([]) } },
         { provide: TestingSessionsApiService, useValue: { running: () => of([]) } },
         provideRouter([]),

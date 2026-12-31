@@ -1,6 +1,7 @@
 package pl.tfhub.api.training.controller;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import jakarta.validation.Valid;
@@ -37,6 +38,7 @@ import pl.tfhub.api.training.dto.request.CompleteTrainingRequest;
 import pl.tfhub.api.training.dto.request.CreateFreeTextTrainingRequest;
 import pl.tfhub.api.training.dto.request.EditFreeTextTrainingRequest;
 import pl.tfhub.api.training.dto.response.CreateTrainingResponse;
+import pl.tfhub.api.training.dto.response.DueTrainingsResponse;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.dto.response.TrainingDetailsResponse;
 import pl.tfhub.api.training.dto.response.UpdateTrainingResponse;
@@ -138,6 +140,13 @@ public class TrainingController {
             return trainingQueryService.listTrainings(includeCompleted, trainingType, month, includeUndated);
         }
         return trainingQueryService.listTrainings(includeCompleted, trainingType);
+    }
+
+    @GetMapping("/due")
+    public DueTrainingsResponse dueTrainings(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) List<Long> groupIds) {
+        return trainingQueryService.dueTrainings(date, groupIds);
     }
 
     @GetMapping("/{trainingId}")

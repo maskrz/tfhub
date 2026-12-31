@@ -2,25 +2,21 @@ package pl.tfhub.api.training.service;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.training.dto.response.DueTrainingsResponse;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.training.repository.TrainingListRepository;
+import pl.tfhub.api.training.repository.TrainingListRepository.TrainingScope;
 import pl.tfhub.api.user.enums.UserRole;
 
 @Service
 public class TrainingQueryService {
 
-    private static final Comparator<TrainingListItemResponse> NEWEST_FIRST = Comparator
-            .comparing(TrainingListItemResponse::trainingDate,
-                    Comparator.nullsFirst(Comparator.<LocalDate>reverseOrder()))
-            .thenComparing(TrainingListItemResponse::id, Comparator.reverseOrder());
+    private static final int OVERDUE_LIMIT = 5;
 
     private final TrainingListRepository trainingListRepository;
     private final AccessScopeService accessScopeService;
@@ -43,21 +39,27 @@ public class TrainingQueryService {
             TrainingType trainingType,
             YearMonth month,
             boolean includeUndated) {
+        return trainingListRepository.find(currentScope(), includeCompleted, trainingType, month, includeUndated);
+    }
+
+    /** Planned trainings of the main panel: those of the given day, and the overdue ones the user can complete. */
+    @Transactional(readOnly = true)
+    public DueTrainingsResponse dueTrainings(LocalDate date, List<Long> groupIds) {
         var user = accessScopeService.currentUser();
-        Map<Long, TrainingListItemResponse> trainings = new LinkedHashMap<>();
-        if (user.hasRole(UserRole.ADMIN)) {
-            trainingListRepository.findAll(includeCompleted, trainingType, month, includeUndated)
-                    .forEach(training -> trainings.put(training.id(), training));
+        List<TrainingListItemResponse> today = trainingListRepository.findPlannedOn(currentScope(), date, groupIds);
+        if (!user.hasRole(UserRole.COACH)) {
+            return new DueTrainingsResponse(today, List.of(), 0);
         }
-        if (user.hasRole(UserRole.COACH)) {
-            trainingListRepository.findForCoach(user.id(), includeCompleted, trainingType, month, includeUndated)
-                    .forEach(training -> trainings.put(training.id(), training.manageable()));
-        }
-        if (user.hasRole(UserRole.ATHLETE)) {
-            trainingListRepository.findForAthlete(accessScopeService.currentAthleteId(),
-                            includeCompleted, trainingType, month, includeUndated)
-                    .forEach(training -> trainings.putIfAbsent(training.id(), training));
-        }
-        return trainings.values().stream().sorted(NEWEST_FIRST).toList();
+        return new DueTrainingsResponse(today,
+                trainingListRepository.findOverdue(user.id(), date, groupIds, OVERDUE_LIMIT),
+                trainingListRepository.countOverdue(user.id(), date, groupIds));
+    }
+
+    private TrainingScope currentScope() {
+        var user = accessScopeService.currentUser();
+        return new TrainingScope(
+                user.hasRole(UserRole.ADMIN),
+                user.hasRole(UserRole.COACH) ? user.id() : null,
+                user.hasRole(UserRole.ATHLETE) ? accessScopeService.currentAthleteId() : null);
     }
 }
