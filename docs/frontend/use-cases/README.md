@@ -14,7 +14,7 @@ Katalog opisuje funkcjonalność interfejsu. Kontrakty API i reguły biznesowe p
 
 ## Grupy treningowe
 
-Administratorzy zarządzają grupami w widoku „Konfiguracja” opisanym w
+Administratorzy zarządzają grupami w menu „Administracja”, w widoku opisanym w
 [FE-GROUP-001 Zarządzanie grupami](FE-GROUP-001-training-group-management.md).
 
 ## Testy (`FE-TEST`)
@@ -61,7 +61,7 @@ Administratorzy zarządzają grupami w widoku „Konfiguracja” opisanym w
 | FE-TRAINING-010 | [Akcje zbiorcze i wydruk](FE-TRAINING-010-bulk-actions-print.md) | Implemented |
 | FE-TRAINING-011 | [Eksport i import JSON](FE-TRAINING-011-export-import-trainings.md) | Implemented |
 
-## Sesje testowe z matą kontaktową
+## Sesje z matą kontaktową
 
 Widok sesji testowej umożliwia wybór testu i zawodników, połączenie maty,
 swobodne przełączanie zawodników oraz akceptację lub odrzucenie zapisanych
@@ -72,8 +72,8 @@ Przebieg oraz ograniczenia opisuje [projekt sesji testowych](../../backend/testi
 
 | ID | Use case | Status |
 |---|---|---|
-| FE-ACCOUNT-001 | [Zarządzanie kontami](FE-ACCOUNT-001-account-management.md) | Implemented |
-| FE-ACCOUNT-002 | [Aktywne sesje](FE-ACCOUNT-002-session-management.md) | Implemented |
+| FE-ACCOUNT-001 | [Konta](FE-ACCOUNT-001-account-management.md) | Implemented |
+| FE-ACCOUNT-002 | [Zalogowane urządzenia](FE-ACCOUNT-002-session-management.md) | Implemented |
 | FE-STATISTICS-001 | [Panel główny](FE-STATISTICS-001-dashboard.md) | Implemented |
 
 Konkurencje PZLA, wyniki zawodów w profilu zawodnika oraz kopia bazy danych są

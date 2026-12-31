@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { EMPTY, Subscription, catchError, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { AthleteResponse, Gender } from './athlete.model';
@@ -88,7 +88,6 @@ const chartColors = ['#2585d8', '#159c68', '#db8a2f', '#8558c7', '#d55252', '#25
     AthleteTrainingHistoryComponent,
     CompetitionResultFormComponent,
     ModalDialogDirective,
-    RouterLink,
   ],
   selector: 'app-athlete-profile-page',
   styleUrl: './athlete-profile.page.scss',
@@ -158,10 +157,6 @@ export class AthleteProfilePage implements OnInit {
   readonly canEditResults = computed(() => this.athlete()?.canTrain ?? false);
   readonly scaleGroupByTestId = signal<Map<number, number>>(new Map());
   readonly chart = computed(() => this.buildChart());
-  readonly canOpenGeneralTrainings = computed(() => {
-    const user = this.auth.currentUser();
-    return hasRole(user, 'ATHLETE') && user?.athleteId === this.athlete()?.id;
-  });
   readonly matrixRows = computed(() => {
     const rows = new Map<string, Map<number, MatrixCell[]>>();
     for (const result of this.history()) {

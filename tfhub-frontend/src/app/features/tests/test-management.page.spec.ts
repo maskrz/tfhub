@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
@@ -68,7 +71,11 @@ describe('TestManagementPage', () => {
     };
     await TestBed.configureTestingModule({
       imports: [TestManagementPage],
-      providers: [{ provide: TestsApiService, useValue: api }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { currentUser: signal({ roles: ['ADMIN'] }) } },
+        { provide: TestsApiService, useValue: api },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(TestManagementPage);
     fixture.detectChanges();
@@ -429,7 +436,7 @@ describe('TestManagementPage', () => {
   it('saves the selected code together with a new test', async () => {
     await createPage();
     openCreate();
-    expect(fixture.nativeElement.textContent).toContain('Kod testu specyficznego');
+    expect(fixture.nativeElement.textContent).toContain('Protokół maty');
     setTextInput('#test-name', 'Skok');
     setSelect('#test-unit', 'm');
     setSelect('#test-category', 'DISTANCE');

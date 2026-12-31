@@ -55,7 +55,7 @@
         [attr.aria-expanded]="resultsExpanded()"
         (click)="toggleResultsSection()"
       >
-        <span id="results-heading">Wyniki sprawdzianów</span>
+        <span id="results-heading">Wyniki testów</span>
         <span class="athlete-profile-section__icon" aria-hidden="true"></span>
       </button></h2>
 
@@ -420,11 +420,6 @@
       }
     </section>
     <app-athlete-training-history [athleteId]="athleteId" />
-    @if (canOpenGeneralTrainings()) {
-      <a class="button button--primary general-trainings-link" routerLink="/trainings">
-        Treningi ogólne <span aria-hidden="true">→</span>
-      </a>
-    }
   }
 </div>
 

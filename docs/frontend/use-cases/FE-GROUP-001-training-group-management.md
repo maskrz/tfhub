@@ -1,6 +1,6 @@
 # FE-GROUP-001 Zarządzanie grupami treningowymi
 
-Administrator otwiera „Grupy treningowe” w menu „Konfiguracja”. Widok pokazuje
+Administrator otwiera „Grupy treningowe” w menu „Administracja”. Widok pokazuje
 nazwę grupy, trenera głównego i pozostałych trenerów oraz umożliwia lokalne
 wyszukiwanie. Dodawanie i edycja odbywają się w dialogu z nazwą grupy, listą
 trenerów (konta z rolą COACH) i wyborem dokładnie jednego trenera głównego.

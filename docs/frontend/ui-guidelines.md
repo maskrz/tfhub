@@ -64,9 +64,21 @@ Główna nawigacja i przycisk „Menu” są widoczne tylko po zalogowaniu; mark
 
 Na wąskich ekranach przycisk „Menu” rozwija pionową nawigację z tymi samymi elementami zależnymi od roli, bez wymuszania poziomego przewijania strony. Wybór odnośnika lub kliknięcie poza menu zamyka nawigację; Escape zamyka najpierw otwarte podmenu, a następnie nawigację, przywracając fokus do odpowiedniego przycisku.
 
-Kolejność dla ADMIN to „Dashboard”, „Zawodnicy”, „Treningi”, „Sesje testowe”, „Wyniki” i menu „Konfiguracja” z pozycjami „Definicje sprawdzianów”, „Konkurencje PZLA”, „Grupy treningowe”, „Zarządzanie kontami” i „Kopia bazy danych”. Konto z kilkoma rolami ma jedno wspólne menu z pozycjami wszystkich ról. Bez roli ADMIN menu „Konfiguracja” jest niedostępne; każde konto z rolą ATHLETE ma odnośnik „Moje wyniki”. Przycisk konta pokazuje imię i nazwisko, a gdy ich brakuje – nazwę użytkownika. Menu użytkownika zawiera „Aktywne sesje”, „Zmiana hasła” i „Wyloguj”.
+Pozycje menu:
 
-Menu „Konfiguracja” otwiera się przyciskiem zarówno na komputerze, jak i w nawigacji mobilnej. Wybranie odnośnika, kliknięcie poza menu lub Escape zamyka je; Escape przywraca fokus do jego przycisku. W nawigacji mobilnej Escape zamyka najpierw menu „Konfiguracja”, a kolejne naciśnięcie zamyka nawigację. Dostęp do wszystkich pozycji pozostaje ograniczony do ADMIN.
+| Rola | Pozycje w kolejności |
+| --- | --- |
+| COACH | „Panel główny”, „Treningi”, „Testy”, „Zawodnicy” |
+| ADMIN | jak COACH oraz menu „Administracja”: „Konta”, „Grupy treningowe”, „Konkurencje PZLA”, „Kopie zapasowe” |
+| ATHLETE | „Mój profil”, „Moje treningi” |
+
+Konto z kilkoma rolami ma jedno wspólne menu; „Mój profil” jest wtedy na końcu, a „Moje treningi” pomija się, bo treningi są już w „Treningi”. Bez roli ADMIN menu „Administracja” jest niedostępne. Przycisk konta pokazuje imię i nazwisko, a gdy ich brakuje – nazwę użytkownika, oraz strzałkę. Menu użytkownika zawiera „Zalogowane urządzenia”, „Zmiana hasła” i „Wyloguj”. Na stronie logowania nagłówek nie pokazuje odnośnika „Zaloguj”.
+
+Pozycja „Testy” prowadzi do wyników i pozostaje zaznaczona na wszystkich trzech stronach działu. Pod nagłówkiem „Testy” strony te mają wspólne zakładki (`app-test-tabs`): „Wyniki” (`/results`), „Sesje z matą” (`/testing-sessions`) i tylko dla ADMIN „Definicje” (`/tests`). Pozycja „Treningi” jest zaznaczona także podczas weryfikacji importu.
+
+Nazwa w menu, nagłówek strony i tytuł karty przeglądarki muszą być zgodne. Używać słowa „test”, a nie „sprawdzian”.
+
+Menu „Administracja” otwiera się przyciskiem zarówno na komputerze, jak i w nawigacji mobilnej. Wybranie odnośnika, kliknięcie poza menu lub Escape zamyka je; Escape przywraca fokus do jego przycisku. W nawigacji mobilnej Escape zamyka najpierw menu „Administracja”, a kolejne naciśnięcie zamyka nawigację. Dostęp do wszystkich pozycji pozostaje ograniczony do ADMIN.
 
 ## 4. Stopka
 

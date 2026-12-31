@@ -1,7 +1,7 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <div>
-      <h1 id="page-title">Treningi</h1>
+      <h1 id="page-title">{{ hasStaffView ? 'Treningi' : 'Moje treningi' }}</h1>
     </div>
     @if (canCreateTrainings) {
       <div class="page-actions">
@@ -56,6 +56,7 @@
       </label>
     }
 
+    @if (hasStaffView) {
     <div class="filter-field group-filter">
       <span>Grupa treningowa</span>
       <app-multi-select-dropdown
@@ -67,6 +68,7 @@
         (selectedIdsChange)="onGroupIdsChange($event)"
       />
     </div>
+    }
 
     @if (view() === 'list') {
       <div class="date-range">
@@ -107,6 +109,7 @@
       </select>
     </label>
 
+    @if (hasStaffView) {
     <label class="filter-field type-filter">
       <span>Rodzaj treningu</span>
       <select
@@ -120,6 +123,7 @@
         <option value="FREE_TEXT">Trening ogólny</option>
       </select>
     </label>
+    }
   </div>
 
   @if (view() === 'list') {

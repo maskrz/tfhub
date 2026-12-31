@@ -60,6 +60,7 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 - Follow existing list sorting conventions where applicable.
 - Show `Bez daty` for undated plans. Undated sessions appear before dated sessions in both date-sort directions and are excluded while any date-range filter is active.
 - Provide a status filter with **Planowane**, **Zakończone**, and **Wszystkie statusy** options, following existing TFHUB status-filter patterns.
+- ATHLETE accounts see the page as **Moje treningi**, without the group and training-type filters, because they receive only their own FREE_TEXT trainings.
 - Provide a training-type filter for **Wszystkie typy**, **Trening tempowy**, and **Trening ogólny**.
 - Load completed trainings through UC-501's `includeCompleted` option; apply the selected status filter to the returned data.
 - Training search, filters and sorting do not hide or reorder active import rows.

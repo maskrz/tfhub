@@ -6,13 +6,13 @@ Allow authenticated users to view and revoke active sessions belonging to their 
 
 ## 2. Navigation and access
 
-- Add “Aktywne sesje” to the authenticated user's account menu.
+- Add “Zalogowane urządzenia” to the authenticated user's account menu.
 - The view is available to ADMIN, COACH, and ATHLETE accounts.
 - Protect the route with the existing authenticated route guard. Backend authorization remains authoritative.
 
 ## 3. Session list
 
-Display each session's creation time and last activity time, and clearly identify the current session.
+The view is titled “Zalogowane urządzenia” so that login sessions are not confused with contact-mat sessions. Display each session's creation time and last activity time, and clearly identify the current session.
 
 Requirements:
 

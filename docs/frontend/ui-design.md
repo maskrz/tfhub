@@ -17,7 +17,7 @@ TFHub powinien przypominać nowoczesny, sportowy panel trenerski: być czytelny,
 
 ## 3. Nawigacja
 
-Układ głównej nawigacji to „Dashboard”, „Zawodnicy”, „Treningi”, „Sesje testowe”, „Wyniki” i dostępna wyłącznie dla ADMIN „Konfiguracja” z pozycjami „Definicje sprawdzianów”, „Konkurencje PZLA”, „Grupy treningowe”, „Zarządzanie kontami” i „Kopia bazy danych”. Menu użytkownika zawiera „Aktywne sesje”, „Zmiana hasła” i „Wyloguj”. ATHLETE zachowuje „Moje wyniki”. Na telefonie te same dostępne dla roli pozycje są wyświetlane w rozwijanym menu.
+Układ głównej nawigacji opisują [wspólne wytyczne UI](ui-guidelines.md#3-nagłówek).
 
 ## 4. Wspólne komponenty i interakcje
 

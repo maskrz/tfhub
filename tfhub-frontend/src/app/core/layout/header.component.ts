@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { EMPTY, catchError, take } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { EMPTY, catchError, filter, map, take } from 'rxjs';
 import { displayName, hasRole, homeUrl, isStaff } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordModalComponent } from '../auth/change-password-modal.component';
@@ -22,28 +23,30 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
         <nav id="main-navigation" aria-label="Nawigacja główna"
           [class.navigation-open]="navigationOpen()" (click)="onNavigationClick($event)">
           @if (isStaff(account)) {
-            <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Dashboard</a>
-            <a routerLink="/athletes" routerLinkActive="active" ariaCurrentWhenActive="page">Zawodnicy</a>
-            <a routerLink="/trainings" routerLinkActive="active" ariaCurrentWhenActive="page">Treningi</a>
-            <a routerLink="/testing-sessions" routerLinkActive="active" ariaCurrentWhenActive="page">Sesje testowe</a>
-            <a routerLink="/results" routerLinkActive="active" ariaCurrentWhenActive="page">Wyniki</a>
+            <a routerLink="/dashboard" [class.active]="section() === 'dashboard'" [attr.aria-current]="section() === 'dashboard' ? 'page' : null">Panel główny</a>
+            <a routerLink="/trainings" [class.active]="section() === 'trainings'" [attr.aria-current]="section() === 'trainings' ? 'page' : null">Treningi</a>
+            <a routerLink="/results" [class.active]="section() === 'tests'" [attr.aria-current]="section() === 'tests' ? 'page' : null">Testy</a>
+            <a routerLink="/athletes" [class.active]="section() === 'athletes'" [attr.aria-current]="section() === 'athletes' ? 'page' : null">Zawodnicy</a>
           }
           @if (hasRole(account, 'ADMIN')) {
             <div class="management-menu" routerLinkActive="active">
               <button #managementButton type="button" class="management-toggle"
                 aria-controls="management-links" [attr.aria-expanded]="managementOpen()"
-                (click)="toggleManagement()">Konfiguracja <span aria-hidden="true">▾</span></button>
+                (click)="toggleManagement()">Administracja <span aria-hidden="true">▾</span></button>
               <div id="management-links" class="management-links" [hidden]="!managementOpen()">
-                <a routerLink="/tests" routerLinkActive="active" ariaCurrentWhenActive="page">Definicje sprawdzianów</a>
-                <a routerLink="/competition-events" routerLinkActive="active" ariaCurrentWhenActive="page">Konkurencje PZLA</a>
+                <a routerLink="/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Konta</a>
                 <a routerLink="/training-groups" routerLinkActive="active" ariaCurrentWhenActive="page">Grupy treningowe</a>
-                <a routerLink="/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Zarządzanie kontami</a>
-                <a routerLink="/database-backups" routerLinkActive="active" ariaCurrentWhenActive="page">Kopia bazy danych</a>
+                <a routerLink="/competition-events" routerLinkActive="active" ariaCurrentWhenActive="page">Konkurencje PZLA</a>
+                <a routerLink="/database-backups" routerLinkActive="active" ariaCurrentWhenActive="page">Kopie zapasowe</a>
               </div>
             </div>
           }
           @if (hasRole(account, 'ATHLETE') && account.athleteId !== null) {
-            <a [routerLink]="['/athletes', account.athleteId]" routerLinkActive="active" ariaCurrentWhenActive="page">Moje wyniki</a>
+            <a [routerLink]="['/athletes', account.athleteId]" [class.active]="section() === 'profile'"
+              [attr.aria-current]="section() === 'profile' ? 'page' : null">Mój profil</a>
+            @if (!isStaff(account)) {
+              <a routerLink="/trainings" [class.active]="section() === 'trainings'" [attr.aria-current]="section() === 'trainings' ? 'page' : null">Moje treningi</a>
+            }
           }
         </nav>
       }
@@ -57,11 +60,11 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
             [attr.aria-expanded]="menuOpen()"
             (click)="toggleMenu()"
           >
-            {{ displayName(account) }}
+            <span class="username__name">{{ displayName(account) }}</span> <span aria-hidden="true">▾</span>
           </button>
           @if (menuOpen()) {
             <div id="user-menu" class="user-menu" aria-label="Menu użytkownika">
-              <a routerLink="/sessions" routerLinkActive="active" (click)="menuOpen.set(false)">Aktywne sesje</a>
+              <a routerLink="/sessions" routerLinkActive="active" (click)="menuOpen.set(false)">Zalogowane urządzenia</a>
               <button type="button" (click)="openPasswordChange()">
                 Zmiana hasła
               </button>
@@ -69,14 +72,8 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
             </div>
           }
         </div>
-      } @else {
+      } @else if (section() !== 'login') {
         <a class="login-link" routerLink="/login">Zaloguj</a>
-        <span class="account" aria-label="Konto" title="Konto">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="4"></circle>
-          <path d="M4 21a8 8 0 0 1 16 0"></path>
-        </svg>
-        </span>
       }
     </header>
     @if (passwordChangeOpen()) {
@@ -165,31 +162,22 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
     }
     nav .management-links a:hover, nav .management-links a:focus-visible,
     nav .management-links a.active { background: #f2f4f8; color: #172033; }
-    .account {
-      align-items: center;
-      background: #66707c;
-      border-radius: 50%;
-      color: white;
-      display: flex;
-      height: 2.7rem;
-      justify-content: center;
-      width: 2.7rem;
-    }
     .account-menu { position: relative; }
     .username {
+      align-items: center;
       background: #35404e;
       border: 1px solid #596575;
       border-radius: .45rem;
       color: #fff;
       cursor: pointer;
+      display: flex;
       font: inherit;
       font-size: .9rem;
-      max-width: 12rem;
-      overflow: hidden;
+      gap: .4rem;
+      max-width: 14rem;
       padding: .55rem .75rem;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
+    .username__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .username:hover { background: #414e5e; }
     .username:focus-visible { outline: 2px solid var(--brand-on-dark); outline-offset: 2px; }
     .user-menu {
@@ -199,6 +187,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       box-shadow: 0 .7rem 2rem rgb(15 23 42 / 20%);
       display: grid;
       min-width: 11rem;
+      white-space: nowrap;
       padding: .35rem;
       position: absolute;
       right: 0;
@@ -230,14 +219,6 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       text-decoration: none;
     }
     .login-link { margin-left: auto; }
-    .account svg {
-      fill: none;
-      height: 1.6rem;
-      stroke: currentColor;
-      stroke-linecap: round;
-      stroke-width: 1.7;
-      width: 1.6rem;
-    }
     .success-toast {
       align-items: center;
       background: #edf8f0;
@@ -288,8 +269,7 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
       .management-menu.active .management-toggle { background: #35404e; border-left-color: var(--brand-on-dark); }
       .management-links { box-shadow: none; margin: .2rem .75rem .4rem; position: static; }
       .account-menu { flex: 0 1 auto; max-width: 35vw; min-width: 0; }
-      .username { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .account { flex-shrink: 0; }
+      .username { max-width: 100%; }
     }
   `,
 })
@@ -301,6 +281,23 @@ export class HeaderComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly element = inject(ElementRef<HTMLElement>);
   readonly user = this.auth.currentUser;
+  private readonly url = toSignal(this.router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+    map((event) => event.urlAfterRedirects),
+  ), { initialValue: this.router.url });
+  /** The menu item of the current page; some items cover several addresses. */
+  readonly section = computed(() => {
+    const path = this.url().split(/[?#]/, 1)[0];
+    if (path === `/athletes/${this.user()?.athleteId}`) return 'profile';
+    const first = path.split('/')[1];
+    switch (first) {
+      case 'results':
+      case 'testing-sessions':
+      case 'tests': return 'tests';
+      case 'training-imports': return 'trainings';
+      default: return first;
+    }
+  });
   readonly hasRole = hasRole;
   readonly isStaff = isStaff;
   readonly displayName = displayName;

@@ -19,10 +19,11 @@ import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-at
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 import { formatDate, formatValue } from '../../shared/format';
+import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 @Component({
   selector: 'app-testing-sessions-page',
-  imports: [FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
+  imports: [TestTabsComponent, FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
     TestingSessionEndConfirmationComponent,
     SearchableSelectDropdownComponent, MultiSelectDropdownComponent],
   templateUrl: './testing-sessions.page.html',
@@ -118,7 +119,7 @@ export class TestingSessionsPage implements OnInit {
         this.error.set(null);
         this.busy.set(true);
         const request = id !== null && (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))
-          ? throwError(() => new Error('Nieprawidłowy identyfikator sesji testowej.'))
+          ? throwError(() => new Error('Nieprawidłowy identyfikator sesji z matą.'))
           : forkJoin({
             sessions: id === null ? this.api.list() : this.api.get(Number(id)).pipe(map(session => [session])),
             athletes: this.athletesApi.getTrainable(),
@@ -286,7 +287,7 @@ export class TestingSessionsPage implements OnInit {
   deleted(id: number): void {
     this.sessions.update(sessions => sessions.filter(session => session.id !== id));
     this.sessionToDelete.set(null);
-    this.deletionMessage.set('Sesja testowa została usunięta.');
+    this.deletionMessage.set('Sesja z matą została usunięta.');
   }
   back(): void {
     this.run(async () => {

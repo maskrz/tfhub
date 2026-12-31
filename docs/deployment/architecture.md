@@ -217,7 +217,7 @@ considers orphaned, so retain an untouched copy of the image volume before any
 restore or startup with a different database state.
 
 The API creates an encrypted full database backup daily at 03:00 server local
-time and an ADMIN can also start one from **Konfiguracja → Kopia bazy danych**.
+time and an ADMIN can also start one from **Administracja → Kopie zapasowe**.
 Confirmed backups, including manual ones, are retained for the last 30 days and
 the last 12 months (one per day and one per month) under
 `tfhub-crypt:database-backups/` when the existing configured backup path is

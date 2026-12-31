@@ -18,7 +18,7 @@ export const routes: Routes = [
     path: 'sessions',
     loadComponent: () => import('./core/auth/session-management.page').then((module) => module.SessionManagementPage),
     canActivate: [authenticatedGuard],
-    title: 'Aktywne sesje',
+    title: 'Zalogowane urządzenia',
   },
   {
     path: 'dashboard',
@@ -30,7 +30,7 @@ export const routes: Routes = [
     path: 'tests',
     loadComponent: () => import('./features/tests/test-management.page').then((module) => module.TestManagementPage),
     canActivate: [adminGuard],
-    title: 'Testy',
+    title: 'Definicje testów',
   },
   {
     path: 'training-groups',
@@ -42,19 +42,19 @@ export const routes: Routes = [
     path: 'database-backups',
     loadComponent: () => import('./features/database-backups/database-backups.page').then((module) => module.DatabaseBackupsPage),
     canActivate: [adminGuard],
-    title: 'Kopia bazy danych',
+    title: 'Kopie zapasowe',
   },
   {
     path: 'competition-events',
     loadComponent: () => import('./features/competition/competition-events.page').then((module) => module.CompetitionEventsPage),
     canActivate: [adminGuard],
-    title: 'Konkurencje zawodów',
+    title: 'Konkurencje PZLA',
   },
   {
     path: 'accounts',
     loadComponent: () => import('./features/accounts/accounts.page').then((module) => module.AccountsPage),
     canActivate: [adminGuard],
-    title: 'Zarządzanie kontami',
+    title: 'Konta',
   },
   {
     path: 'athletes/:id',
@@ -72,19 +72,19 @@ export const routes: Routes = [
     path: 'results',
     loadComponent: () => import('./features/results/results.page').then((module) => module.ResultsPage),
     canActivate: [staffGuard],
-    title: 'Wyniki',
+    title: 'Wyniki testów',
   },
   {
     path: 'testing-sessions/:id',
     loadComponent: () => import('./features/testing-sessions/testing-sessions.page').then((module) => module.TestingSessionsPage),
     canActivate: [staffGuard],
-    title: 'Sesja testowa',
+    title: 'Sesja z matą',
   },
   {
     path: 'testing-sessions',
     loadComponent: () => import('./features/testing-sessions/testing-sessions.page').then((module) => module.TestingSessionsPage),
     canActivate: [staffGuard],
-    title: 'Sesje testowe',
+    title: 'Sesje z matą',
   },
   {
     path: 'training-imports/:id/review',

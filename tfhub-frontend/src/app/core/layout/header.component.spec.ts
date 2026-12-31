@@ -36,6 +36,8 @@ describe('HeaderComponent', () => {
           { path: 'login', component: RouteStubComponent },
           { path: 'dashboard', component: RouteStubComponent },
           { path: 'tests', component: RouteStubComponent },
+          { path: 'testing-sessions/:id', component: RouteStubComponent },
+          { path: 'training-imports/:id/review', component: RouteStubComponent },
           { path: 'competition-events', component: RouteStubComponent },
           { path: 'accounts', component: RouteStubComponent },
           { path: 'athletes/:id', component: RouteStubComponent },
@@ -70,7 +72,7 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.navigation-toggle')).toBeNull();
     expect(fixture.nativeElement.querySelector('.brand img')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.login-link')?.textContent).toContain('Zaloguj');
-    expect(fixture.nativeElement.textContent).not.toContain('Dashboard');
+    expect(fixture.nativeElement.textContent).not.toContain('Panel główny');
 
     auth.currentUser.set(coach);
     fixture.detectChanges();
@@ -130,7 +132,7 @@ describe('HeaderComponent', () => {
   });
 
   it('shows configuration only for administrators and keeps account actions in the user menu', () => {
-    expect(fixture.nativeElement.textContent).not.toContain('Zarządzanie kontami');
+    expect(fixture.nativeElement.textContent).not.toContain('Konta');
 
     auth.currentUser.set({
       authenticated: true,
@@ -143,7 +145,7 @@ describe('HeaderComponent', () => {
     fixture.detectChanges();
 
     const link = fixture.nativeElement.querySelector('nav a[href="/accounts"]') as HTMLAnchorElement;
-    expect(link.textContent?.trim()).toBe('Zarządzanie kontami');
+    expect(link.textContent?.trim()).toBe('Konta');
     fixture.nativeElement.querySelector('.username').click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#user-menu a[href="/accounts"]')).toBeNull();
@@ -161,7 +163,7 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('nav a[href="/accounts"]')).toBeNull();
   });
 
-  it('shows the training navigation link to staff accounts', () => {
+  it('shows trainings to staff and to athletes', () => {
     expect(fixture.nativeElement.querySelector('nav a[href="/trainings"]')?.textContent).toContain(
       'Treningi',
     );
@@ -174,7 +176,7 @@ describe('HeaderComponent', () => {
       athleteId: 2,
     });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('nav a[href="/trainings"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('nav a[href="/trainings"]')?.textContent).toContain('Moje treningi');
   });
 
   it('renders the approved order for staff and preserves the athlete profile link', () => {
@@ -182,27 +184,26 @@ describe('HeaderComponent', () => {
       fixture.nativeElement.querySelectorAll('nav > a, nav > .management-menu > button') as NodeListOf<HTMLElement>,
     ).map((item) => item.textContent?.trim().replace(/\s*▾$/, ''));
 
-    expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Sesje testowe', 'Wyniki']);
+    expect(navigationLabels()).toEqual(['Panel główny', 'Treningi', 'Testy', 'Zawodnicy']);
     auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
     fixture.detectChanges();
-    expect(navigationLabels()).toEqual(['Dashboard', 'Zawodnicy', 'Treningi', 'Sesje testowe', 'Wyniki', 'Konfiguracja']);
+    expect(navigationLabels()).toEqual(['Panel główny', 'Treningi', 'Testy', 'Zawodnicy', 'Administracja']);
     expect(Array.from(fixture.nativeElement.querySelectorAll('.management-links a') as NodeListOf<HTMLAnchorElement>)
       .map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
-      ['Definicje sprawdzianów', '/tests'],
-      ['Konkurencje PZLA', '/competition-events'],
+      ['Konta', '/accounts'],
       ['Grupy treningowe', '/training-groups'],
-      ['Zarządzanie kontami', '/accounts'],
-      ['Kopia bazy danych', '/database-backups'],
+      ['Konkurencje PZLA', '/competition-events'],
+      ['Kopie zapasowe', '/database-backups'],
     ]);
 
     auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ATHLETE'], athleteId: 2 });
     fixture.detectChanges();
-    expect(navigationLabels()).toEqual(['Moje wyniki']);
+    expect(navigationLabels()).toEqual(['Mój profil', 'Moje treningi']);
     expect(fixture.nativeElement.querySelector('nav a').getAttribute('href')).toBe('/athletes/2');
     expect(fixture.nativeElement.querySelector('.management-menu')).toBeNull();
   });
 
-  it.each(['/tests', '/competition-events', '/accounts'])(
+  it.each(['/competition-events', '/accounts'])(
     'marks configuration and its current link active for %s',
     async (url) => {
       auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
@@ -217,6 +218,30 @@ describe('HeaderComponent', () => {
       expect(link.getAttribute('aria-current')).toBe('page');
     },
   );
+
+  it.each([
+    ['/results', 'Testy'],
+    ['/testing-sessions/3', 'Testy'],
+    ['/tests', 'Testy'],
+    ['/trainings/2?x=1', 'Treningi'],
+    ['/training-imports/1/review', 'Treningi'],
+    ['/athletes/7', 'Zawodnicy'],
+    ['/athletes/2', 'Mój profil'],
+  ])('marks only the menu item that %s belongs to', async (url, label) => {
+    auth.currentUser.update((user) => user && { ...user, roles: ['ADMIN', 'COACH', 'ATHLETE'], athleteId: 2 });
+    await TestBed.inject(Router).navigateByUrl(url);
+    fixture.detectChanges();
+    const active = [...fixture.nativeElement.querySelectorAll('nav a.active, nav .management-menu.active')] as HTMLElement[];
+    expect(active.map((item) => item.textContent?.trim())).toEqual([label]);
+    expect(active[0].getAttribute('aria-current')).toBe('page');
+  });
+
+  it('does not link to the login page from the login page', async () => {
+    auth.currentUser.set(null);
+    await TestBed.inject(Router).navigateByUrl('/login');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.login-link')).toBeNull();
+  });
 
   it('closes the innermost open mobile navigation level on Escape and restores focus', () => {
     auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });
@@ -263,12 +288,11 @@ describe('HeaderComponent', () => {
     });
     fixture.detectChanges();
     const management = fixture.nativeElement.querySelector('.management-toggle') as HTMLButtonElement;
-    expect(management.textContent).toContain('Konfiguracja');
+    expect(management.textContent).toContain('Administracja');
     expect(management.getAttribute('aria-expanded')).toBe('false');
     management.click();
     fixture.detectChanges();
     expect(management.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.querySelector('nav a[href="/tests"]')?.textContent).toContain('Definicje sprawdzianów');
     expect(fixture.nativeElement.querySelector('nav a[href="/competition-events"]')?.textContent)
       .toContain('Konkurencje PZLA');
     expect(fixture.nativeElement.querySelector('nav a[href="/training-groups"]')?.textContent)
@@ -297,7 +321,7 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.management-toggle')).toBeNull();
   });
 
-  it.each(['/tests', '/competition-events', '/accounts', '/training-groups'])(
+  it.each(['/competition-events', '/accounts', '/training-groups'])(
     'closes both navigation levels after selecting %s on mobile',
     (url) => {
       auth.currentUser.update((user) => user && { ...user, firstName: null, lastName: null, roles: ['ADMIN'] });

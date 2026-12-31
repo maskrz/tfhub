@@ -23,7 +23,7 @@ Administrator.
 
 ## 4. Trigger
 
-The administrator selects "Sprawdziany" from the "Zarządzanie" navigation menu or navigates directly to the Test Management route.
+The administrator opens "Testy" in the main navigation and selects the "Definicje" tab or navigates directly to the Test Management route.
 
 ## 5. Main flow
 

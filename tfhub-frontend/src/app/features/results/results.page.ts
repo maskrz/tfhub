@@ -17,9 +17,11 @@ import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 import { formatDate, formatValue } from '../../shared/format';
+import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 @Component({
   imports: [
+    TestTabsComponent,
     RouterLink,
     ResultFormModalComponent,
     MultipleResultsFormModalComponent,

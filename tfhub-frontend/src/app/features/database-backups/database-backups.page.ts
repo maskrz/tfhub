@@ -8,7 +8,7 @@ import { DatabaseBackupStatus, DatabaseBackupsApiService } from './database-back
 @Component({
   template: `
     <section class="page" aria-labelledby="title">
-      <h1 id="title">Kopia bazy danych</h1>
+      <h1 id="title">Kopie zapasowe</h1>
       <p>Kopia obejmuje bazę danych, ale nie zawiera zdjęć z importów treningów.</p>
       @if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }
       @if (message(); as text) { <p role="status">{{ text }}</p> }

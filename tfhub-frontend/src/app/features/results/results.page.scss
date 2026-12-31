@@ -12,7 +12,8 @@
   flex-wrap: wrap;
   gap: 1rem;
   justify-content: space-between;
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-3);
+  min-height: 2.9rem;
 }
 
 .page-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
@@ -151,7 +152,7 @@ td strong { font-size: 1.02rem; font-weight: 650; }
 }
 
 @media (max-width: 760px) {
-  .page-heading { margin-bottom: 1.5rem; }
+  .page-heading { margin-bottom: var(--space-3); }
   .page-actions { width: 100%; }
   .filters { gap: .75rem; grid-template-columns: minmax(0, 1fr); }
   .filters > .search-filter,

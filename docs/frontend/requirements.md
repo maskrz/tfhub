@@ -24,7 +24,7 @@ Główne obszary aplikacji:
 - **Testy** – przeglądanie, filtrowanie, dodawanie, edycja oraz aktywowanie i dezaktywowanie.
 - **Wyniki** – przeglądanie i filtrowanie, dodawanie pojedynczego wyniku lub grupy wyników, edycja oraz usuwanie.
 - **Uwierzytelnianie** – logowanie i wylogowanie.
-- **Dashboard** – główny punkt wejścia do aplikacji; zakres i zawartość wskaźników są TBD.
+- **Panel główny** – główny punkt wejścia do aplikacji; zakres i zawartość wskaźników są TBD.
 
 Uwierzytelnianie należy do początkowego zakresu publicznie dostępnej aplikacji, ale nie jest jeszcze zaimplementowane. Docelowy przepływ sesji i kontrakt API opisuje [architektura bezpieczeństwa](../security.md).
 

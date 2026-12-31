@@ -1,7 +1,7 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <div>
-      <h1 id="page-title">Wyniki</h1>
+      <h1 id="page-title">Testy</h1>
     </div>
     @if (canAddResults()) {
     <div class="page-actions">
@@ -14,6 +14,8 @@
     </div>
     }
   </div>
+
+  <app-test-tabs />
 
   @if (successMessage(); as message) {
     <p class="feedback success" role="status" aria-live="polite">{{ message }}</p>

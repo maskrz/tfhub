@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ContactMatService } from './contact-mat.service';
 import { TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
+import { TestTabsComponent } from '../../shared/test-tabs.component';
 import { TestingSessionsPage } from './testing-sessions.page';
 
 describe('testing session recovery', () => {
@@ -67,6 +68,8 @@ describe('testing session recovery', () => {
     route = { snapshot: { paramMap: convertToParamMap({}) },
       paramMap: defer(() => of(route.snapshot.paramMap)) };
     router = { navigate: vi.fn(async () => true) };
+    // The tabs need a real router and have their own tests.
+    TestBed.overrideComponent(TestTabsComponent, { set: { imports: [], template: '' } });
     TestBed.configureTestingModule({ providers: [
       { provide: ActivatedRoute, useValue: route },
       { provide: Router, useValue: router },
@@ -284,7 +287,7 @@ describe('testing session recovery', () => {
     fixture.detectChanges();
     expect(component.sessions()).toHaveLength(0);
     expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Sesja testowa została usunięta.');
+    expect(fixture.nativeElement.textContent).toContain('Sesja z matą została usunięta.');
   });
 
   it('keeps the session and dialog when deletion fails, and permits retry', async () => {
@@ -358,13 +361,13 @@ describe('testing session recovery', () => {
     api.list.mockReturnValue(response.asObservable());
     const fixture = TestBed.createComponent(TestingSessionsPage);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Ładowanie sesji testowych');
-    expect(fixture.nativeElement.textContent).not.toContain('Brak sesji testowych');
+    expect(fixture.nativeElement.textContent).toContain('Ładowanie sesji z matą');
+    expect(fixture.nativeElement.textContent).not.toContain('Brak sesji z matą');
     expect((fixture.nativeElement.querySelector('.new-session') as HTMLButtonElement).disabled).toBe(true);
     response.next([]); response.complete();
     await vi.waitFor(() => expect(fixture.componentInstance.busy()).toBe(false));
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Brak sesji testowych do wyświetlenia.');
+    expect(fixture.nativeElement.textContent).toContain('Brak sesji z matą do wyświetlenia.');
   });
 
   it('shows a load error and retries the list request', async () => {
@@ -374,7 +377,7 @@ describe('testing session recovery', () => {
     await vi.waitFor(() => expect(fixture.componentInstance.busy()).toBe(false));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Błąd ładowania');
-    expect(fixture.nativeElement.textContent).not.toContain('Brak sesji testowych');
+    expect(fixture.nativeElement.textContent).not.toContain('Brak sesji z matą');
     const retry = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
       .find(button => button.textContent?.includes('Spróbuj ponownie'));
     retry?.click();

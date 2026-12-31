@@ -18,11 +18,11 @@ The frontend integrates with the backend functionality described in `uc-402-acco
 
 Add a new navigation entry:
 
-`Zarządzanie kontami`
+`Konta`
 
 Requirements:
 - Visible only to users with the ADMIN role.
-- Available in the ADMIN-only `Konfiguracja` dropdown in the application navigation.
+- Available in the ADMIN-only `Administracja` dropdown in the application navigation.
 - Follow existing navigation and authorization conventions.
 - Direct access to the route by non-admin users must follow the existing unauthorized-access behavior.
 

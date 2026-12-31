@@ -12,7 +12,8 @@
   flex-wrap: wrap;
   gap: 1rem;
   justify-content: space-between;
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-3);
+  min-height: 2.9rem;
 }
 
 h1 {
@@ -176,7 +177,7 @@ td strong { display: block; font-size: 1.08rem; font-weight: 650; }
 }
 
 @media (max-width: 700px) {
-  .page-heading { margin-bottom: 1.5rem; }
+  .page-heading { margin-bottom: var(--space-3); }
   .filters { align-items: stretch; gap: .75rem; }
   .search-filter { flex-basis: 100%; }
   .category-filter { justify-content: space-between; }

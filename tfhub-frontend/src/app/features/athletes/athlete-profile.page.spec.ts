@@ -151,7 +151,7 @@ describe('AthleteProfilePage', () => {
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Jan Kowalski');
     expect([...fixture.nativeElement.querySelectorAll('h2.athlete-profile-section__heading')]
       .map((heading: HTMLElement) => heading.textContent?.trim())).toEqual([
-      'Wyniki sprawdzianów', 'Wyniki zawodów', 'Wyniki treningów biegowych',
+      'Wyniki testów', 'Wyniki zawodów', 'Wyniki treningów biegowych',
     ]);
     expect(fixture.nativeElement.textContent).toContain('Aktywny');
     expect(fixture.nativeElement.textContent).toContain('Rocznik 2010');
@@ -351,22 +351,6 @@ describe('AthleteProfilePage', () => {
     expect(competitionApi.getAthleteResults).toHaveBeenCalledTimes(1);
     fixture.componentInstance.onAthleteSaved({ ...athlete, pzlaId: '200000' });
     expect(competitionApi.getAthleteResults).toHaveBeenCalledTimes(2);
-  });
-
-  it('shows the general trainings link only to athlete accounts', async () => {
-    await createPage(athlete, () => of(results), 'ATHLETE');
-    const link = fixture.nativeElement.querySelector('.general-trainings-link') as HTMLAnchorElement;
-    expect(link.textContent).toContain('Treningi ogólne');
-    expect(link.getAttribute('href')).toBe('/trainings');
-    expect(link.querySelector('span')?.textContent).toBe('→');
-
-    setUserRole('COACH');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.general-trainings-link')).toBeNull();
-
-    setUserRole('ADMIN');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.general-trainings-link')).toBeNull();
   });
 
   it('hides athlete aliases and editing from ATHLETE accounts but shows them to staff', async () => {

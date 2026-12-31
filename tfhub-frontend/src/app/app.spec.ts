@@ -115,7 +115,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-header')).toBeTruthy();
     expect(compiled.querySelector('app-footer')).toBeTruthy();
-    expect(compiled.querySelector('h1')?.textContent).toContain('Wyniki');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Testy');
     expect(compiled.querySelector('nav a[routerlink="/results"]')).toBeTruthy();
   });
 
@@ -137,7 +137,7 @@ describe('App', () => {
 
     expect(router.url).toBe('/athletes/1');
     expect(fixture.nativeElement.textContent).toContain('Jan Kowalski');
-    expect(fixture.nativeElement.textContent).toContain('Moje wyniki');
+    expect(fixture.nativeElement.textContent).toContain('Mój profil');
 
     await router.navigateByUrl('/results');
     await fixture.whenStable();

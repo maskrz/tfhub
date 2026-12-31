@@ -5,9 +5,10 @@ import { EMPTY, catchError, finalize } from 'rxjs';
 import { TestCategory, TestResponse } from './test.model';
 import { TestsApiService } from './tests-api.service';
 import { TestFormModalComponent } from './test-form-modal.component';
+import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 @Component({
-  imports: [TestFormModalComponent],
+  imports: [TestFormModalComponent, TestTabsComponent],
   selector: 'app-test-management-page',
   styleUrl: './test-management.page.scss',
   templateUrl: './test-management.page.html',

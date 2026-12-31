@@ -180,7 +180,7 @@ Keep the scope strictly limited to FE-RESULT-001.
 
 **Status:** Implemented
 
-The Results view is available at `/results` and from the shared main navigation. It loads the full results collection and the athlete and test collections once in parallel when the view is entered:
+The Results view is available at `/results`, as the first tab of **Testy** in the main navigation. It loads the full results collection and the athlete and test collections once in parallel when the view is entered:
 
 - `GET /api/results` returns `ResultResponse[]` (`id`, `athleteId`, `testId`, `resultDate`, `value`, `type`, `testName`, `unit`) without query parameters.
 - `POST /api/athletes/search` with `{}` returns `AthleteResponse[]`.

@@ -26,18 +26,17 @@ Use the athlete ID in the route. Do not rely on the athlete's name as an identif
 The page consists of the following sections, in this order:
 
 1. Athlete information.
-2. **Wyniki sprawdzianów** — result filters, matrix and progress chart.
+2. **Wyniki testów** — result filters, matrix and progress chart.
 3. **Wyniki zawodów** — separately stored official and manually managed competition results.
 4. **Wyniki treningów biegowych** — running training history.
-5. **Treningi ogólne** navigation action for ATHLETE accounts only.
 
 Follow the existing TFHUB application layout, shared header, footer, typography, colors, spacing, and component guidelines.
 
 All UI text must be in Polish.
 
-The **Wyniki sprawdzianów** and **Wyniki treningów biegowych** sections use the same card background, border, heading style and spacing. Both start collapsed and expand/collapse from a heading button with a visible chevron icon and correct `aria-expanded`/`aria-controls` state. Their contents are not shown while collapsed.
+The **Wyniki testów** and **Wyniki treningów biegowych** sections use the same card background, border, heading style and spacing. Both start collapsed and expand/collapse from a heading button with a visible chevron icon and correct `aria-expanded`/`aria-controls` state. Their contents are not shown while collapsed.
 
-After both sections, show a **Treningi ogólne** button linking to `/trainings` only when the profile belongs to the authenticated user's own athlete.
+ATHLETE accounts open their trainings from **Moje treningi** in the main navigation.
 
 ## Running training history
 
@@ -290,7 +289,7 @@ Do not modify backend code as part of this frontend UC.
 
 ## 5. Wyniki zawodów
 
-Display the athlete's official competition results separately from **Wyniki sprawdzianów**. Each row shows date, discipline, original result mark and unit, wind when available, season/indoor-outdoor classification, and competition/location. Do not display placing or field-event attempts.
+Display the athlete's official competition results separately from **Wyniki testów**. Each row shows date, discipline, original result mark and unit, wind when available, season/indoor-outdoor classification, and competition/location. Do not display placing or field-event attempts.
 
 The **Wyniki zawodów** section is initially collapsed and can be expanded or collapsed independently of the other profile sections. Collapsing it preserves its filters and does not interrupt synchronization.
 

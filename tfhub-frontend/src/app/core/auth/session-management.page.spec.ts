@@ -36,8 +36,8 @@ describe('SessionManagementPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Bieżąca sesja');
-    expect(fixture.nativeElement.textContent).toContain('Utworzono:');
+    expect(fixture.nativeElement.textContent).toContain('Używane teraz');
+    expect(fixture.nativeElement.textContent).toContain('Zalogowano:');
     expect(fixture.nativeElement.textContent).toContain('Ostatnia aktywność:');
     expect(fixture.nativeElement.textContent).not.toContain('current-handle');
 
@@ -91,7 +91,7 @@ describe('SessionManagementPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Nie udało się wczytać sesji');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Nie udało się wczytać listy urządzeń');
   });
 
   it('shows an error when a revoke request fails', async () => {
@@ -113,6 +113,6 @@ describe('SessionManagementPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Nie udało się zakończyć sesji');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Nie udało się wylogować urządzenia');
   });
 });

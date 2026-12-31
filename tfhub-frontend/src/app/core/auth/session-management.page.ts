@@ -13,33 +13,33 @@ import { AuthService } from './auth.service';
     <section class="page" aria-labelledby="page-title">
       <header class="page-header">
         <div>
-          <h1 id="page-title">Aktywne sesje</h1>
-          <p>Możesz zakończyć sesje, z których nie korzystasz.</p>
+          <h1 id="page-title">Zalogowane urządzenia</h1>
+          <p>Każda przeglądarka, w której się logujesz, jest osobną pozycją. Wyloguj te, z których nie korzystasz.</p>
         </div>
       </header>
 
       @if (loading()) {
-        <p role="status">Wczytywanie sesji…</p>
+        <p role="status">Wczytywanie urządzeń…</p>
       } @else if (loadError()) {
         <section class="message message--error" role="alert">
           <p>{{ loadError() }}</p>
           <button type="button" class="button button--primary" (click)="loadSessions()">Spróbuj ponownie</button>
         </section>
       } @else if (sessions().length === 0) {
-        <p class="empty-state">Nie znaleziono aktywnych sesji.</p>
+        <p class="empty-state">Nie znaleziono zalogowanych urządzeń.</p>
       } @else {
         @if (actionError()) {
           <p class="message message--error" role="alert">{{ actionError() }}</p>
         }
-        <ul class="session-list" aria-label="Lista aktywnych sesji">
+        <ul class="session-list" aria-label="Lista zalogowanych urządzeń">
           @for (session of sessions(); track session.id) {
             <li class="session-card">
               <div class="session-details">
-                <h2>{{ session.current ? 'Ta sesja' : 'Inna sesja' }}</h2>
+                <h2>{{ session.current ? 'To urządzenie' : 'Inne urządzenie' }}</h2>
                 @if (session.current) {
-                  <span class="current-label">Bieżąca sesja</span>
+                  <span class="current-label">Używane teraz</span>
                 }
-                <p><strong>Utworzono:</strong> {{ session.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</p>
+                <p><strong>Zalogowano:</strong> {{ session.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</p>
                 <p><strong>Ostatnia aktywność:</strong> {{ session.lastActivityAt | date: 'dd.MM.yyyy, HH:mm' }}</p>
               </div>
               <button
@@ -48,7 +48,7 @@ import { AuthService } from './auth.service';
                 [disabled]="revokingHandle() !== null"
                 (click)="revoke(session)"
               >
-                {{ revokingHandle() === session.id ? 'Kończenie…' : 'Zakończ sesję' }}
+                {{ revokingHandle() === session.id ? 'Wylogowywanie…' : 'Wyloguj' }}
               </button>
             </li>
           }
@@ -96,8 +96,8 @@ export class SessionManagementPage implements OnInit {
       catchError((error: unknown) => {
         this.loadError.set(
           error instanceof HttpErrorResponse && error.status === 401
-            ? 'Zaloguj się ponownie, aby wyświetlić aktywne sesje.'
-            : 'Nie udało się wczytać sesji. Spróbuj ponownie.',
+            ? 'Zaloguj się ponownie, aby wyświetlić zalogowane urządzenia.'
+            : 'Nie udało się wczytać listy urządzeń. Spróbuj ponownie.',
         );
         return EMPTY;
       }),
@@ -112,7 +112,7 @@ export class SessionManagementPage implements OnInit {
     this.auth.revokeSession(session.id).pipe(
       take(1),
       catchError(() => {
-        this.actionError.set('Nie udało się zakończyć sesji. Odśwież listę i spróbuj ponownie.');
+        this.actionError.set('Nie udało się wylogować urządzenia. Odśwież listę i spróbuj ponownie.');
         return EMPTY;
       }),
       finalize(() => this.revokingHandle.set(null)),
