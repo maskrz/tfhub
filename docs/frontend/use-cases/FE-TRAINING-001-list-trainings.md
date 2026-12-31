@@ -30,7 +30,7 @@ The view must follow the existing TFHUB visual design and interaction patterns.
 8. The user opens the type-appropriate details view; only TEMPO trainings offer the tempo edit/completion flows, while FREE_TEXT trainings offer section editing and completion.
 9. The user can select trainings and initiate bulk actions (FE-TRAINING-010), or individually delete a training (FE-TRAINING-005).
 10. The user can initiate training creation (FE-TRAINING-002), subject to the existing role permissions.
-11. The user can start an OCR import by selecting **Importuj ze zdjęcia** (FE-TRAINING-006).
+11. The user can start an OCR import by selecting **Importuj → Ze zdjęcia** (FE-TRAINING-006).
 12. The user can start a JSON training import or export selected trainings as specified by FE-TRAINING-011.
 13. Active OCR imports are shown as separate rows above persisted trainings in **Lista**, independently of training filters and sorting.
 
@@ -81,7 +81,7 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 
 - Selecting a training opens its details view (FE-TRAINING-004).
 - Provide an action to create a new training (FE-TRAINING-002) for authorized users.
-- Provide **Importuj ze zdjęcia** to start FE-TRAINING-006 for COACH users.
+- Provide **Dodaj trening** and one **Importuj** menu with **Ze zdjęcia** and **Z pliku JSON** (FE-TRAINING-011). **Ze zdjęcia** starts FE-TRAINING-006 for COACH users.
 - Each manageable row has one visible action and a **⋯** menu with the others. A dated TEMPO training shows **Uzupełnij** while planned and the secondary **Popraw wyniki** when completed; its menu contains **Edytuj** and **Usuń**. An undated TEMPO training and a FREE_TEXT training show **Edytuj**, with **Usuń** in the menu. FREE_TEXT records navigate to their section editor and expose completion only in their details and through **Akcje**. Authorization remains backend-enforced.
 - A failed import shows **Ponów**, with **Odrzuć import** in the menu.
 - Display the planned/completed state as a read-only status label.

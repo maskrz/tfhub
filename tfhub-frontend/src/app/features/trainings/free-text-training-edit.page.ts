@@ -10,6 +10,7 @@ import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/mu
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { TrainingAssignmentType, TrainingDetails } from './training.model';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
+import { trainingReturnLink } from './training-return-link';
 import { TrainingsApiService } from './trainings-api.service';
 
 type TrainingSectionForm = FormGroup<{
@@ -87,6 +88,7 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
     sections: new FormArray<TrainingSectionForm>([], { validators: [Validators.minLength(1)] }),
   });
 
+  readonly back = trainingReturnLink();
   private readonly unsaved = trackUnsavedChanges(() => this.form.getRawValue());
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -94,7 +96,7 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
   private readonly groupsApi = inject(TrainingGroupsApiService);
   private readonly athletesApi = inject(AthletesApiService);
   private readonly destroyRef = inject(DestroyRef);
-  trainingId = 0;
+  private trainingId = 0;
 
   get sections(): FormArray<TrainingSectionForm> {
     return this.form.controls.sections;
@@ -199,7 +201,7 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
       this.unsaved.markSaved();
-      void this.router.navigate(['/trainings', this.trainingId]);
+      void this.router.navigate([this.back.url]);
     });
   }
 

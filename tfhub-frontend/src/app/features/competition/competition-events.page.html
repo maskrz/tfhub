@@ -72,7 +72,7 @@
 </section>
 
 @if (formOpen()) {
-  <dialog appModalDialog class="modal-card" aria-labelledby="event-form-title"
+  <dialog appModalDialog class="modal modal--small" aria-labelledby="event-form-title"
     (cancel)="$event.preventDefault(); !eventForm.saving() && formOpen.set(false)">
     <app-competition-event-form #eventForm [event]="selectedEvent()" (saved)="onSaved($event)" (cancelled)="formOpen.set(false)" />
   </dialog>

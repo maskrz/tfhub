@@ -9,32 +9,35 @@ import { CompetitionEvent } from './competition.model';
   imports: [ReactiveFormsModule],
   selector: 'app-competition-event-form',
   template: `
-    <form class="event-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 id="event-form-title">{{ event ? 'Edytuj konkurencję' : 'Dodaj konkurencję' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <header class="modal-header">
+        <h2 id="event-form-title">{{ event ? 'Edytuj konkurencję' : 'Dodaj konkurencję' }}</h2>
+        <button type="button" class="button button--icon" aria-label="Anuluj i zamknij okno" [disabled]="saving()"
+          (click)="cancelled.emit()">×</button>
+      </header>
+      <div class="modal-content">
       @if (errorMessage(); as message) {
         <p class="feedback error" role="alert">{{ message }}</p>
       }
       <label class="field">
-        <span>Nazwa konkurencji</span>
-        <input class="field-control" type="text" formControlName="name" maxlength="150" />
+        <span>Nazwa konkurencji <span class="required-mark" aria-hidden="true">*</span></span>
+        <input autofocus class="field-control" type="text" formControlName="name" maxlength="150" />
       </label>
       <label class="field">
-        <span>Jednostka</span>
+        <span>Jednostka <span class="required-mark" aria-hidden="true">*</span></span>
         <input class="field-control" type="text" formControlName="unit" maxlength="20" />
       </label>
-      <div class="form-actions">
+      </div>
+      <footer class="modal-footer">
         <button type="button" class="button button--secondary" [disabled]="saving()" (click)="cancelled.emit()">Anuluj</button>
         <button type="submit" class="button button--primary" [disabled]="saving()">
           {{ saving() ? 'Zapisywanie...' : 'Zapisz' }}
         </button>
-      </div>
+      </footer>
     </form>
   `,
   styles: `
-    .event-form { display: grid; gap: 1rem; }
-    h2 { margin: 0; }
     .field { display: grid; gap: .35rem; }
-    .form-actions { display: flex; gap: .6rem; justify-content: flex-end; }
   `,
 })
 export class CompetitionEventFormComponent {

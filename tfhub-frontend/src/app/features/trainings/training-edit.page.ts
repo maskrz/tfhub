@@ -12,6 +12,7 @@ import {
 } from './training.model';
 import { formatRestMinutes, parseRestDuration } from './training-rest-time';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
+import { trainingReturnLink } from './training-return-link';
 import { TrainingsApiService } from './trainings-api.service';
 
 type SegmentForm = FormGroup<{
@@ -105,6 +106,7 @@ export class TrainingEditPage implements OnInit, PageWithForm {
     }),
   });
 
+  readonly back = trainingReturnLink();
   private readonly unsaved = trackUnsavedChanges(() => this.form.getRawValue());
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -186,7 +188,7 @@ export class TrainingEditPage implements OnInit, PageWithForm {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
       this.unsaved.markSaved();
-      void this.router.navigate(['/trainings']);
+      void this.router.navigate([this.back.url]);
     });
   }
 

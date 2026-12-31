@@ -14,18 +14,23 @@ import {
   imports: [ReactiveFormsModule],
   selector: 'app-competition-result-form',
   template: `
-    <form class="result-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 id="competition-result-form-title">{{ result ? 'Edytuj wynik zawodów' : 'Dodaj wynik zawodów' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <header class="modal-header">
+        <h2 id="competition-result-form-title">{{ result ? 'Edytuj wynik zawodów' : 'Dodaj wynik zawodów' }}</h2>
+        <button type="button" class="button button--icon" aria-label="Anuluj i zamknij okno" [disabled]="saving()"
+          (click)="cancelled.emit()">×</button>
+      </header>
+      <div class="modal-content">
       @if (result?.source === 'PZLA') {
         <p class="feedback">Ten wynik pochodzi z PZLA. Następna synchronizacja obejmująca ten sezon cofnie Twoje zmiany.</p>
       }
       @if (loadingEvents()) {
         <p role="status">Ładowanie konkurencji...</p>
-      }       @else if (eventsError(); as message) {
+      } @else if (eventsError(); as message) {
         <p class="feedback error" role="alert">{{ message }}</p>
       } @else {
         <label class="field">
-          <span>Konkurencja</span>
+          <span>Konkurencja <span class="required-mark" aria-hidden="true">*</span></span>
           <select class="field-control select-with-arrow" formControlName="eventId">
             <option [ngValue]="null" disabled>Wybierz konkurencję</option>
             @for (event of selectableEvents(); track event.id) {
@@ -34,13 +39,13 @@ import {
           </select>
         </label>
         <div class="field-grid">
-          <label class="field"><span>Data wyniku</span><input class="field-control" type="date" formControlName="resultDate" /></label>
-          <label class="field"><span>Wynik</span><input class="field-control" type="text" maxlength="50" formControlName="originalMark" /></label>
+          <label class="field"><span>Data wyniku <span class="required-mark" aria-hidden="true">*</span></span><input class="field-control" type="date" formControlName="resultDate" /></label>
+          <label class="field"><span>Wynik <span class="required-mark" aria-hidden="true">*</span></span><input class="field-control" type="text" maxlength="50" formControlName="originalMark" /></label>
           <label class="field"><span>Wartość liczbowa (opcjonalnie)</span><input class="field-control" type="number" step="any" formControlName="numericValue" /></label>
           <label class="field"><span>Wiatr (m/s, opcjonalnie)</span><input class="field-control" type="number" step="0.01" formControlName="wind" /></label>
-          <label class="field"><span>Sezon (rok)</span><input class="field-control" type="number" min="1900" max="9999" formControlName="season" /></label>
+          <label class="field"><span>Rok sezonu</span><input class="field-control" type="number" min="1900" max="9999" formControlName="season" /></label>
           <label class="field">
-            <span>Sezon</span>
+            <span>Rodzaj sezonu</span>
             <select class="field-control select-with-arrow" formControlName="seasonType">
               <option value="OUTDOOR">Na stadionie otwartym</option>
               <option value="INDOOR">W hali</option>
@@ -55,20 +60,18 @@ import {
       @if (errorMessage(); as message) {
         <p class="feedback error" role="alert">{{ message }}</p>
       }
-      <div class="form-actions">
+      </div>
+      <footer class="modal-footer">
         <button type="button" class="button button--secondary" [disabled]="saving()" (click)="cancelled.emit()">Anuluj</button>
         <button type="submit" class="button button--primary" [disabled]="saving() || loadingEvents() || !!eventsError()">
           {{ saving() ? 'Zapisywanie...' : 'Zapisz' }}
         </button>
-      </div>
+      </footer>
     </form>
   `,
   styles: `
-    .result-form { display: grid; gap: .85rem; max-height: min(85vh, 52rem); overflow: auto; }
-    h2 { margin: 0; }
     .field { display: grid; gap: .3rem; min-width: 0; }
     .field-grid { display: grid; gap: .7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .form-actions { display: flex; gap: .6rem; justify-content: flex-end; position: sticky; bottom: 0; background: #fff; padding-top: .5rem; }
     @media (max-width: 38rem) { .field-grid { grid-template-columns: 1fr; } }
   `,
 })

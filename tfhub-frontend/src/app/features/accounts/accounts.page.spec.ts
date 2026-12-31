@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AccountResponse } from './account.model';
 import { AccountsApiService } from './accounts-api.service';
@@ -84,16 +85,21 @@ describe('AccountsPage', () => {
   });
 
   it('requires confirmation before deactivation and refreshes after status changes succeed', () => {
-    fixture.componentInstance.askToDeactivate(accounts[1]);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Dezaktywować konto „coach”?');
+    const confirm = TestBed.inject(ConfirmService);
+    const toggles = fixture.nativeElement.querySelectorAll('.status-toggle') as NodeListOf<HTMLButtonElement>;
+    expect([...toggles].map((toggle) => toggle.getAttribute('aria-checked'))).toEqual(['true', 'true', 'false']);
+
+    toggles[1].click();
+    expect(confirm.question()?.title).toBe('Dezaktywować konto „coach”?');
+    confirm.answer(false);
     expect(api.changeStatus).not.toHaveBeenCalled();
 
-    fixture.componentInstance.confirmDeactivation();
+    toggles[1].click();
+    confirm.answer(true);
     expect(api.changeStatus).toHaveBeenCalledWith(2, { active: false });
-    expect(fixture.componentInstance.pendingDeactivation()).toBeNull();
 
-    fixture.componentInstance.activate(accounts[2]);
+    fixture.componentInstance.toggleStatus(accounts[2]);
+    expect(confirm.question()).toBeNull();
     expect(api.changeStatus).toHaveBeenCalledWith(4, { active: true });
     expect(api.getAll).toHaveBeenCalledTimes(3);
     expect(fixture.componentInstance.successMessage()).toContain('aktywowane');
@@ -104,8 +110,8 @@ describe('AccountsPage', () => {
       status: 409,
       error: { title: 'Administrator required', detail: 'The system must have at least one active ADMIN account' },
     })));
-    fixture.componentInstance.askToDeactivate(accounts[0]);
-    fixture.componentInstance.confirmDeactivation();
+    fixture.componentInstance.toggleStatus(accounts[0]);
+    TestBed.inject(ConfirmService).answer(true);
 
     expect(fixture.componentInstance.statusError()).toBe(
       'Nie można dezaktywować ostatniego aktywnego administratora.',
@@ -152,8 +158,8 @@ describe('AccountsPage', () => {
     api.changeStatus.mockReturnValue(throwError(() => new HttpErrorResponse({
       status: 409, error: { title: 'Main trainer required' },
     })));
-    fixture.componentInstance.askToDeactivate(accounts[1]);
-    fixture.componentInstance.confirmDeactivation();
+    fixture.componentInstance.toggleStatus(accounts[1]);
+    TestBed.inject(ConfirmService).answer(true);
     expect(fixture.componentInstance.statusError()).toContain('Najpierw wybierz innego trenera głównego');
   });
 

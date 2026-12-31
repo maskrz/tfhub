@@ -76,21 +76,6 @@ td strong { font-size: 1rem; font-weight: 650; }
 .status-badge--inactive { background: #f0e9e9; color: #854343; }
 .action-cell { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: flex-end; }
 .action-cell .button { font-size: .86rem; min-height: 2.75rem; padding: .4rem .7rem; }
-.confirmation {
-  align-items: center;
-  background: #fff8e9;
-  border: 1px solid #e8d3a6;
-  border-radius: .75rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  padding: 1rem 1.2rem;
-}
-.confirmation h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
-.confirmation p { color: #59667e; margin: 0; }
-.confirmation-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 
 @media (max-width: 850px) {
   .filters { align-items: stretch; }

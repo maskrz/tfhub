@@ -17,7 +17,7 @@ const nonBlankPassword: ValidatorFn = (control: AbstractControl): ValidationErro
   imports: [ReactiveFormsModule],
   selector: 'app-change-password-modal',
   template: `
-    <dialog #dialog class="modal" aria-labelledby="change-password-title" (cancel)="onDialogCancel($event)">
+    <dialog #dialog class="modal modal--small" aria-labelledby="change-password-title" (cancel)="onDialogCancel($event)">
       <div class="modal-header">
         <h2 id="change-password-title">Zmień hasło</h2>
         <button
@@ -102,34 +102,12 @@ const nonBlankPassword: ValidatorFn = (control: AbstractControl): ValidationErro
   `,
   styles: `
     :host { display: contents; }
-    .modal {
-      border: 0;
-      border-radius: .8rem;
-      box-shadow: 0 1.2rem 3.5rem rgb(15 23 42 / 25%);
-      color: #172033;
-      max-height: min(90dvh, 52rem);
-      max-width: min(32rem, calc(100vw - 2rem));
-      overflow: auto;
-      padding: 0;
-      width: 100%;
-    }
-    .modal::backdrop { background: rgb(19 27 40 / 48%); }
-    .modal-header { align-items: center; border-bottom: 1px solid #dce1ea; display: flex; justify-content: space-between; padding: 1.25rem 1.5rem; }
-    .modal-header h2 { font-size: 1.65rem; letter-spacing: -.025em; margin: 0; }
-    .modal-content { padding: 1.5rem; }
     form { display: grid; gap: 1rem; }
     .field { display: grid; gap: .4rem; }
     label { color: #273248; font-weight: 600; }
     .field-control[aria-invalid="true"] { border-color: #b4232d; }
     .field-error, .form-error { color: #a3222b; font-size: .9rem; margin: 0; }
     .form-error { margin-bottom: .15rem; }
-    .modal-footer { border-top: 1px solid #dce1ea; display: flex; gap: .7rem; justify-content: flex-end; padding: 1rem 1.5rem; }
-    @media (max-width: 520px) {
-      .modal { border-radius: .7rem; max-height: 94dvh; max-width: calc(100vw - 1rem); }
-      .modal-header { padding: 1rem; }
-      .modal-content { padding: 1rem; }
-      .modal-footer { padding: .8rem 1rem; }
-    }
   `,
 })
 export class ChangePasswordModalComponent implements AfterViewInit {

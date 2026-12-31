@@ -13,6 +13,7 @@ import {
   TrainingExecutionStatus,
   TrainingParticipationDetails,
 } from './training.model';
+import { trainingReturnLink } from './training-return-link';
 import { TrainingsApiService } from './trainings-api.service';
 import { formatDate } from '../../shared/format';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
@@ -96,6 +97,7 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
     definitions: new FormArray<DefinitionForm>([]),
   });
 
+  readonly back = trainingReturnLink();
   private readonly unsaved = trackUnsavedChanges(() => this.form.getRawValue());
   private readonly route = inject(ActivatedRoute);
   private readonly trainingsApi = inject(TrainingsApiService);

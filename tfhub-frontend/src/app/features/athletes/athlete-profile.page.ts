@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY, Subscription, catchError, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
+import { EMPTY, Subscription, catchError, filter, finalize, forkJoin, map, interval, switchMap, take, takeWhile } from 'rxjs';
 import { AthleteFormModalComponent } from './athlete-form-modal.component';
 import { AthleteResponse, Gender } from './athlete.model';
 import { AthleteProfileResult, AthleteResultHistoryFilters } from './athlete-profile.model';
@@ -16,6 +16,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AthleteTrainingHistoryComponent } from './athlete-training-history.component';
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionResultFormComponent } from '../competition/competition-result-form.component';
+import { ConfirmService } from '../../shared/confirm.service';
+import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
 import { formatDate, formatDateTime, formatMark, formatValue } from '../../shared/format';
 import {
@@ -83,6 +85,7 @@ const chartColors = ['#2585d8', '#159c68', '#db8a2f', '#8558c7', '#d55252', '#25
 
 @Component({
   imports: [
+    TrashIconComponent,
     AthleteFormModalComponent,
     ResultFormModalComponent,
     AthleteTrainingHistoryComponent,
@@ -205,6 +208,7 @@ export class AthleteProfilePage implements OnInit {
   private readonly testsApi = inject(TestsApiService);
   private readonly competitionApi = inject(CompetitionApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirm = inject(ConfirmService);
   private profileRequestId = 0;
   private competitionRouteRequestId = 0;
   private competitionResultsRequestId = 0;
@@ -387,13 +391,18 @@ export class AthleteProfilePage implements OnInit {
 
   deleteCompetitionResult(result: CompetitionResult): void {
     if (!this.canManageAthlete() || this.deletingCompetitionResultId() !== null) return;
-    const question = `Czy na pewno usunąć wynik zawodów „${formatMark(result.originalMark)}” z dnia ${this.formatDate(result.resultDate)}?`;
-    const warning = result.source === 'PZLA'
-      ? ' Wynik pochodzi z PZLA i wróci przy następnej synchronizacji obejmującej ten sezon.'
-      : '';
-    if (!globalThis.confirm(question + warning)) {
-      return;
-    }
+    const description = `${result.eventName}, ${formatMark(result.originalMark)} ${result.unit}, ${this.formatDate(result.resultDate)}.`;
+    this.confirm.ask({
+      title: 'Usunąć wynik zawodów?',
+      message: description + (result.source === 'PZLA'
+        ? ' Wynik pochodzi z PZLA i wróci przy następnej synchronizacji obejmującej ten sezon.'
+        : ' Tej operacji nie można cofnąć.'),
+      confirmLabel: 'Usuń wynik',
+      danger: true,
+    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.sendCompetitionResultDeletion(result));
+  }
+
+  private sendCompetitionResultDeletion(result: CompetitionResult): void {
     this.deletingCompetitionResultId.set(result.id);
     this.competitionResultsError.set(null);
     this.competitionApi.deleteResult(result.id).pipe(

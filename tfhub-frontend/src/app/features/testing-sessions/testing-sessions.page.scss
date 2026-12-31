@@ -28,12 +28,11 @@
 .session-protocol { color: #59667e; display: block; font-size: .82rem; margin-top: .3rem; }
 .status-badge { background: #eef0f3; border-radius: 2rem; color: #626d7f; display: inline-block; font-size: .85rem; font-weight: 650; padding: .3rem .65rem; white-space: nowrap; }
 .status-badge--completed { background: #e6f6ec; color: #236b3a; }
+.back-link { background: none; border: 0; color: var(--brand-primary); cursor: pointer; font: inherit; font-weight: 600; padding: 0 0 .4rem; }
+.back-link:hover:not(:disabled) { text-decoration: underline; }
+.back-link:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
 .session-actions { white-space: nowrap; }
 .session-action-buttons { align-items: center; display: flex; gap: .5rem; }
-.delete-session-button { align-items: center; background: transparent; border: 0; border-radius: .3rem; color: #a12e2e; cursor: pointer; display: inline-flex; height: 2.75rem; justify-content: center; width: 2.75rem; }
-.delete-session-button:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
-.delete-session-button:disabled { cursor: not-allowed; opacity: var(--button-disabled-opacity); }
-.delete-session-button svg { fill: none; height: 1.25rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 1.25rem; }
 .card { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); margin: 1rem 0; padding: 1.5rem; }
 .card h2 { font-size: var(--heading-section-size); margin-top: 0; }
 .configuration { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin: 1rem 0; }

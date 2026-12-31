@@ -243,6 +243,9 @@
             </section>
           </section>
         }
+        @if (current.canManage) {
+          <div><button type="button" class="button button--secondary" (click)="addDefinition()">Dodaj podgrupę</button></div>
+        }
         } @else {
           <section class="details-card definition-card" aria-labelledby="equipment-heading"
             [class.needs-review]="isUncertain(current.equipmentRecognitionMetadata ?? {}) && !form.controls.equipmentRecognitionReviewed.value">
@@ -300,42 +303,54 @@
               }
             </section>
           }
+          @if (current.canManage) {
+            <div><button type="button" class="button button--secondary" (click)="addSection()">Dodaj sekcję</button></div>
+          }
         }
         @if (current.canManage) {
-        <div class="actions">
-          @if (current.trainingType === 'TEMPO') {
-            <button type="button" class="button button--secondary" (click)="addDefinition()">Dodaj podgrupę</button>
-          } @else {
-            <button type="button" class="button button--secondary" (click)="addSection()">Dodaj sekcję</button>
+          @if (form.dirty) {
+            <p id="accept-hint" class="hint accept-hint">Przed akceptacją zapisz zmiany.</p>
+          } @else if (!current.validation.readyForAcceptance) {
+            <p id="accept-hint" class="hint accept-hint">Aby zaakceptować trening, popraw dane wymienione na górze strony i zapisz zmiany.</p>
           }
-          <button type="submit" class="button button--secondary">{{ saving() ? 'Zapisywanie...' : 'Zapisz zmiany' }}</button>
-          <button type="button" class="button button--secondary" (click)="confirmReject()">Odrzuć import</button>
-          @if (current.validation.readyForAcceptance) {
-            <button type="button" class="button button--primary" [disabled]="form.dirty" (click)="confirmAccept()">Zaakceptuj trening</button>
-          }
-        </div>
+          <div class="actions">
+            <button type="button" class="button button--secondary reject-button" (click)="confirmReject()">Odrzuć import</button>
+            <button type="submit" class="button button--secondary">{{ saving() ? 'Zapisywanie...' : 'Zapisz zmiany' }}</button>
+            <button type="button" class="button button--primary" aria-describedby="accept-hint"
+              [disabled]="form.dirty || !current.validation.readyForAcceptance" (click)="confirmAccept()">Zaakceptuj trening</button>
+          </div>
         }
-        @if (form.dirty && current.validation.readyForAcceptance) { <p class="hint">Przed akceptacją zapisz zmiany.</p> }
       </fieldset>
     </form>
 
-    <dialog #confirmDialog class="confirmation-modal" aria-labelledby="import-confirm-title" (cancel)="$event.preventDefault(); closeDialog()">
+    <dialog #confirmDialog class="modal modal--small" aria-labelledby="import-confirm-title" (cancel)="$event.preventDefault(); closeDialog()">
+      <header class="modal-header">
+        <h2 id="import-confirm-title">
+          @switch (dialogAction()) {
+            @case ('accept') { Zaakceptować import? }
+            @case ('reject') { Odrzucić import? }
+            @case ('remove-definition') { Usunąć podgrupę? }
+            @case ('remove-segment') { Usunąć odcinek? }
+          }
+        </h2>
+      </header>
       <div class="modal-content">
         @switch (dialogAction()) {
-        @case ('accept') { <h2 id="import-confirm-title">Zaakceptować import?</h2><p>Powstanie trening z zapisanych danych importu.</p> }
-        @case ('reject') { <h2 id="import-confirm-title">Odrzucić import?</h2><p>Import zostanie zamknięty bez tworzenia treningu. Niezapisane zmiany nie zostaną zachowane. Po 30 dniach import zostanie trwale usunięty razem ze zdjęciem.</p> }
-        @case ('remove-definition') { <h2 id="import-confirm-title">Usunąć podgrupę?</h2><p>Podgrupa i powiązane dane zawodników oraz wyników zostaną usunięte z wersji roboczej po zapisaniu.</p> }
-        @case ('remove-segment') { <h2 id="import-confirm-title">Usunąć odcinek?</h2><p>Powiązane wyniki tego odcinka zostaną usunięte z wersji roboczej po zapisaniu.</p> }
+          @case ('accept') { <p>Powstanie trening z zapisanych danych importu.</p> }
+          @case ('reject') { <p>Import zostanie zamknięty bez tworzenia treningu. Niezapisane zmiany nie zostaną zachowane. Po 30 dniach import zostanie trwale usunięty razem ze zdjęciem.</p> }
+          @case ('remove-definition') { <p>Podgrupa i powiązane dane zawodników oraz wyników zostaną usunięte z wersji roboczej po zapisaniu.</p> }
+          @case ('remove-segment') { <p>Powiązane wyniki tego odcinka zostaną usunięte z wersji roboczej po zapisaniu.</p> }
         }
       </div>
-      <div class="modal-footer">
+      <footer class="modal-footer">
         <button type="button" class="button button--secondary" [disabled]="busy()" (click)="closeDialog()">Anuluj</button>
-        <button type="button" class="button button--primary" [disabled]="busy()" (click)="confirmDialogAction()">
+        <button type="button" class="button" [class.button--primary]="dialogAction() === 'accept'"
+          [class.button--danger]="dialogAction() !== 'accept'" [disabled]="busy()" (click)="confirmDialogAction()">
           @if (dialogAction() === 'accept') { Zaakceptuj trening }
           @else if (dialogAction() === 'reject') { Odrzuć import }
           @else { Usuń }
         </button>
-      </div>
+      </footer>
     </dialog>
   }
 </section>

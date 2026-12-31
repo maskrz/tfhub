@@ -1,6 +1,16 @@
 <div class="dashboard">
   <header class="page-heading">
     <h1>Panel główny</h1>
+    <div class="quick-actions" role="group" aria-label="Szybkie akcje">
+      <button class="button" [class.button--primary]="!canAddResults()" [class.button--secondary]="canAddResults()" type="button"
+        (click)="openAthleteForm()">Dodaj zawodnika</button>
+      @if (canAddResults()) {
+        <button class="button button--secondary" type="button" (click)="openMultipleResultForm()"
+          [disabled]="lookupLoading()">Dodaj wiele wyników</button>
+        <button class="button button--primary" type="button" (click)="openResultForm()"
+          [disabled]="lookupLoading()">Dodaj wynik</button>
+      }
+    </div>
   </header>
 
   @if (groups().length > 0) {
@@ -18,28 +28,6 @@
       </div>
     </div>
   }
-
-  <section class="quick-actions" aria-label="Szybkie akcje">
-    @if (canAddResults()) {
-    <button class="button button--primary" type="button" (click)="openResultForm()" [disabled]="lookupLoading()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      <span>Dodaj wynik</span>
-    </button>
-    <button
-      class="button button--primary"
-      type="button"
-      (click)="openMultipleResultForm()"
-      [disabled]="lookupLoading()"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h8M4 18h12M19 4v6M16 7h6" /></svg>
-      <span>Dodaj grupę wyników</span>
-    </button>
-    }
-    <button class="button button--primary" type="button" (click)="openAthleteForm()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3" /><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6" /></svg>
-      <span>Dodaj zawodnika</span>
-    </button>
-  </section>
 
   @if (lookupLoading()) {
     <p class="inline-status" role="status">Pobieranie danych do formularza…</p>

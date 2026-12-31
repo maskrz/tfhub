@@ -1,4 +1,4 @@
-<dialog #dialog class="confirmation-modal" aria-labelledby="close-attempt-title" (cancel)="onDialogCancel($event)">
+<dialog #dialog class="modal modal--small" aria-labelledby="close-attempt-title" (cancel)="onDialogCancel($event)">
   <header class="modal-header">
     <h2 id="close-attempt-title">{{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar bez maty' }}</h2>
   </header>

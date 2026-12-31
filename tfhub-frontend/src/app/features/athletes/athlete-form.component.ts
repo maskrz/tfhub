@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
-import { EMPTY, catchError, finalize, of, switchMap, take } from 'rxjs';
+import { EMPTY, catchError, filter, finalize, of, switchMap, take } from 'rxjs';
 import {
   AthleteFormMode,
   AthleteResponse,
@@ -11,6 +11,8 @@ import {
 } from './athlete.model';
 import { AthletesApiService } from './athletes-api.service';
 import { hasRole } from '../../core/auth/auth.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ConfirmService } from '../../shared/confirm.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 
@@ -79,6 +81,8 @@ export class AthleteFormComponent {
   private readonly api = inject(AthletesApiService);
   private readonly groupsApi = inject(TrainingGroupsApiService);
   private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly destroyRef = inject(DestroyRef);
   /** Trainers must keep athletes in one of their own groups. */
   readonly isAdmin = computed(() => hasRole(this.auth.currentUser(), 'ADMIN'));
 
@@ -203,12 +207,20 @@ export class AthleteFormComponent {
         : {}),
     };
 
-    if (this.replacesPzlaId() && !globalThis.confirm(
-      'Zmiana identyfikatora PZLA usunie wszystkie wyniki zawodów pobrane dotąd z PZLA, także poprawione ręcznie. '
-      + 'Wyniki dodane ręcznie pozostaną. Czy chcesz kontynuować?')) {
+    if (!this.replacesPzlaId()) {
+      this.save(request);
       return;
     }
+    this.confirm.ask({
+      title: 'Zmienić identyfikator PZLA?',
+      message: 'Zmiana usunie wszystkie wyniki zawodów pobrane dotąd z PZLA, także poprawione ręcznie. '
+        + 'Wyniki dodane ręcznie pozostaną.',
+      confirmLabel: 'Zmień identyfikator',
+      danger: true,
+    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.save(request));
+  }
 
+  private save(request: CreateAthleteRequest & UpdateAthleteRequest): void {
     this.setSaving(true);
     const athleteSaveRequest =
       this.mode === 'CREATE'

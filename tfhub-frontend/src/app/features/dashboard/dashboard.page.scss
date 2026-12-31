@@ -28,26 +28,15 @@
   margin: .35rem 0 0;
 }
 
-.quick-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .75rem;
+.page-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
 }
 
-.quick-actions .button {
-  gap: .55rem;
-  min-height: 3.6rem;
-}
-
-.quick-actions svg {
-  fill: none;
-  height: 1.15rem;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-  width: 1.15rem;
-}
+.quick-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
 
 .athlete-summary {
   align-items: center;
@@ -245,13 +234,8 @@ td {
 }
 
 @media (max-width: 480px) {
-  .quick-actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .quick-actions .button {
-    width: 100%;
-  }
+  .quick-actions { width: 100%; }
+  .quick-actions .button { flex: 1 1 auto; }
 
   .athlete-summary {
     flex-wrap: wrap;

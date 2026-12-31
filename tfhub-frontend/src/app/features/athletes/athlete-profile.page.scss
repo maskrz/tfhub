@@ -27,8 +27,7 @@
 .competition-results-table th { color: #20283a; font-size: .9rem; }
 .competition-results-table td { color: #27344a; }
 .competition-results-table tbody tr:last-child td { border-bottom: 0; }
-.competition-modal-card { background: #fff; border: 0; border-radius: var(--card-radius); max-height: 92dvh; max-width: min(42rem, calc(100vw - 2rem)); overflow: auto; padding: 1.5rem; width: 100%; }
-.competition-modal-card::backdrop { background: rgb(16 24 40 / 48%); }
+.competition-actions { align-items: center; display: flex; gap: .5rem; justify-content: flex-end; }
 
 .athlete-header {
   align-items: flex-start;

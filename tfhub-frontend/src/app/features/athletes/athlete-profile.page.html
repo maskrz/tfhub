@@ -403,10 +403,14 @@
                   <td>{{ competitionSourceLabel(result.source) }}</td>
                   @if (canManageAthlete()) {
                     <td class="action-cell">
-                      <button type="button" class="button button--secondary" (click)="openCompetitionResultForm(result)">Edytuj</button>
-                      <button type="button" class="button button--secondary"
-                        [disabled]="deletingCompetitionResultId() !== null"
-                        (click)="deleteCompetitionResult(result)">Usuń</button>
+                      <div class="competition-actions">
+                        <button type="button" class="button button--secondary" (click)="openCompetitionResultForm(result)"
+                          [attr.aria-label]="'Edytuj wynik zawodów: ' + result.eventName + ', ' + formatDate(result.resultDate)">Edytuj</button>
+                        <button type="button" class="icon-button" title="Usuń"
+                          [attr.aria-label]="'Usuń wynik zawodów: ' + result.eventName + ', ' + formatDate(result.resultDate)"
+                          [disabled]="deletingCompetitionResultId() !== null"
+                          (click)="deleteCompetitionResult(result)"><app-trash-icon /></button>
+                      </div>
                     </td>
                   }
                 </tr>
@@ -443,7 +447,7 @@
   />
 }
 @if (canManageAthlete() && competitionResultFormOpen()) {
-  <dialog appModalDialog class="competition-modal-card" aria-labelledby="competition-result-form-title"
+  <dialog appModalDialog class="modal" aria-labelledby="competition-result-form-title"
     (cancel)="$event.preventDefault(); !resultForm.saving() && closeCompetitionResultForm()">
       <app-competition-result-form #resultForm
         [athleteId]="athleteId"

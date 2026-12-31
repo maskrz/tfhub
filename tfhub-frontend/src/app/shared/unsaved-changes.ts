@@ -1,5 +1,6 @@
 import { DestroyRef, inject } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
+import { ConfirmService } from './confirm.service';
 
 export interface PageWithForm {
   hasUnsavedChanges(): boolean;
@@ -34,4 +35,10 @@ export function warnBeforeUnload(hasChanges: () => boolean): void {
 }
 
 export const unsavedChangesGuard: CanDeactivateFn<PageWithForm> = (page) =>
-  !page.hasUnsavedChanges() || globalThis.confirm('Masz niezapisane zmiany. Czy na pewno chcesz opuścić tę stronę?');
+  !page.hasUnsavedChanges() || inject(ConfirmService).ask({
+    title: 'Masz niezapisane zmiany',
+    message: 'Jeśli opuścisz tę stronę, zmiany nie zostaną zapisane.',
+    confirmLabel: 'Opuść stronę',
+    cancelLabel: 'Zostań',
+    danger: true,
+  });

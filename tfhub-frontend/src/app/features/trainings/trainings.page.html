@@ -5,12 +5,10 @@
     </div>
     @if (canCreateTrainings) {
       <div class="page-actions">
-        <button type="button" class="button button--secondary" (click)="openJsonImportDialog()">
-          Importuj z pliku JSON
-        </button>
-        <button type="button" class="button button--secondary" (click)="openImportModal()">
-          Importuj ze zdjęcia
-        </button>
+        <app-row-menu label="Importuj trening" text="Importuj">
+          <button type="button" class="row-menu-item" (click)="openImportModal()">Ze zdjęcia</button>
+          <button type="button" class="row-menu-item" (click)="openJsonImportDialog()">Z pliku JSON</button>
+        </app-row-menu>
         <a class="button button--primary" routerLink="/trainings/new">Dodaj trening</a>
       </div>
     }
@@ -167,7 +165,7 @@
               <button type="button" [disabled]="bulkPending()" (click)="exportSelected()">Eksportuj do JSON</button>
             }
             @if (canCreateTrainings) {
-              <button type="button" [disabled]="!hasSelectedPlanned || bulkPending()" (click)="completeSelected()">Oznacz jako ukończony</button>
+              <button type="button" [disabled]="!hasSelectedPlanned || bulkPending()" (click)="completeSelected()">Oznacz jako zakończony</button>
             }
           </div>
         }

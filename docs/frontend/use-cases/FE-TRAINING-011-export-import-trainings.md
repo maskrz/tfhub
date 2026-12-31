@@ -13,7 +13,7 @@ Provide JSON training transfer actions (export for ADMIN and COACH, import for C
 
 ## 3. Import
 
-- Add **Importuj z pliku JSON** as a separate training-list action, distinct from the selected-items menu and the existing photo import.
+- Add **Z pliku JSON** to the training list's **Importuj** menu, next to the photo import and separate from the selected-items menu.
 - Permit one `.json` file up to 1 MiB. Client checks provide usability only; the backend performs authoritative parsing and complete-file validation.
 - Do not open the training assignment dialog until full validation succeeds. Present backend validation errors in Polish and do not display a success state.
 - Display the full content of each validated training and a checkbox, checked by default. Common group and optional date defaults appear when multiple trainings are present and apply to every row. Each row can override group and date independently; values remain intact when checked state changes.

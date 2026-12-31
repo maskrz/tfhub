@@ -120,6 +120,7 @@ td strong { font-size: 1.02rem; font-weight: 650; }
 .athlete-profile-link:focus-visible { border-radius: .2rem; outline: 3px solid var(--button-focus); outline-offset: 2px; }
 
 .action-cell {
+  align-items: center;
   display: flex;
   gap: .5rem;
   justify-content: flex-end;

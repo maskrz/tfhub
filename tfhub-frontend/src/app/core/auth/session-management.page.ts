@@ -44,7 +44,7 @@ import { AuthService } from './auth.service';
               </div>
               <button
                 type="button"
-                class="button button--danger"
+                class="button button--secondary"
                 [disabled]="revokingHandle() !== null"
                 (click)="revoke(session)"
               >

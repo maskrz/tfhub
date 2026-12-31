@@ -1,7 +1,7 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <div><h1 id="page-title">Konta</h1></div>
-    <button type="button" class="button button--primary" (click)="openCreateForm()">Utwórz konto</button>
+    <button type="button" class="button button--primary" (click)="openCreateForm()">Dodaj konto</button>
   </div>
 
   @if (successMessage(); as message) {
@@ -41,21 +41,6 @@
 
   @if (statusError(); as message) {
     <p class="feedback error status-error" role="alert">{{ message }}</p>
-  }
-
-  @if (pendingDeactivation(); as account) {
-    <div class="confirmation" role="alert" aria-labelledby="deactivation-title">
-      <div>
-        <h2 id="deactivation-title">Dezaktywować konto „{{ account.username }}”?</h2>
-        <p>Użytkownik nie będzie mógł się zalogować. Konto i jego przypisania pozostaną zachowane.</p>
-      </div>
-      <div class="confirmation-actions">
-        <button type="button" class="button button--secondary" [disabled]="statusUpdatingId() !== null" (click)="cancelDeactivation()">Anuluj</button>
-        <button type="button" class="button button--danger" [disabled]="statusUpdatingId() !== null" (click)="confirmDeactivation()">
-          {{ statusUpdatingId() === account.id ? 'Zapisywanie...' : 'Dezaktywuj konto' }}
-        </button>
-      </div>
-    </div>
   }
 
   @if (loading()) {
@@ -98,28 +83,17 @@
                 }
               </td>
               <td data-label="Status">
-                <span class="status-badge" [class.status-badge--inactive]="!account.active">
-                  {{ account.active ? 'Aktywne' : 'Nieaktywne' }}
-                </span>
+                <button type="button" class="status-toggle" role="switch"
+                  [attr.aria-label]="'Status konta: ' + account.username" [attr.aria-checked]="account.active"
+                  [attr.aria-busy]="statusUpdatingId() === account.id" [disabled]="statusUpdatingId() !== null"
+                  (click)="toggleStatus(account)">
+                  <span>{{ account.active ? 'Aktywne' : 'Nieaktywne' }}</span>
+                  <span class="status-toggle__track" aria-hidden="true"></span>
+                </button>
               </td>
               <td data-label="Akcje" class="action-cell">
                 <button type="button" class="button button--secondary" (click)="openEditForm(account)">Edytuj</button>
                 <button type="button" class="button button--secondary" (click)="openPasswordReset(account)">Zmień hasło</button>
-                @if (account.active) {
-                  <button
-                    type="button"
-                    class="button button--danger"
-                    [disabled]="statusUpdatingId() !== null"
-                    (click)="askToDeactivate(account)"
-                  >Dezaktywuj</button>
-                } @else {
-                  <button
-                    type="button"
-                    class="button button--primary"
-                    [disabled]="statusUpdatingId() !== null"
-                    (click)="activate(account)"
-                  >Aktywuj</button>
-                }
               </td>
             </tr>
           }

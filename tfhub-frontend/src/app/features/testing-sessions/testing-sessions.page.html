@@ -1,9 +1,11 @@
 <main class="testing">
   <div class="page-heading">
-    <h1>{{ workspace || session() ? 'Sesja z matą' : 'Testy' }}</h1>
-    @if (workspace || session()) { <button class="button button--secondary" type="button" [disabled]="busy()" (click)="back()">Wróć do listy</button> }
-    @else if (!creating && canCreate) {
-      <button class="button button--primary new-session" type="button" [disabled]="busy() || !loaded()" (click)="creating = true; date = localDate()">Nowa sesja</button>
+    <div>
+      @if (workspace || session()) { <button class="back-link" type="button" [disabled]="busy()" (click)="back()">← Wróć do sesji z matą</button> }
+      <h1>{{ workspace || session() ? 'Sesja z matą' : 'Testy' }}</h1>
+    </div>
+    @if (!workspace && !session() && !creating && canCreate) {
+      <button class="button button--primary new-session" type="button" [disabled]="busy() || !loaded()" (click)="creating = true; date = localDate()">Dodaj sesję</button>
     }
   </div>
   @if (!workspace && !session()) { <app-test-tabs /> }
@@ -71,8 +73,8 @@
                 <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
                   <button class="button button--secondary" type="button" [disabled]="busy()" [attr.aria-label]="'Otwórz sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="open(item)">Otwórz</button>
                   @if (item.canManage) {
-                  <button class="delete-session-button" type="button" [disabled]="busy()" [attr.aria-label]="'Usuń sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7" /></svg>
+                  <button class="icon-button delete-session-button" type="button" title="Usuń" [disabled]="busy()" [attr.aria-label]="'Usuń sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
+                    <app-trash-icon />
                   </button>
                   }
                 </div></td>
@@ -84,7 +86,7 @@
     }
   } @else if (creating && !session()) {
     <section class="card">
-      <h2>Nowa sesja</h2>
+      <h2>Dodaj sesję</h2>
       <div class="configuration">
         <label class="filter-field"><span>Data sesji</span><input class="field-control" type="date" [(ngModel)]="date"></label>
         <label class="filter-field"><span>Test</span><select class="field-control select-with-arrow" [(ngModel)]="testId">
@@ -113,8 +115,8 @@
       }
       <p class="muted">Wyniki gości pozostaną w sesji i nie zostaną dodane do wyników zawodników.</p>
       <div class="actions">
-        <button class="button button--primary" type="button" [disabled]="busy() || !testId || (!selected.length && !guestNames.length) || !date" (click)="create()">Utwórz sesję</button>
         <button class="button button--secondary" type="button" (click)="creating = false">Anuluj</button>
+        <button class="button button--primary" type="button" [disabled]="busy() || !testId || (!selected.length && !guestNames.length) || !date" (click)="create()">Dodaj sesję</button>
       </div>
     </section>
   } @else if (session(); as s) {

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { Observable } from 'rxjs';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { ConfirmService } from './confirm.service';
 import { PageWithForm, UnsavedChanges, trackUnsavedChanges, unsavedChangesGuard } from './unsaved-changes';
 
 describe('unsaved changes', () => {
@@ -41,14 +43,19 @@ describe('unsaved changes', () => {
   });
 
   it('asks only when there is something to lose', () => {
-    const confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
-    const leave = (page: PageWithForm) => unsavedChangesGuard(
-      page, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot);
+    const confirm = TestBed.inject(ConfirmService);
+    const leave = (page: PageWithForm) => TestBed.runInInjectionContext(() => unsavedChangesGuard(
+      page, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot));
 
     expect(leave({ hasUnsavedChanges: () => false })).toBe(true);
-    expect(confirm).not.toHaveBeenCalled();
-    expect(leave({ hasUnsavedChanges: () => true })).toBe(false);
-    confirm.mockReturnValue(true);
-    expect(leave({ hasUnsavedChanges: () => true })).toBe(true);
+    expect(confirm.question()).toBeNull();
+
+    for (const answer of [false, true]) {
+      const answers: unknown[] = [];
+      (leave({ hasUnsavedChanges: () => true }) as Observable<boolean>).subscribe((value) => answers.push(value));
+      expect(confirm.question()?.title).toBe('Masz niezapisane zmiany');
+      confirm.answer(answer);
+      expect(answers).toEqual([answer]);
+    }
   });
 });

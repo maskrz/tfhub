@@ -1,4 +1,4 @@
-<dialog #dialog class="modal" aria-labelledby="json-import-title" (cancel)="onDialogCancel($event)">
+<dialog #dialog class="modal modal--large" aria-labelledby="json-import-title" (cancel)="onDialogCancel($event)">
   <div class="modal-header">
     <h2 id="json-import-title">Importuj treningi z pliku JSON</h2>
     <button
@@ -17,7 +17,7 @@
       }
 
       <div class="field">
-        <label for="training-json-file">Plik treningów <span aria-hidden="true">*</span></label>
+        <label for="training-json-file">Plik treningów <span class="required-mark" aria-hidden="true">*</span></label>
         <input
           id="training-json-file"
           class="file-control"
@@ -132,7 +132,7 @@
 
             @if (row.training.trainingType === 'TEMPO' || row.assignmentType === 'GROUP') {
               <label class="field" [for]="'training-group-' + index">
-                <span>Grupa treningowa <span aria-hidden="true">*</span></span>
+                <span>Grupa treningowa <span class="required-mark" aria-hidden="true">*</span></span>
                 <select class="field-control select-with-arrow" [id]="'training-group-' + index"
                   [value]="row.trainingGroupId ?? ''" [disabled]="groupsLoading() || importing()"
                   (change)="onRowGroupChange(index, $event)">
@@ -144,7 +144,7 @@
               </label>
             } @else {
               <div class="field">
-                <span>Przypisani zawodnicy <span aria-hidden="true">*</span></span>
+                <span>Przypisani zawodnicy <span class="required-mark" aria-hidden="true">*</span></span>
                 <app-multi-select-dropdown
                   [options]="athleteOptions()"
                   [selectedIds]="row.athleteIds"

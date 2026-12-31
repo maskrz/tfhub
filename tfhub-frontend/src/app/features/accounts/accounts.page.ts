@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, catchError, finalize, take } from 'rxjs';
+import { EMPTY, catchError, filter, finalize, take } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserRole, roleLabel } from '../../core/auth/auth.model';
 import { AccountResponse } from './account.model';
@@ -30,7 +31,6 @@ export class AccountsPage implements OnInit {
   readonly formMode = signal<AccountFormMode>('CREATE');
   readonly selectedAccount = signal<AccountResponse | null>(null);
   readonly resetAccount = signal<AccountResponse | null>(null);
-  readonly pendingDeactivation = signal<AccountResponse | null>(null);
   readonly statusUpdatingId = signal<number | null>(null);
   readonly visibleAccounts = computed(() => {
     const username = this.usernameFilter().trim().toLocaleLowerCase('pl');
@@ -49,6 +49,7 @@ export class AccountsPage implements OnInit {
   private readonly api = inject(AccountsApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
 
   ngOnInit(): void {
@@ -104,7 +105,7 @@ export class AccountsPage implements OnInit {
   onAccountSaved(account: AccountResponse): void {
     const created = this.formMode() === 'CREATE';
     this.formOpen.set(false);
-    this.successMessage.set(created ? 'Konto zostało utworzone.' : 'Zmiany konta zostały zapisane.');
+    this.successMessage.set(created ? 'Konto zostało dodane.' : 'Zmiany konta zostały zapisane.');
     this.loadAccounts();
   }
 
@@ -119,22 +120,18 @@ export class AccountsPage implements OnInit {
     this.successMessage.set('Hasło zostało zmienione.');
   }
 
-  askToDeactivate(account: AccountResponse): void {
-    this.statusError.set(null);
-    this.pendingDeactivation.set(account);
-  }
-
-  cancelDeactivation(): void {
-    this.pendingDeactivation.set(null);
-  }
-
-  activate(account: AccountResponse): void {
-    this.changeStatus(account, true);
-  }
-
-  confirmDeactivation(): void {
-    const account = this.pendingDeactivation();
-    if (account) this.changeStatus(account, false);
+  toggleStatus(account: AccountResponse): void {
+    if (this.statusUpdatingId() !== null) return;
+    if (!account.active) {
+      this.changeStatus(account, true);
+      return;
+    }
+    this.confirm.ask({
+      title: `Dezaktywować konto „${account.username}”?`,
+      message: 'Użytkownik nie będzie mógł się zalogować. Konto i jego przypisania pozostaną zachowane.',
+      confirmLabel: 'Dezaktywuj konto',
+      danger: true,
+    }).pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.changeStatus(account, false));
   }
 
   retry(): void {
@@ -189,7 +186,6 @@ export class AccountsPage implements OnInit {
       finalize(() => this.statusUpdatingId.set(null)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
-      this.pendingDeactivation.set(null);
       this.successMessage.set(active ? 'Konto zostało aktywowane.' : 'Konto zostało dezaktywowane.');
       this.loadAccounts();
     });

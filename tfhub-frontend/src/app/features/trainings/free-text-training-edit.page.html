@@ -1,7 +1,7 @@
 <section class="page" aria-labelledby="page-title">
   <div class="page-heading">
     <div>
-      <a class="back-link" [routerLink]="['/trainings', trainingId]">← Wróć do treningu</a>
+      <a class="back-link" [routerLink]="back.url">{{ back.label }}</a>
       <h1 id="page-title">Edytuj trening ogólny</h1>
     </div>
   </div>
@@ -152,7 +152,7 @@
       </section>
 
       <footer class="form-actions">
-        <a class="button button--secondary" [routerLink]="['/trainings', trainingId]">Anuluj</a>
+        <a class="button button--secondary" [routerLink]="back.url">Anuluj</a>
         <button type="submit" class="button button--primary" [disabled]="submitting()">
           {{ submitting() ? 'Zapisywanie...' : 'Zapisz zmiany' }}
         </button>

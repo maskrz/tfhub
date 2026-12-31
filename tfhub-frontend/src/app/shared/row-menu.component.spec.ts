@@ -56,6 +56,22 @@ describe('RowMenuComponent', () => {
     expect(item()).toBeTruthy();
   });
 
+  it('opens towards the middle of the screen', () => {
+    const { host, trigger, open } = setup();
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(trigger, 'getBoundingClientRect')
+      .mockReturnValueOnce({ left: 16, right: 170, top: 0, bottom: 40 } as DOMRect)
+      .mockReturnValueOnce({ left: 330, right: 376, top: 0, bottom: 40 } as DOMRect);
+    const panel = () => host.querySelector('.panel') as HTMLElement;
+
+    open();
+    expect([panel().style.left, panel().style.right]).toEqual(['16px', '']);
+    open();
+    open();
+    expect([panel().style.left, panel().style.right]).toEqual(['', '24px']);
+    vi.restoreAllMocks();
+  });
+
   it('closes on Escape, on a click elsewhere and on scrolling', () => {
     const { fixture, host, trigger, item, open } = setup();
     for (const close of [
@@ -73,5 +89,18 @@ describe('RowMenuComponent', () => {
       expect(item()).toBeNull();
     }
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('RowMenuComponent with text', () => {
+  it('shows the text instead of the dots and keeps the full accessible name', () => {
+    const fixture = TestBed.createComponent(RowMenuComponent);
+    fixture.componentRef.setInput('label', 'Importuj trening');
+    fixture.componentRef.setInput('text', 'Importuj');
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(button.textContent).toContain('Importuj');
+    expect(button.getAttribute('aria-label')).toBe('Importuj trening');
+    expect(button.querySelector('svg')).toBeNull();
   });
 });

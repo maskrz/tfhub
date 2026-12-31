@@ -82,6 +82,7 @@ form { display: grid; gap: 1rem; }
 }
 
 .section-heading { margin-bottom: 1rem; }
+.section-heading > div { flex: 1 1 16rem; }
 .section-heading p { color: #59667e; margin: .35rem 0 0; }
 .definition-card { display: grid; gap: 1.25rem; }
 .definition-card + .definition-card { margin-top: 1rem; }

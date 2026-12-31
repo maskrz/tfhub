@@ -2,6 +2,9 @@
 
 form { display: grid; gap: 1.15rem; }
 .field { display: grid; gap: .45rem; }
+fieldset.field { border: 0; margin: 0; padding: 0; }
+fieldset.field > div { display: grid; gap: .45rem; margin-bottom: .45rem; }
+legend { color: #20283a; font-weight: 650; margin-bottom: .45rem; padding: 0; }
 .field label { color: #20283a; font-weight: 650; }
 .field label span { color: #bd3434; }
 .field-error { color: #a12e2e; font-size: .88rem; }

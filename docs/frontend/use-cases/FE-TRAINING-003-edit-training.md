@@ -21,7 +21,7 @@ The FREE_TEXT editor loads and allows correction or clearing of the private mult
 3. The frontend loads the training using UC-504 and populates the form.
 4. The user edits the name, date, definitions and segments. The TEMPO group is read-only.
 5. The user submits the plan to UC-503.
-6. On success, the frontend navigates to the training details view.
+6. On success, the frontend returns to the page the form was opened from: the training details or the list. The back link and **Anuluj** lead to the same page.
 
 ## 4. Editable Data
 

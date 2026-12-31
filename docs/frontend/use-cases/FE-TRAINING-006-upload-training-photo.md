@@ -13,7 +13,7 @@ Allow an authorized user to upload one training-sheet photo and start an asynchr
 
 ## 3. Main Flow
 
-1. The user selects **Importuj ze zdjęcia** from the training list.
+1. The user selects **Importuj → Ze zdjęcia** from the training list.
 2. The frontend loads available groups and, when individual assignment is selected, active accessible athletes.
 3. The user selects the type, one group or (for FREE_TEXT) one athlete, and one training-sheet image.
 4. The frontend submits `trainingType`, either `trainingGroupId` or `athleteId`, and the image as multipart form data to `POST /api/training-imports`.

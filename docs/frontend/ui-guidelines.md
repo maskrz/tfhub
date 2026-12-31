@@ -139,7 +139,19 @@ Nie podkreślać wizualnie każdej akcji. Przycisk zamknięcia modalu może uży
 
 ### Akcje w wierszu listy
 
-Jeśli akcje nie mieszczą się w wierszu, widoczna zostaje jedna, najczęściej używana, a pozostałe trafiają do menu „⋯” (`app-row-menu`, elementy z klasą `row-menu-item`). Tak działa lista treningów. Usuwanie zawsze wymaga potwierdzenia.
+Jeśli akcje nie mieszczą się w wierszu, widoczna zostaje jedna, najczęściej używana, a pozostałe trafiają do menu „⋯” (`app-row-menu`, elementy z klasą `row-menu-item`). Tak działa lista treningów. Ten sam komponent z polem `text` tworzy przycisk z menu, np. „Importuj” na stronie treningów.
+
+Usuwanie w liście to szara ikona kosza (`button.icon-button` z `app-trash-icon`, dostępną nazwą i podpowiedzią „Usuń”), a w menu „⋯” pozycja „Usuń”. Usuwanie zawsze wymaga potwierdzenia. Czerwony przycisk występuje tylko w oknie potwierdzenia.
+
+Włączenie i wyłączenie zawodnika, testu lub konkurencji nie wymaga potwierdzenia. Pyta tylko dezaktywacja konta, bo osoba traci dostęp.
+
+### Kolejność i nazwy przycisków
+
+- Akcje strony są po prawej stronie nagłówka. Jedna, najczęstsza, jest podstawowa i stoi ostatnia z prawej.
+- W stopce okna i formularza „Anuluj” stoi przed akcją podstawową. Akcja odrzucająca całość, np. „Odrzuć import”, stoi osobno po lewej.
+- Niedostępna akcja podstawowa pozostaje widoczna i wyłączona, a obok jest powód.
+- Nowy rekord tworzy akcja „Dodaj…”, np. „Dodaj konto”, „Dodaj sesję”.
+- Powrót to jeden odnośnik „← Wróć do…” nad nagłówkiem, bez drugiego przycisku na dole. Formularze treningu wracają tam, skąd zostały otwarte: do szczegółów treningu albo do listy.
 
 ### Wspólne stany interakcji
 
@@ -150,6 +162,12 @@ Jeśli akcje nie mieszczą się w wierszu, widoczna zostaje jedna, najczęściej
 - **Loading:** jeśli operacja trwa, zapobiec ponownemu wysłaniu, wyłączyć kontrolkę i pokazać zrozumiały tekst ładowania, np. „Zapisywanie…”. Nie przedstawiać stanu oczekiwania jako sukcesu.
 
 Zachować czytelny kontrast tekstu oraz stanów. Animacje powinny być krótkie i respektować ustawienie ograniczenia ruchu systemowego. Kontrolki przełączające muszą obsługiwać klawiaturę i dostępny stan, np. `role="switch"` z `aria-checked`.
+
+### Okna dialogowe
+
+Każde okno to `<dialog class="modal">` z częściami `.modal-header`, `.modal-content` i `.modal-footer` z `src/styles.scss`. Małe okna i potwierdzenia dodają `modal--small`, a szerokie formularze `modal--large`. Okno formularza ma w nagłówku przycisk „×”, a pola wymagane oznacza czerwona gwiazdka. Potwierdzenia nie mają „×”.
+
+Proste pytania tak/nie zadaje `ConfirmService` (okno `app-confirm-dialog` w powłoce aplikacji). Nie używać `window.confirm`.
 
 Dialogi formularzy powinny używać natywnego dialogu modalnego z dostępną nazwą, zatrzymywać fokus wewnątrz i przywracać go po zamknięciu. Escape zamyka najpierw otwartą listę wyboru, a dopiero następne naciśnięcie dialog; nie zamyka dialogu podczas zapisywania. Poziomo przewijane tabele danych powinny mieć nazwany, dostępny z klawiatury obszar przewijania.
 

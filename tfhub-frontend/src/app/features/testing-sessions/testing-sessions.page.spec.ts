@@ -102,7 +102,7 @@ describe('testing session recovery', () => {
     add?.click(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Jan Gość');
     const create = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find(button => button.textContent?.includes('Utwórz sesję'));
+      .find(button => button.textContent?.includes('Dodaj sesję'));
     expect(create?.disabled).toBe(false);
     create?.click();
     await vi.waitFor(() => expect(api.create).toHaveBeenCalledWith(expect.objectContaining({

@@ -119,7 +119,7 @@ Provide an action to activate or deactivate an account.
 
 Requirements:
 - Clearly distinguish active and inactive accounts.
-- Ask for confirmation before deactivation.
+- Use the same status switch as tests and athletes. Ask for confirmation in a dialog before deactivation; activation does not ask.
 - Provide appropriate feedback after successful activation/deactivation.
 - Refresh account data after the operation.
 - Display backend errors, including the last-active-ADMIN and main-trainer protection errors.

@@ -24,7 +24,7 @@ Deletion must require explicit user confirmation to prevent accidental data loss
 
 ## 3. Entry point
 
-Each result row contains a `Usuń` action.
+Each result row contains a grey trash icon with the accessible name `Usuń wynik: …`.
 
 Clicking it opens a confirmation dialog.
 

@@ -155,7 +155,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .feedback.error { color: #8d2929; }
 .feedback p { margin: 0; }
 .retry-button { margin-top: 1rem; }
-.page-actions { display: flex; justify-content: flex-end; padding-bottom: .5rem; }
 
 @media (max-width: 600px) {
   .page { gap: .75rem; }

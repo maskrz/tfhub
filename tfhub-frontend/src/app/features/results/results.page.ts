@@ -17,11 +17,13 @@ import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 import { formatDate, formatValue } from '../../shared/format';
+import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 @Component({
   imports: [
     TestTabsComponent,
+    TrashIconComponent,
     RouterLink,
     ResultFormModalComponent,
     MultipleResultsFormModalComponent,

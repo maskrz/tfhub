@@ -14,6 +14,7 @@ import { TestsApiService } from '../tests/tests-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionResult, CompetitionSyncStatus } from '../competition/competition.model';
+import { ConfirmService } from '../../shared/confirm.service';
 import { CompetitionResultFormComponent } from '../competition/competition-result-form.component';
 
 const athlete: AthleteResponse = {
@@ -171,13 +172,13 @@ describe('AthleteProfilePage', () => {
     fixture.detectChanges();
     const form = fixture.debugElement.query(By.directive(CompetitionResultFormComponent)).componentInstance as CompetitionResultFormComponent;
     form.saving.set(true);
-    const dialog = fixture.nativeElement.querySelector('dialog.competition-modal-card') as HTMLDialogElement;
+    const dialog = fixture.nativeElement.querySelector('dialog.modal') as HTMLDialogElement;
     expect(dialog.getAttribute('aria-labelledby')).toBe('competition-result-form-title');
     const event = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(event);
     fixture.detectChanges();
     expect(event.defaultPrevented).toBe(true);
-    expect(fixture.nativeElement.querySelector('dialog.competition-modal-card[open]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('dialog.modal[open]')).toBeTruthy();
   });
 
   it('displays separate official results and allows ADMIN to select and start synchronization', async () => {
@@ -330,18 +331,23 @@ describe('AthleteProfilePage', () => {
   it.each([['PZLA', true], ['MANUAL', false]] as const)(
     'warns that synchronization undoes changes to a %s result: %s', async (source, warns) => {
       await createPage();
-      const confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+      const confirm = TestBed.inject(ConfirmService);
       const result = { ...competitionResult, source };
 
       fixture.componentInstance.deleteCompetitionResult(result);
-      expect(String(confirm.mock.calls[0][0]).includes('wróci przy następnej synchronizacji')).toBe(warns);
+      expect(confirm.question()!.message.includes('wróci przy następnej synchronizacji')).toBe(warns);
+      confirm.answer(false);
       expect(competitionApi.deleteResult).not.toHaveBeenCalled();
 
       fixture.componentInstance.openCompetitionResultForm(result);
       fixture.detectChanges();
       const form = fixture.nativeElement.querySelector('app-competition-result-form') as HTMLElement;
       expect(form.textContent?.includes('cofnie Twoje zmiany')).toBe(warns);
-      confirm.mockRestore();
+
+      competitionApi.deleteResult.mockReturnValue(of(undefined));
+      fixture.componentInstance.deleteCompetitionResult(result);
+      confirm.answer(true);
+      expect(competitionApi.deleteResult).toHaveBeenCalledWith(result.id);
     });
 
   it('reloads competition results only when the PZLA ID was changed', async () => {

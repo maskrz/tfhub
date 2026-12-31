@@ -19,11 +19,12 @@ import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-at
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 import { formatDate, formatValue } from '../../shared/format';
+import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 @Component({
   selector: 'app-testing-sessions-page',
-  imports: [TestTabsComponent, FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
+  imports: [TestTabsComponent, TrashIconComponent, FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
     TestingSessionEndConfirmationComponent,
     SearchableSelectDropdownComponent, MultiSelectDropdownComponent],
   templateUrl: './testing-sessions.page.html',

@@ -14,7 +14,7 @@ Allow an authorized user to explicitly accept the complete reviewed draft into o
 ## 3. Main Flow
 
 1. The user reviews the current saved draft in FE-TRAINING-007.
-2. The frontend shows **Zaakceptuj trening** only when the backend reports the draft ready for acceptance; **Odrzuć import** remains available.
+2. The frontend always shows **Zaakceptuj trening**. It is disabled, with the reason beside it, while there are unsaved changes or the backend does not report the draft ready for acceptance; **Odrzuć import** remains available.
 3. Each action requires explicit confirmation using the existing TFHUB dialog pattern. Acceptance confirms creation of the complete training; rejection confirms that the import will be closed without creating a training.
 4. On confirmation, the frontend calls `POST /api/training-imports/{importId}/accept` or `POST /api/training-imports/{importId}/reject`.
 5. While the request is pending, disable both finalization actions.

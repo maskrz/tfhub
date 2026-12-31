@@ -6,11 +6,12 @@ import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { displayName } from '../../core/auth/auth.model';
 import { AccountsApiService } from '../accounts/accounts-api.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
+import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
 import { GroupTrainer, ManagedTrainingGroup, TrainingGroupsApiService } from './training-groups-api.service';
 
 @Component({
-  imports: [ReactiveFormsModule, ModalDialogDirective, MultiSelectDropdownComponent],
+  imports: [ReactiveFormsModule, TrashIconComponent, ModalDialogDirective, MultiSelectDropdownComponent],
   selector: 'app-training-groups-page',
   templateUrl: './training-groups.page.html',
   styleUrl: './training-groups.page.scss',

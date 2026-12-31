@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmService } from '../../shared/confirm.service';
 import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { AthleteFormComponent } from './athlete-form.component';
 import { AthleteResponse } from './athlete.model';
@@ -11,7 +12,7 @@ import { AthletesApiService } from './athletes-api.service';
 describe('AthleteFormComponent PZLA ID', () => {
   let fixture: ComponentFixture<AthleteFormComponent>;
   let api: { updateAthlete: ReturnType<typeof vi.fn>; updatePzlaId: ReturnType<typeof vi.fn> };
-  let confirm: ReturnType<typeof vi.spyOn>;
+  let confirm: ConfirmService;
 
   async function create(pzlaId: string | null): Promise<void> {
     const athlete: AthleteResponse = {
@@ -34,7 +35,7 @@ describe('AthleteFormComponent PZLA ID', () => {
     fixture.componentRef.setInput('mode', 'EDIT');
     fixture.componentRef.setInput('athlete', athlete);
     fixture.detectChanges();
-    confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+    confirm = TestBed.inject(ConfirmService);
   }
 
   function enterPzlaId(value: string): void {
@@ -44,8 +45,6 @@ describe('AthleteFormComponent PZLA ID', () => {
     fixture.detectChanges();
   }
 
-  afterEach(() => confirm.mockRestore());
-
   it('saves nothing when replacing the ID is not confirmed', async () => {
     await create('163067');
     enterPzlaId('200000');
@@ -53,17 +52,18 @@ describe('AthleteFormComponent PZLA ID', () => {
 
     fixture.componentInstance.submit();
 
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm.question()?.title).toBe('Zmienić identyfikator PZLA?');
+    confirm.answer(false);
     expect(api.updateAthlete).not.toHaveBeenCalled();
     expect(api.updatePzlaId).not.toHaveBeenCalled();
   });
 
   it('replaces the ID after confirmation', async () => {
     await create('163067');
-    confirm.mockReturnValue(true);
     enterPzlaId('200000');
 
     fixture.componentInstance.submit();
+    confirm.answer(true);
 
     expect(api.updatePzlaId).toHaveBeenCalledWith(8, '200000');
   });
@@ -75,7 +75,7 @@ describe('AthleteFormComponent PZLA ID', () => {
 
       fixture.componentInstance.submit();
 
-      expect(confirm).not.toHaveBeenCalled();
+      expect(confirm.question()).toBeNull();
       expect(api.updatePzlaId).toHaveBeenCalledWith(8, sent);
     });
 

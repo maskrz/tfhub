@@ -374,10 +374,11 @@ describe('ResultsPage', () => {
     await createPage();
 
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('.action-cell button')) as HTMLButtonElement[];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Edytuj', 'Usuń', 'Edytuj', 'Usuń', 'Edytuj', 'Usuń']);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Edytuj', '', 'Edytuj', '', 'Edytuj', '']);
     expect(buttons.filter((_, index) => index % 2 === 0).every((button) => !button.disabled)).toBe(true);
     expect(buttons.filter((_, index) => index % 2 === 1).every((button) => !button.disabled)).toBe(true);
-    expect(buttons.filter((_, index) => index % 2 === 1).every((button) => button.classList.contains('button--danger'))).toBe(true);
+    expect(buttons.filter((_, index) => index % 2 === 1).every((button) => button.classList.contains('icon-button')
+      && button.getAttribute('aria-label')?.startsWith('Usuń wynik: '))).toBe(true);
   });
 
   it('opens and cancels the add-result modal with the correct fields and local date default', async () => {

@@ -41,7 +41,7 @@ describe('SessionManagementPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Ostatnia aktywność:');
     expect(fixture.nativeElement.textContent).not.toContain('current-handle');
 
-    const revokeButton = fixture.nativeElement.querySelectorAll('button.button--danger')[1] as HTMLButtonElement;
+    const revokeButton = fixture.nativeElement.querySelectorAll('.session-card button')[1] as HTMLButtonElement;
     revokeButton.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -68,7 +68,7 @@ describe('SessionManagementPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('button.button--danger') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.session-card button') as HTMLButtonElement).click();
     await fixture.whenStable();
 
     expect(auth.clearSession).toHaveBeenCalledOnce();
@@ -109,7 +109,7 @@ describe('SessionManagementPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('button.button--danger') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.session-card button') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
 

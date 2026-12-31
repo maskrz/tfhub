@@ -150,7 +150,7 @@ describe('TrainingsPage', () => {
   }
 
   function openRowMenu(): void {
-    (fixture.nativeElement.querySelector('app-row-menu button') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('tbody app-row-menu button') as HTMLButtonElement).click();
     fixture.detectChanges();
   }
 
@@ -438,10 +438,10 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Drukuj');
     expect(fixture.nativeElement.querySelector('.bulk-delete-button')).toBeNull();
-    expect(fixture.nativeElement.querySelector('app-row-menu')).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Oznacz jako ukończony');
+    expect(fixture.nativeElement.querySelector('tbody app-row-menu')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Oznacz jako zakończony');
     expect(fixture.nativeElement.textContent).not.toContain('Eksportuj do JSON');
-    expect(fixture.nativeElement.textContent).not.toContain('Importuj z pliku JSON');
+    expect(fixture.nativeElement.querySelector('.page-actions app-row-menu')).toBeNull();
   });
 
   it('offers per-training deletion to trainers but never in the bulk menu', async () => {
@@ -454,11 +454,11 @@ describe('TrainingsPage', () => {
       fixture.componentInstance.selectedIds.set([1, 2]);
       fixture.componentInstance.actionsOpen.set(true);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelectorAll('app-row-menu')).toHaveLength(2);
+      expect(fixture.nativeElement.querySelectorAll('tbody app-row-menu')).toHaveLength(2);
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).not.toContain('Usuń');
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Eksportuj do JSON');
-      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Oznacz jako ukończony');
+      expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Oznacz jako zakończony');
     }
   });
 
@@ -490,9 +490,12 @@ describe('TrainingsPage', () => {
 
   it('keeps JSON import separate from selected-items bulk actions', async () => {
     await createPage();
-    expect(fixture.nativeElement.textContent).toContain('Importuj z pliku JSON');
+    const importMenu = fixture.nativeElement.querySelector('.page-actions app-row-menu') as HTMLElement;
+    importMenu.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(importMenu.textContent).toContain('Z pliku JSON');
     expect(fixture.nativeElement.querySelector('.bulk-actions')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Importuj ze zdjęcia');
+    expect(importMenu.textContent).toContain('Ze zdjęcia');
   });
 
   it('sorts undated sessions first and excludes them from date ranges', async () => {
@@ -977,12 +980,12 @@ describe('TrainingsPage', () => {
     page.actionsOpen.set(true);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('app-row-menu')).toBeNull();
+    expect(host.querySelector('tbody app-row-menu')).toBeNull();
     expect(host.querySelector('.edit-training-link')).toBeNull();
     expect(host.textContent).not.toContain('Dodaj trening');
     expect(host.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');
     expect(host.querySelector('.bulk-menu')?.textContent).toContain('Eksportuj do JSON');
-    expect(host.querySelector('.bulk-menu')?.textContent).not.toContain('Oznacz jako ukończony');
+    expect(host.querySelector('.bulk-menu')?.textContent).not.toContain('Oznacz jako zakończony');
   });
 
   it('completes only the selected trainings the user may manage', async () => {

@@ -1,10 +1,11 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { FooterComponent } from './footer.component';
 import { HeaderComponent } from './header.component';
 
 @Component({
-  imports: [FooterComponent, HeaderComponent, RouterOutlet],
+  imports: [ConfirmDialogComponent, FooterComponent, HeaderComponent, RouterOutlet],
   selector: 'app-shell',
   template: `
     <div class="shell">
@@ -14,6 +15,7 @@ import { HeaderComponent } from './header.component';
       </main>
       <app-footer />
     </div>
+    <app-confirm-dialog />
   `,
   styles: `
     :host { display: block; min-height: 100%; }

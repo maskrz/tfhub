@@ -25,11 +25,13 @@ Use the existing shared application shell. Do not create another header or foote
 
 ### 2.2. Quick Actions
 
-Display three primary action buttons near the top of the dashboard:
+Display three buttons beside the page heading, in this order:
 
-1. `Dodaj wynik`
-2. `Dodaj grupę wyników`
-3. `Dodaj zawodnika`
+1. `Dodaj zawodnika`
+2. `Dodaj wiele wyników`
+3. `Dodaj wynik` – the primary action
+
+Users who cannot add results see only `Dodaj zawodnika`, as the primary action.
 
 Behavior:
 - Add result opens the existing single-result form modal.
