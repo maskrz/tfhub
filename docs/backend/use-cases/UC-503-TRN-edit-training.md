@@ -70,6 +70,7 @@ The FREE_TEXT editor also accepts optional multiline `equipment`. An omitted pro
 - FREE_TEXT assignment may be changed between GROUP and ATHLETES or updated within the current mode. Exactly one group or one or more active athlete IDs must be supplied, never both.
 - A FREE_TEXT training in ATHLETES mode can be viewed, edited, completed, exported, printed and deleted by any coach who currently trains at least one of its athletes.
 - In ATHLETES mode, only active athletes from the coach's current groups may be added. Athletes already assigned may stay or be removed, even if they are inactive or have left the coach's groups.
+- An ATHLETES-mode edit must keep at least one athlete, active or not, from the coach's current groups; otherwise the coach would lose access to the training. The request is rejected with 400 and nothing changes. A training that is no longer needed is deleted instead (UC-505).
 - Assignment replacement is atomic with the section update; changing assignment does not create TEMPO participation or execution records.
 - An authorized user can mark a dated planned FREE_TEXT training completed through `PATCH /api/trainings/{trainingId}/complete`; this does not add athlete participation or change the training's type.
 

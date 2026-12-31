@@ -37,7 +37,7 @@ Athlete assignments, execution status, results and spike usage are not editable 
 - GROUP mode selects exactly one group and clears athlete targets.
 - ATHLETES mode selects one or more active athletes and clears the group.
 - The UI must never submit both targets or allow an empty assignment.
-- COACH can select only groups assigned to them or add only active athletes from their groups. Athletes already assigned who are inactive or have left those groups stay listed with a note and can be kept or removed.
+- COACH can select only groups assigned to them or add only active athletes from their groups. Athletes already assigned who are inactive or have left those groups stay listed with a note and can be kept or removed. At least one athlete from the coach's own groups must stay; otherwise saving is refused with an explanation and the entered changes are kept.
 - Existing FREE_TEXT assignment is loaded into the form; changing mode replaces the previous target set on successful save.
 - Athlete selection does not create TEMPO participation or execution records. Other athletes in a selected athlete's group do not gain visibility.
 

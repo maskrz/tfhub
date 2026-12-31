@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { FreeTextTrainingEditPage } from './free-text-training-edit.page';
@@ -73,5 +74,13 @@ describe('FreeTextTrainingEditPage equipment', () => {
     ]);
     fixture.componentInstance.submit();
     expect(api.updateFreeText.mock.calls[0][1].athleteIds).toEqual([1, 2]);
+
+    api.updateFreeText.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { detail: "At least one athlete must belong to the coach's groups" },
+    })));
+    fixture.componentInstance.onAthleteIdsChange([2]);
+    fixture.componentInstance.submit();
+    expect(fixture.componentInstance.errorMessage()).toContain('co najmniej jednego zawodnika ze swoich grup');
+    expect(fixture.componentInstance.form.controls.athleteIds.value).toEqual([2]);
   });
 });

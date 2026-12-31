@@ -145,6 +145,10 @@ public class FreeTextTrainingService {
                 .toList();
         sectionRepository.deleteAll(removedSections);
         sectionRepository.saveAllAndFlush(updatedSections);
+        // Otherwise the coach would lose access to the training they have just saved.
+        if (!assignmentRepository.canCoachManage(trainingId, accessScopeService.currentUser().id())) {
+            throw new InvalidTrainingRequestException("At least one athlete must belong to the coach's groups");
+        }
         return new UpdateTrainingResponse(trainingId);
     }
 

@@ -303,6 +303,10 @@ export class FreeTextTrainingEditPage implements OnInit, PageWithForm {
       return 'Nie znaleziono treningu.';
     }
     if (error instanceof HttpErrorResponse && error.status === 400) {
+      const detail = (error.error as { detail?: string } | null)?.detail;
+      if (detail?.includes("belong to the coach's groups")) {
+        return 'Zostaw co najmniej jednego zawodnika ze swoich grup, inaczej stracisz dostęp do treningu. Jeśli trening jest niepotrzebny, usuń go.';
+      }
       return 'Sprawdź poprawność danych treningu i spróbuj ponownie.';
     }
     return 'Nie udało się wykonać operacji na treningu. Wprowadzone dane nie zostały utracone.';

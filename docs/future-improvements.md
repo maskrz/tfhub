@@ -4,13 +4,6 @@ Ideas that were left for later during the project review and the UI work (Decemb
 
 **Size:** S = small change, M = several files or a new endpoint, L = its own project.
 
-## 4. Data safety
-
-| # | Improvement | Why | Size |
-| --- | --- | --- | --- |
-| 4.2 | Record which PZLA ID each result came from | If a wrong ID is cleared and the right one is added later, the other person's results stay. Needs one database column. Declined in December 2026. | M |
-| 4.3 | A rule for a trainer removing all of their own athletes from an individual training | The trainer then loses access to that training. | S |
-
 ## 6. Code
 
 These change nothing for users, so do them when working in the same place.

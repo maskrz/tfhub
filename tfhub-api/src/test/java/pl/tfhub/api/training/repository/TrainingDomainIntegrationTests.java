@@ -893,6 +893,26 @@ class TrainingDomainIntegrationTests {
     }
 
     @Test
+    void coachCannotRemoveTheLastOwnAthleteFromAnIndividualTraining() {
+        long otherGroup = insertGroup("Other group");
+        long training = createFreeTextTraining(
+                "Individual session", TrainingAssignmentType.ATHLETES, null, List.of(1L, 2L));
+        jdbcTemplate.update("UPDATE athletes SET training_group_id = ? WHERE id = 2", otherGroup);
+        long coachId = insertUser("own-athlete-coach", "COACH");
+        jdbcTemplate.update("INSERT INTO user_training_group (user_id, training_group_id) VALUES (?, 1)", coachId);
+        authenticate(coachId, UserRole.COACH, "own-athlete-coach");
+
+        assertThrows(InvalidTrainingRequestException.class,
+                () -> freeTextTrainingService.update(training, individualEdit(List.of(2L))));
+        assertEquals("Individual session", trainingRepository.findById(training).orElseThrow().getName());
+        assertEquals(2, trainingDetailsService.getTraining(training).assignedAthletes().size());
+
+        jdbcTemplate.update("UPDATE athletes SET active = FALSE WHERE id = 1");
+        freeTextTrainingService.update(training, individualEdit(List.of(1L)));
+        assertTrue(trainingDetailsService.getTraining(training).canManage());
+    }
+
+    @Test
     void completionRejectsNewInactiveAthletesButMovesExistingOnesAndAcceptsImports() {
         long training = insertTraining("Training");
         long first = insertDefinition(training, "First", 1);
