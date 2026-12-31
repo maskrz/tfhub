@@ -14,7 +14,8 @@ describe('TrainingGroupsPage', () => {
     id, username, firstName, lastName: null, roles: ['COACH'], active, trainingGroups: [], athlete: null,
   });
   const trainers = [trainer(2, 'jk', 'Jacek'), trainer(3, 'ewa', null), trainer(4, 'dawny', null, false)];
-  const group: ManagedTrainingGroup = { id: 1, name: 'Sprint', mainTrainerId: 2, trainers: [trainers[0], trainers[2]] };
+  const group: ManagedTrainingGroup = { id: 1, name: 'Sprint', mainTrainerId: 2, trainers: [trainers[0], trainers[2]],
+    athleteCount: 7, canDelete: true };
 
   beforeEach(async () => {
     api = {
@@ -41,6 +42,18 @@ describe('TrainingGroupsPage', () => {
     fixture.componentInstance.query.set('missing');
     expect(fixture.componentInstance.visibleGroups()).toEqual([]);
     expect(api.getAll).toHaveBeenCalledOnce();
+  });
+
+  it('shows the number of athletes and blocks deleting a group in use, with the reason', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const remove = () => host.querySelector('.icon-button') as HTMLButtonElement;
+    expect(host.querySelector('[data-label="Aktywni zawodnicy"]')?.textContent).toBe('7');
+    expect(remove().disabled).toBe(false);
+    expect(host.querySelector('#group-in-use-hint')).toBeNull();
+    fixture.componentInstance.groups.set([{ ...group, canDelete: false }]);
+    fixture.detectChanges();
+    expect(remove().disabled).toBe(true);
+    expect(host.querySelector('#group-in-use-hint')?.textContent).toContain('także nieaktywnych');
   });
 
   it('validates, creates and edits in the modal', () => {

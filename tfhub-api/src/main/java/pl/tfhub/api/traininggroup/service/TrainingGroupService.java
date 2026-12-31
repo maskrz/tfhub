@@ -82,10 +82,11 @@ public class TrainingGroupService {
 	public List<TrainingGroupManagementResponse> findAll() {
 		accessScopeService.requireAdmin();
 		Map<Long, List<Trainer>> trainers = findTrainers();
+		Map<Long, Usage> usage = findUsage();
 		return trainingGroupRepository.findAll().stream()
 				.sorted(Comparator.comparing(TrainingGroup::getName, String.CASE_INSENSITIVE_ORDER)
 						.thenComparing(TrainingGroup::getId))
-				.map(group -> toManagementResponse(group, trainers))
+				.map(group -> toManagementResponse(group, trainers, usage))
 				.toList();
 	}
 
@@ -97,7 +98,7 @@ public class TrainingGroupService {
 		TrainingGroup group = trainingGroupRepository.saveAndFlush(
 				new TrainingGroup(request.name().trim(), request.mainTrainerId()));
 		replaceTrainers(group.getId(), request.trainerIds());
-		return toManagementResponse(group, findTrainers());
+		return toManagementResponse(group, findTrainers(), findUsage());
 	}
 
 	@Transactional
@@ -110,7 +111,7 @@ public class TrainingGroupService {
 		group.update(request.name().trim(), request.mainTrainerId());
 		trainingGroupRepository.flush();
 		replaceTrainers(id, request.trainerIds());
-		return toManagementResponse(group, findTrainers());
+		return toManagementResponse(group, findTrainers(), findUsage());
 	}
 
 	/** Rejects a change that would leave a group without its main trainer. */
@@ -202,8 +203,31 @@ public class TrainingGroupService {
 	}
 
 	private TrainingGroupManagementResponse toManagementResponse(
-			TrainingGroup group, Map<Long, List<Trainer>> trainers) {
+			TrainingGroup group, Map<Long, List<Trainer>> trainers, Map<Long, Usage> usage) {
+		Usage groupUsage = usage.get(group.getId());
 		return new TrainingGroupManagementResponse(group.getId(), group.getName(), group.getMainTrainerId(),
-				List.copyOf(trainers.getOrDefault(group.getId(), List.of())));
+				List.copyOf(trainers.getOrDefault(group.getId(), List.of())),
+				groupUsage.activeAthletes(), !groupUsage.inUse());
+	}
+
+	/** Checks the same references that the restrictive foreign keys guard when a group is deleted. */
+	private Map<Long, Usage> findUsage() {
+		Map<Long, Usage> usage = new HashMap<>();
+		jdbcClient.sql("""
+						SELECT g.id,
+							(SELECT COUNT(*) FROM athletes a WHERE a.training_group_id = g.id AND a.active) AS active_athletes,
+							EXISTS (SELECT 1 FROM athletes a WHERE a.training_group_id = g.id)
+							OR EXISTS (SELECT 1 FROM athlete_aliases l WHERE l.training_group_id = g.id)
+							OR EXISTS (SELECT 1 FROM training_sessions t WHERE t.training_group_id = g.id)
+							OR EXISTS (SELECT 1 FROM training_imports i WHERE i.training_group_id = g.id)
+							OR EXISTS (SELECT 1 FROM testing_session_groups s WHERE s.training_group_id = g.id) AS in_use
+						FROM training_groups g
+						""")
+				.query((org.springframework.jdbc.core.RowCallbackHandler) rs -> usage.put(rs.getLong("id"),
+						new Usage(rs.getLong("active_athletes"), rs.getBoolean("in_use"))));
+		return usage;
+	}
+
+	private record Usage(long activeAthletes, boolean inUse) {
 	}
 }

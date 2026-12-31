@@ -156,7 +156,26 @@ class TrainingGroupManagementIntegrationTests {
 		assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM training_groups WHERE id = 1", Integer.class));
 	}
 
+	@Test
+	void listsTheNumberOfActiveAthletesAndWhetherAGroupCanBeDeleted() throws Exception {
+		MockHttpSession admin = login("admin");
+		TestData.insertGroup(jdbc, "Free", 2);
+		jdbc.update("""
+				INSERT INTO athletes (first_name, last_name, birth_year, gender, training_group_id, active) VALUES
+				('A', 'Active', 2000, 'MALE', 1, TRUE), ('B', 'Active', 2000, 'MALE', 1, TRUE),
+				('C', 'Inactive', 2000, 'MALE', 1, FALSE)
+				""");
+		mockMvc.perform(get("/api/training-groups").session(admin)).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].athleteCount").value(2)).andExpect(jsonPath("$[0].canDelete").value(false))
+				.andExpect(jsonPath("$[1].athleteCount").value(0)).andExpect(jsonPath("$[1].canDelete").value(true));
+		jdbc.update("DELETE FROM athletes WHERE active");
+		mockMvc.perform(get("/api/training-groups").session(admin))
+				.andExpect(jsonPath("$[0].athleteCount").value(0)).andExpect(jsonPath("$[0].canDelete").value(false));
+	}
+
 	private void assertInUse(MockHttpSession admin, Cookie csrf, int id) throws Exception {
+		mockMvc.perform(get("/api/training-groups").session(admin))
+				.andExpect(jsonPath("$[0].id").value(id)).andExpect(jsonPath("$[0].canDelete").value(false));
 		mockMvc.perform(delete("/api/training-groups/{id}", id).session(admin).cookie(csrf)
 						.header("X-XSRF-TOKEN", csrf.getValue()))
 				.andExpect(status().isConflict()).andExpect(jsonPath("$.title").value("Training group is in use"));

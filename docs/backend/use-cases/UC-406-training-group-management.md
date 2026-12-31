@@ -20,7 +20,9 @@ which they may change training data.
 ## API
 
 All management endpoints require ADMIN and return `id`, `name`,
-`mainTrainerId` and `trainers` (id, username, first and last name, active). State-changing requests require CSRF protection.
+`mainTrainerId`, `trainers` (id, username, first and last name, active),
+`athleteCount` (active athletes) and `canDelete` (false while any athlete, also
+an inactive one, alias, training, import or testing session refers to the group). State-changing requests require CSRF protection.
 
 | Method | Path | Success |
 |---|---|---|

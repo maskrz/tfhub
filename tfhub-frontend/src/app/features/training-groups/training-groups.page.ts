@@ -37,6 +37,7 @@ export class TrainingGroupsPage implements OnInit {
       || group.trainers.some((trainer) => `${displayName(trainer)} ${trainer.username}`
         .toLocaleLowerCase('pl').includes(query)));
   });
+  readonly hasGroupInUse = computed(() => this.visibleGroups().some((group) => !group.canDelete));
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
     trainerIds: new FormControl<number[]>([], { nonNullable: true, validators: [Validators.required] }),

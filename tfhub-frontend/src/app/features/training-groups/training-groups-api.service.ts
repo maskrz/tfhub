@@ -18,6 +18,10 @@ export interface GroupTrainer {
 export interface ManagedTrainingGroup extends TrainingGroup {
   mainTrainerId: number;
   trainers: GroupTrainer[];
+  /** Active athletes. */
+  athleteCount: number;
+  /** False while any athlete, training, import or testing session belongs to the group. */
+  canDelete: boolean;
 }
 
 export interface SaveTrainingGroupRequest {

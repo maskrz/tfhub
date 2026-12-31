@@ -19,16 +19,20 @@
   } @else {
     <div class="table-surface" role="region" aria-label="Lista grup treningowych" tabindex="0">
       <table>
-        <thead><tr><th scope="col">Nazwa grupy</th><th scope="col">Trener główny</th><th scope="col">Pozostali trenerzy</th><th scope="col">Akcje</th></tr></thead>
+        <thead><tr><th scope="col">Nazwa grupy</th><th scope="col">Trener główny</th><th scope="col">Pozostali trenerzy</th><th scope="col">Aktywni zawodnicy</th><th scope="col">Akcje</th></tr></thead>
         <tbody>
           @for (group of visibleGroups(); track group.id) {
             <tr>
               <td><strong>{{ group.name }}</strong></td>
               <td data-label="Trener główny">{{ mainTrainer(group) }}</td>
               <td data-label="Pozostali trenerzy">{{ otherTrainers(group) }}</td>
+              <td data-label="Aktywni zawodnicy">{{ group.athleteCount }}</td>
               <td class="action-cell">
                 <button type="button" class="button button--secondary" (click)="openForm(group)">Edytuj</button>
-                <button type="button" class="icon-button" title="Usuń" [attr.aria-label]="'Usuń grupę: ' + group.name"
+                <button type="button" class="icon-button" [disabled]="!group.canDelete"
+                  [title]="group.canDelete ? 'Usuń' : 'Nie można usunąć używanej grupy'"
+                  [attr.aria-label]="'Usuń grupę: ' + group.name"
+                  [attr.aria-describedby]="group.canDelete ? null : 'group-in-use-hint'"
                   (click)="askDelete(group)"><app-trash-icon /></button>
               </td>
             </tr>
@@ -36,6 +40,9 @@
         </tbody>
       </table>
     </div>
+    @if (hasGroupInUse()) {
+      <p id="group-in-use-hint" class="field-hint table-hint">Nie można usunąć grupy, która ma zawodników (także nieaktywnych), treningi, importy lub sesje z matą.</p>
+    }
   }
 </section>
 
