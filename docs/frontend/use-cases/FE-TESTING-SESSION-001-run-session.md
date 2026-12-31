@@ -12,6 +12,10 @@ The rules are in [Testing Sessions with Contact Mat](../../backend/testing-sessi
 | `/testing-sessions/new` | COACH | Date, test, groups, people. `?from=<id>` starts with the people of another session and names those who can no longer be added. |
 | `/testing-sessions/:id` | ADMIN, COACH | Running a session, or its results. |
 
+## List
+
+The list works like the trainings list (FE-TRAINING-001, section 6.2): 25 sessions with **Pokaż więcej**, `Pokazano X z Y`, searching, filters and sorting on the server, and returning from a session to the same place.
+
 ## Creating
 
 - The groups come first: only their athletes can be chosen, and **Zaznacz całą grupę** selects all of them. A coach of one group has it chosen already.

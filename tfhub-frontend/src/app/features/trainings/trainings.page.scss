@@ -38,6 +38,10 @@ h1 {
   overflow-x: auto;
 }
 
+/* The last known list stays readable until the new one arrives. */
+.refreshing { opacity: .55; }
+.list-count { color: #59667e; font-size: .95rem; margin: 0 0 .35rem; }
+
 table {
   border-collapse: collapse;
   text-align: left;

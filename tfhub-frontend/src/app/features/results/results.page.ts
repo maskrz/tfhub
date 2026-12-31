@@ -16,26 +16,21 @@ import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/trai
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
-import { formatDate, formatValue } from '../../shared/format';
+import { completeDate, formatDate, formatValue } from '../../shared/format';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { ListStateService } from '../../shared/list-state.service';
 import { LoadMoreComponent } from '../../shared/load-more.component';
+import { TYPING_PAUSE_MS } from '../../shared/paged-list';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 const GROUPS_PER_PAGE = 20;
 const MAX_GROUPS_PER_REQUEST = 200;
-const TYPING_PAUSE_MS = 300;
 
 interface SavedResultsList {
   filters: ResultFilters;
   groupCount: number;
   scrollY: number;
-}
-
-/** A date that is still being typed is not a filter yet. */
-function completeDate(value: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
 }
 
 /** Results of one test on one day. */

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import pl.tfhub.api.common.search.ListSearch;
+import pl.tfhub.api.training.dto.request.TrainingSearch;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.enums.TrainingStatus;
 import pl.tfhub.api.training.enums.TrainingAssignmentType;
@@ -40,6 +42,9 @@ public class TrainingListRepository {
             FROM training_sessions t
             LEFT JOIN training_groups g ON g.id = t.training_group_id
             """;
+
+    /** Trainings of single athletes are found and sorted by this word. */
+    private static final String GROUP_NAME = "COALESCE(g.name, 'indywidualny')";
 
     private static final String NEWEST_FIRST = " ORDER BY t.training_date DESC NULLS FIRST, t.id DESC";
 
@@ -102,6 +107,57 @@ public class TrainingListRepository {
 
     public TrainingListRepository(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
+    }
+
+    /** One part of the trainings that match the filters. */
+    public List<TrainingListItemResponse> search(TrainingScope scope, TrainingSearch search) {
+        Map<String, Object> params = new HashMap<>(Map.of("offset", search.offset(), "limit", search.limit()));
+        return select(scope, matching(search, params), params, orderBy(search) + " LIMIT :limit OFFSET :offset");
+    }
+
+    public long count(TrainingScope scope, TrainingSearch search) {
+        Map<String, Object> params = new HashMap<>();
+        String where = where(scope, matching(search, params), params);
+        return jdbcClient.sql("""
+                        SELECT COUNT(*) FROM training_sessions t
+                        LEFT JOIN training_groups g ON g.id = t.training_group_id
+                        """ + where)
+                .params(params).query(Long.class).single();
+    }
+
+    private List<String> matching(TrainingSearch search, Map<String, Object> params) {
+        List<String> conditions = new ArrayList<>();
+        if (search.status() != null) {
+            conditions.add("t.status = :status");
+            params.put("status", search.status().name());
+        }
+        if (search.trainingType() != null) {
+            conditions.add("t.training_type = :trainingType");
+            params.put("trainingType", search.trainingType().name());
+        }
+        if (search.fromDate() != null) {
+            conditions.add("t.training_date >= :fromDate");
+            params.put("fromDate", search.fromDate());
+        }
+        if (search.toDate() != null) {
+            conditions.add("t.training_date <= :toDate");
+            params.put("toDate", search.toDate());
+        }
+        addGroups(conditions, params, search.groupIds());
+        ListSearch.addWords(conditions, params, "t.name || ' ' || " + GROUP_NAME, search.query());
+        return conditions;
+    }
+
+    /** Trainings without a date stay first in both directions. */
+    private static String orderBy(TrainingSearch search) {
+        String direction = search.ascending() ? "ASC" : "DESC";
+        String order = switch (search.sort()) {
+            case DATE -> "t.training_date " + direction + " NULLS FIRST";
+            case NAME -> ListSearch.byName("t.name", direction);
+            case GROUP -> ListSearch.byName(GROUP_NAME, direction);
+            case PARTICIPANTS -> "participant_count " + direction;
+        };
+        return " ORDER BY " + order + ", t.id " + direction;
     }
 
     /** Trainings visible through any of the user's roles, each once. */

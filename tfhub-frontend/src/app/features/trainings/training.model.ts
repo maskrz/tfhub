@@ -281,3 +281,17 @@ export interface DueTrainings {
   overdue: TrainingListItem[];
   overdueCount: number;
 }
+
+export type TrainingSort = 'NAME' | 'DATE' | 'GROUP' | 'PARTICIPANTS';
+
+/** Filters and order of the trainings list; empty filters are not applied. */
+export interface TrainingFilters {
+  query: string;
+  status: '' | TrainingStatus;
+  trainingType: '' | TrainingType;
+  fromDate: string;
+  toDate: string;
+  groupIds: number[];
+  sort: TrainingSort;
+  ascending: boolean;
+}

@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,7 +8,12 @@ import { ListStateService } from './list-state.service';
 
 @Component({ selector: 'app-test-list', template: '' })
 class ListPage {
-  readonly restored = inject(ListStateService).restore<string>('list', /^\/list\/\d+$/);
+  private readonly state = inject(ListStateService);
+  readonly restored = this.state.restore<string>('list', /^\/list\/\d+$/);
+
+  constructor() {
+    if (this.restored !== 'state') inject(DestroyRef).onDestroy(() => this.state.save('list', 'state'));
+  }
 }
 
 @Component({ selector: 'app-test-other', template: '' })
@@ -29,7 +34,6 @@ describe('ListStateService', () => {
     });
     TestBed.inject(Router).setUpLocationChangeListener();
     harness = await RouterTestingHarness.create('/list');
-    TestBed.inject(ListStateService).save('list', 'state');
   });
 
   it('restores the state after returning from an entry, once', async () => {
@@ -45,8 +49,10 @@ describe('ListStateService', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/list'));
     expect((harness.routeDebugElement!.componentInstance as ListPage).restored).toBe('state');
 
-    TestBed.inject(ListStateService).save('list', 'state');
     await harness.navigateByUrl('/other');
+    expect((await harness.navigateByUrl('/list', ListPage)).restored).toBeNull();
+    await harness.navigateByUrl('/other');
+    await harness.navigateByUrl('/list/3');
     expect((await harness.navigateByUrl('/list', ListPage)).restored).toBeNull();
   });
 

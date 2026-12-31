@@ -6,6 +6,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.common.search.ListSearch;
+import pl.tfhub.api.common.search.PageResponse;
+import pl.tfhub.api.training.dto.request.TrainingSearch;
 import pl.tfhub.api.training.dto.response.DueTrainingsResponse;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.enums.TrainingType;
@@ -40,6 +43,14 @@ public class TrainingQueryService {
             YearMonth month,
             boolean includeUndated) {
         return trainingListRepository.find(currentScope(), includeCompleted, trainingType, month, includeUndated);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<TrainingListItemResponse> searchTrainings(TrainingSearch search) {
+        ListSearch.requireValid(search.offset(), search.limit(), search.fromDate(), search.toDate());
+        TrainingScope scope = currentScope();
+        return new PageResponse<>(
+                trainingListRepository.search(scope, search), trainingListRepository.count(scope, search));
     }
 
     /** Planned trainings of the main panel: those of the given day, and the overdue ones the user can complete. */

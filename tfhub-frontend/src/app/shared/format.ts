@@ -4,6 +4,11 @@ export function formatDate(date: string): string {
   return `${day}.${month}.${year}`;
 }
 
+/** A date that is still being typed is not a filter yet. */
+export function completeDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+}
+
 /** Formats a timestamp as 30.12.2026, 15:27 in Polish time. */
 export function formatDateTime(timestamp: string): string {
   return new Intl.DateTimeFormat('pl-PL', {

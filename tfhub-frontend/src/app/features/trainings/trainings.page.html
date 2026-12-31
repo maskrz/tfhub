@@ -97,7 +97,7 @@
     }
   }
 
-  <app-filter-bar [searchLabel]="view() === 'list' ? 'Szukaj treningu' : undefined" [(query)]="query"
+  <app-filter-bar [searchLabel]="view() === 'list' ? 'Szukaj treningu' : undefined" [query]="query()" (queryChange)="onQueryChange($event)"
     [activeCount]="activeFilterCount()" [groupActive]="selectedGroupIds().length > 0">
     @if (hasStaffView) {
     <div filterGroup class="filter-field">
@@ -170,7 +170,7 @@
   </app-filter-bar>
 
   @if (view() === 'list') {
-  @if (loading()) {
+  @if (list.loading()) {
     <p class="feedback" role="status">Ładowanie treningów...</p>
   } @else if (errorMessage(); as message) {
     <div class="feedback error" role="alert">
@@ -179,10 +179,14 @@
         Spróbuj ponownie
       </button>
     </div>
-  } @else if (visibleTrainings().length === 0) {
+  } @else if (list.items().length === 0) {
     <p class="feedback" role="status">
       {{ hasSearchQuery ? 'Nie znaleziono treningów pasujących do wyszukiwania.' : 'Brak treningów do wyświetlenia.' }}
     </p>
+  }
+
+  @if (list.items().length > 0) {
+    <p class="list-count" role="status">Pokazano {{ list.items().length }} z {{ list.total() }}</p>
   }
 
   @if (selectedIds().length > 0) {
@@ -203,11 +207,13 @@
           </div>
         }
       </div>
+      <button type="button" class="button button--secondary" [disabled]="bulkPending()" (click)="clearSelection()">Odznacz</button>
     </div>
   }
 
-  @if (!loading() && !errorMessage() && visibleTrainings().length > 0) {
-    <div class="table-surface" role="region" aria-label="Lista treningów" tabindex="0">
+  @if (list.items().length > 0) {
+    <div class="table-surface" role="region" aria-label="Lista treningów" tabindex="0"
+      [class.refreshing]="list.refreshing()" [attr.aria-busy]="list.refreshing()">
       <table>
         <thead>
           <tr>
@@ -215,40 +221,39 @@
               <label class="selection-target">
                 <input id="select-visible-trainings" type="checkbox" aria-label="Zaznacz wszystkie widoczne treningi"
                   [checked]="allVisibleSelected()" [indeterminate]="someVisibleSelected()"
-                  [disabled]="selectableTrainings().length === 0"
                   (change)="toggleVisibleTrainings($event)" />
               </label>
               <label for="select-visible-trainings" class="selection-header-label">Zaznacz widoczne treningi</label>
             </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'name' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('name')">
+            <th scope="col" [attr.aria-sort]="sortColumn() === 'NAME' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="sort-button" (click)="sortBy('NAME')">
                 Trening
-                <span class="sort-indicator" [class.active]="sortColumn() === 'name'" aria-hidden="true">
-                  {{ sortColumn() === 'name' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                <span class="sort-indicator" [class.active]="sortColumn() === 'NAME'" aria-hidden="true">
+                  {{ sortColumn() === 'NAME' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
             </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'date' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('date')">
+            <th scope="col" [attr.aria-sort]="sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="sort-button" (click)="sortBy('DATE')">
                 Data
-                <span class="sort-indicator" [class.active]="sortColumn() === 'date'" aria-hidden="true">
-                  {{ sortColumn() === 'date' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                <span class="sort-indicator" [class.active]="sortColumn() === 'DATE'" aria-hidden="true">
+                  {{ sortColumn() === 'DATE' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
             </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'group' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('group')">
+            <th scope="col" [attr.aria-sort]="sortColumn() === 'GROUP' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="sort-button" (click)="sortBy('GROUP')">
                 Przypisanie
-                <span class="sort-indicator" [class.active]="sortColumn() === 'group'" aria-hidden="true">
-                  {{ sortColumn() === 'group' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                <span class="sort-indicator" [class.active]="sortColumn() === 'GROUP'" aria-hidden="true">
+                  {{ sortColumn() === 'GROUP' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
             </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'participants' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('participants')">
+            <th scope="col" [attr.aria-sort]="sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="sort-button" (click)="sortBy('PARTICIPANTS')">
                 Uczestnicy
-                <span class="sort-indicator" [class.active]="sortColumn() === 'participants'" aria-hidden="true">
-                  {{ sortColumn() === 'participants' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
+                <span class="sort-indicator" [class.active]="sortColumn() === 'PARTICIPANTS'" aria-hidden="true">
+                  {{ sortColumn() === 'PARTICIPANTS' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}
                 </span>
               </button>
             </th>
@@ -259,7 +264,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (training of visibleTrainings(); track training.id) {
+          @for (training of list.items(); track training.id) {
             <tr>
               <td class="selection-cell" data-label="Wybór">
                 <label class="selection-target">
@@ -330,6 +335,8 @@
         </tbody>
       </table>
     </div>
+    <app-load-more [shown]="list.items().length" [total]="list.total()" [loading]="list.loadingMore()"
+      [failed]="list.loadMoreFailed()" (more)="list.loadMore()" />
   }
   } @else {
     <app-training-calendar

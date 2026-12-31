@@ -98,7 +98,7 @@ The response includes the session's status in addition to the identifying and su
 - When `includeCompleted=true`, return both `PLANNED` and `COMPLETED` sessions.
 - When `trainingType` is omitted, return both types; when provided, return only matching records.
 - When `month` is provided, return dated sessions within that calendar month. When `includeUndated=true`, also return otherwise-visible sessions whose `trainingDate` is null.
-- When `month` is omitted, retain the existing unbounded list behavior; `includeUndated` has no effect.
+- When `month` is omitted, all visible sessions are returned and `includeUndated` has no effect. The application uses this operation only for the calendar; its list uses the search below.
 - The response item includes `status` and `trainingType` so clients can filter or label it.
 - The `trainingDate` response field may be null for planned sessions; clients must handle null.
 
@@ -147,8 +147,6 @@ If the user has no sessions matching the requested status, the operation returns
 
 - Creating, editing or deleting training sessions (UC-505).
 - Retrieving full training details.
-- Searching and filtering by fields other than training status and training type, except for the optional calendar-month retrieval described in the API contract.
-- Pagination.
 - Reviewing or accepting OCR imports.
 - Training statistics and athlete training history.
 - Calendar views and future training planning.
@@ -171,6 +169,22 @@ If the user has no sessions matching the requested status, the operation returns
 14. ATHLETE receives only assigned FREE_TEXT sessions; unselected athletes receive none.
 15. Unauthorized users cannot retrieve the training list.
 16. Optional month retrieval returns only dated sessions in the requested month, optionally including undated sessions, while preserving the same role and group visibility rules.
+
+## Searching the trainings list
+
+`GET /api/trainings/search` returns one part of the list as `{ items, total }`, with the same items and visibility rules as above; `total` counts every matching training.
+
+| Parameter | Meaning |
+| --- | --- |
+| `query` | Every word must occur in the training or group name; Polish letters ignore case. Trainings of single athletes are found by `indywidualny`. |
+| `status`, `trainingType` | Omitted means all, also completed trainings. |
+| `fromDate`, `toDate` | Inclusive. Either of them leaves out undated trainings. |
+| `groupIds` | Repeated. Trainings of single athletes have no group and are then left out. |
+| `sort` | `DATE` (default), `NAME`, `GROUP` or `PARTICIPANTS`. Equal values are ordered by identifier. |
+| `ascending` | Default `false`. Undated trainings come first by date in both directions. |
+| `offset`, `limit` | Default 0 and 25; at most 200. |
+
+A part outside these limits, or `fromDate` later than `toDate`, returns 400.
 
 ## Trainings of the main panel
 

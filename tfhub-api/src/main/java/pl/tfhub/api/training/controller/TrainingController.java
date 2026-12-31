@@ -22,8 +22,11 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import pl.tfhub.api.common.search.ListSearch;
+import pl.tfhub.api.common.search.PageResponse;
 import pl.tfhub.api.training.dto.request.EditTrainingRequest;
 import pl.tfhub.api.training.dto.request.TrainingIdsRequest;
+import pl.tfhub.api.training.dto.request.TrainingSearch;
 import pl.tfhub.api.training.dto.response.BulkTrainingCompletionResponse;
 import pl.tfhub.api.training.dto.response.TrainingPrintResponse;
 import pl.tfhub.api.training.dto.request.TrainingJsonImportRequest;
@@ -42,6 +45,7 @@ import pl.tfhub.api.training.dto.response.DueTrainingsResponse;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.dto.response.TrainingDetailsResponse;
 import pl.tfhub.api.training.dto.response.UpdateTrainingResponse;
+import pl.tfhub.api.training.enums.TrainingStatus;
 import pl.tfhub.api.training.enums.TrainingType;
 import pl.tfhub.api.training.service.TrainingCreationService;
 import pl.tfhub.api.training.service.TrainingDetailsService;
@@ -140,6 +144,22 @@ public class TrainingController {
             return trainingQueryService.listTrainings(includeCompleted, trainingType, month, includeUndated);
         }
         return trainingQueryService.listTrainings(includeCompleted, trainingType);
+    }
+
+    @GetMapping("/search")
+    public PageResponse<TrainingListItemResponse> searchTrainings(
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) TrainingStatus status,
+            @RequestParam(required = false) TrainingType trainingType,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) List<Long> groupIds,
+            @RequestParam(defaultValue = "DATE") TrainingSearch.Sort sort,
+            @RequestParam(defaultValue = "false") boolean ascending,
+            @RequestParam(defaultValue = "0") int offset,
+            @RequestParam(defaultValue = "" + ListSearch.DEFAULT_LIMIT) int limit) {
+        return trainingQueryService.searchTrainings(new TrainingSearch(
+                query, status, trainingType, fromDate, toDate, groupIds, sort, ascending, offset, limit));
     }
 
     @GetMapping("/due")

@@ -7,7 +7,7 @@ import {
   CompleteTrainingRequest,
   EditTrainingRequest,
   TrainingDetails,
-  TrainingListItem,
+  TrainingFilters,
   UpdateTrainingResponse,
   TrainingJsonDocument,
   TrainingJsonImportMetadata,
@@ -28,35 +28,23 @@ describe('TrainingsApiService', () => {
 
   afterEach(() => httpTesting.verify());
 
-  it('retrieves planned trainings from the UC-501 endpoint by default', () => {
-    const response: TrainingListItem[] = [{ canManage: true,
-      id: 8,
-      name: 'Trening szybkościowy',
-      trainingDate: '2026-11-11',
-      trainingGroup: { id: 3, name: 'Sprint' },
-      definitionCount: 1,
-      participantCount: 4,
-      status: 'PLANNED',
-      trainingType: 'TEMPO',
-      assignmentType: 'GROUP',
-      assignedAthleteCount: 0,
-    }];
-    let actual: typeof response | undefined;
+  it('searches a part of the trainings and sends only the filters that are set', () => {
+    const filters: TrainingFilters = {
+      query: '', status: '', trainingType: '', fromDate: '', toDate: '', groupIds: [], sort: 'DATE', ascending: false,
+    };
+    let total: number | undefined;
+    service.search(filters, 0, 25).subscribe((page) => (total = page.total));
+    httpTesting.expectOne('/api/trainings/search?offset=0&limit=25&sort=DATE&ascending=false')
+      .flush({ items: [], total: 7 });
+    expect(total).toBe(7);
 
-    service.getAll().subscribe((trainings) => (actual = trainings));
-
-    const request = httpTesting.expectOne('/api/trainings');
-    expect(request.request.method).toBe('GET');
-    request.flush(response);
-    expect(actual).toEqual(response);
-  });
-
-  it('includes completed trainings when requested', () => {
-    service.getAll(true).subscribe();
-
-    const request = httpTesting.expectOne('/api/trainings?includeCompleted=true');
-    expect(request.request.method).toBe('GET');
-    request.flush([]);
+    service.search({
+      query: 'bieg', status: 'PLANNED', trainingType: 'TEMPO', fromDate: '2026-01-01', toDate: '2026-12-31',
+      groupIds: [3, 4], sort: 'NAME', ascending: true,
+    }, 25, 25).subscribe();
+    httpTesting.expectOne('/api/trainings/search?offset=25&limit=25&sort=NAME&ascending=true&query=bieg'
+      + '&status=PLANNED&trainingType=TEMPO&fromDate=2026-01-01&toDate=2026-12-31&groupIds=3&groupIds=4')
+      .flush({ items: [], total: 0 });
   });
 
   it('retrieves one month of trainings and undated trainings for the calendar', () => {

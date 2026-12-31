@@ -12,6 +12,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import pl.tfhub.api.common.search.PageResponse;
+import pl.tfhub.api.training.dto.request.TrainingSearch;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.dto.response.CreateTrainingResponse;
 import pl.tfhub.api.training.dto.response.TrainingDetailsResponse;
@@ -412,6 +414,23 @@ class TrainingControllerTests {
                 .andExpect(content().json("{\"today\":[],\"overdue\":[],\"overdueCount\":7}", true));
         mockMvc.perform(get("/api/trainings/due")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/trainings/due").param("date", "31.12.2026")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void searchesTrainingsWithDefaultsAndAllParameters() throws Exception {
+        when(trainingQueryService.searchTrainings(TrainingSearch.first())).thenReturn(new PageResponse<>(List.of(), 7));
+        when(trainingQueryService.searchTrainings(new TrainingSearch("bieg", TrainingStatus.PLANNED, TrainingType.TEMPO,
+                LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), List.of(3L, 4L),
+                TrainingSearch.Sort.NAME, true, 25, 50))).thenReturn(new PageResponse<>(List.of(), 60));
+
+        mockMvc.perform(get("/api/trainings/search")).andExpect(status().isOk())
+                .andExpect(content().json("{\"items\":[],\"total\":7}", true));
+        mockMvc.perform(get("/api/trainings/search").param("query", "bieg").param("status", "PLANNED")
+                        .param("trainingType", "TEMPO").param("fromDate", "2026-01-01").param("toDate", "2026-12-31")
+                        .param("groupIds", "3", "4").param("sort", "NAME").param("ascending", "true")
+                        .param("offset", "25").param("limit", "50"))
+                .andExpect(status().isOk()).andExpect(content().json("{\"items\":[],\"total\":60}", true));
+        mockMvc.perform(get("/api/trainings/search").param("sort", "id")).andExpect(status().isBadRequest());
     }
 
     @Test

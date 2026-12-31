@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Page } from '../../shared/paged-list';
 import {
   CreateTrainingRequest,
   CreateTrainingResponse,
@@ -10,8 +11,8 @@ import {
   EditFreeTextTrainingRequest,
   TrainingDetails,
   DueTrainings,
+  TrainingFilters,
   TrainingListItem,
-  TrainingType,
   UpdateTrainingResponse,
   BulkTrainingCompletion,
   TrainingPrintResponse,
@@ -24,13 +25,14 @@ import {
 export class TrainingsApiService {
   private readonly http = inject(HttpClient);
 
-  getAll(includeCompleted = false, trainingType?: TrainingType): Observable<TrainingListItem[]> {
-    const params: Record<string, string> = {};
-    if (includeCompleted) params['includeCompleted'] = 'true';
-    if (trainingType) params['trainingType'] = trainingType;
-    return this.http.get<TrainingListItem[]>('/api/trainings', {
-      params,
-    });
+  search(filters: TrainingFilters, offset: number, limit: number): Observable<Page<TrainingListItem>> {
+    let params = new HttpParams().set('offset', offset).set('limit', limit)
+      .set('sort', filters.sort).set('ascending', filters.ascending);
+    for (const name of ['query', 'status', 'trainingType', 'fromDate', 'toDate'] as const) {
+      if (filters[name]) params = params.set(name, filters[name]);
+    }
+    for (const groupId of filters.groupIds) params = params.append('groupIds', groupId);
+    return this.http.get<Page<TrainingListItem>>('/api/trainings/search', { params });
   }
 
   /** Planned trainings of the given day and the most recent overdue ones. */

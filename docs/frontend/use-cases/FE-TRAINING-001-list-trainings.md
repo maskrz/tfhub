@@ -58,17 +58,25 @@ The section is shown only when there are imports. Its heading is **Do weryfikacj
 - Provide search and filtering only where appropriate for the available training data and consistent with existing TFHUB list views.
 - Reuse the same interaction patterns, controls, visual styling, and behavior as existing search and filtering controls.
 - The search and the group filter are visible on a computer; the date range, status and type are behind "Filtry (n)". A phone shows only the search.
-- Do not implement filtering that requires unsupported backend functionality. If filtering is performed locally, it must operate on the data actually loaded by the endpoint.
+- In **Lista** the server searches, filters, sorts and returns the list in parts (section 6.2). In **Kalendarz** the shared filters are applied locally to the loaded month.
 - Follow existing list sorting conventions where applicable.
 - Show `Bez daty` for undated plans. Undated sessions appear before dated sessions in both date-sort directions and are excluded while any date-range filter is active.
 - Provide a status filter with **Planowane**, **Zakończone**, and **Wszystkie statusy** options, following existing TFHUB status-filter patterns. The address parameter `status=PLANNED` or `status=COMPLETED` sets it when the page opens; the main panel uses this.
 - ATHLETE accounts see the page as **Moje treningi**, without the group and training-type filters, because they receive only their own FREE_TEXT trainings.
 - Provide a training-type filter for **Wszystkie typy**, **Trening tempowy**, and **Trening ogólny**.
-- Load completed trainings through UC-501's `includeCompleted` option; apply the selected status filter to the returned data.
 - Training search, filters and sorting do not hide or reorder active imports.
 - The group, status, and training-type filters are shared by **Lista** and **Kalendarz**. Their selected values remain unchanged when switching views or months.
 - In **Kalendarz**, show only the group, status, and training-type filters; search and date-range filters remain available only in **Lista**. Their values are retained when switching views but do not filter Calendar.
-- Calendar group options continue to come from the existing authorized training-list response. Group filtering remains local and must not broaden backend visibility.
+- Group options are all groups the user may view (`GET /api/training-groups/accessible`), loaded once and shared by both views. They must not broaden backend visibility.
+
+## 6.2 Loading in Parts
+
+- **Lista** shows 25 trainings, with `Pokazano X z Y` above them. **Pokaż więcej** adds the next 25 and is hidden when everything is shown. If the next part cannot be loaded, the loaded trainings stay and the button allows another try.
+- A change of a filter or of the order loads the list again from its beginning. Typing in the search or a date waits 300 ms. The previous list stays visible, dimmed, until the new one arrives.
+- When **Od** is later than **Do**, nothing matches and no request is sent. A date that is still being typed is ignored.
+- After deleting, completing or importing trainings, the same number of rows is loaded again (at most 200), so the user stays in place.
+- Filters changed in **Kalendarz** reload the list only when **Lista** is shown again.
+- After opening a training or the print preview, both the browser's back button and **Wróć do treningów** restore the filters, the number of loaded rows, the view with its month and day, and the scroll position. Opening the page from the menu starts afresh.
 
 ## 6.1 Calendar View
 
@@ -106,7 +114,7 @@ Reuse their established patterns for:
 - Loading indicators.
 - Empty states.
 - Error messages.
-- Pagination, if used by existing list views.
+- Loading in parts.
 - Responsive behavior and mobile layout.
 
 Do not redesign existing controls or introduce new visual conventions.
@@ -122,7 +130,7 @@ The view must be mobile-first and consistent with the existing TFHUB application
 - Display errors using the existing application error-handling and notification patterns.
 - Handle failed requests without breaking the rest of the application.
 - Load imports independently of trainings. While any import is `PENDING`, `PROCESSING`, or `FAILED` with `nextRetryAt`, refresh only the import list every five seconds, without overlapping requests. Stop when no import meets these conditions or the view is left. Preserve the last successful import list and report refresh errors.
-- Keep the existing full-list request for **Lista** and its group-filter options. On entering Calendar and when changing months, make one UC-501 request with `month=yyyy-MM`, `includeCompleted=true`, and `includeUndated=true`; do not request once per day. Apply the shared group, status, and training-type filters locally to the returned month and undated records.
+- **Lista** uses the UC-501 search. On entering Calendar and when changing months, make one UC-501 request with `month=yyyy-MM`, `includeCompleted=true`, and `includeUndated=true`; do not request once per day. Apply the shared group, status, and training-type filters locally to the returned month and undated records.
 - Calendar loading and errors use the existing feedback patterns; a failed month request can be retried without changing filters.
 
 ## 10. Authorization
@@ -136,12 +144,11 @@ The view must be mobile-first and consistent with the existing TFHUB application
 
 - Creating, editing, completing, or importing training data; import upload behavior is specified in FE-TRAINING-006 and deletion behavior in FE-TRAINING-005.
 - Training details implementation.
-- Backend changes beyond the UC-501 month-and-undated query used by Calendar.
 
 ## 12. Acceptance Criteria
 
 - The Treningi section is accessible from the application navigation.
-- The list is loaded from the implemented UC-501 endpoint.
+- The list is loaded in parts from the UC-501 search.
 - All returned trainings display the required information.
 - Search and filters follow existing TFHUB patterns and work correctly.
 - Selecting a training navigates to its details.

@@ -6,10 +6,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import pl.tfhub.api.common.search.ListSearch;
 import pl.tfhub.api.result.dto.request.ResultSearch;
 import pl.tfhub.api.result.dto.response.ResultResponse;
 import pl.tfhub.api.result.enums.ResultType;
@@ -19,8 +19,6 @@ import pl.tfhub.api.test.enums.TestCategory;
 @Repository
 public class ResultListRepository {
 
-	private static final Locale POLISH = Locale.forLanguageTag("pl-PL");
-
 	private static final String SOURCE = """
 			FROM test_results r
 			JOIN tests t ON t.id = r.test_id
@@ -28,13 +26,8 @@ public class ResultListRepository {
 			""";
 
 	/** Tests of one day by name, with "60 m" before "100 m". */
-	private static final String GROUP_ORDER = """
-			ORDER BY r.result_date %s,
-				regexp_replace(t.name, '[0-9].*$', '') COLLATE "pl-x-icu",
-				CAST(substring(t.name from '[0-9]+') AS NUMERIC) NULLS FIRST,
-				t.name COLLATE "pl-x-icu",
-				r.test_id
-			""";
+	private static final String GROUP_ORDER = "ORDER BY r.result_date %s, "
+			+ ListSearch.byName("t.name", "ASC") + ", r.test_id";
 
 	private final JdbcClient jdbcClient;
 
@@ -105,14 +98,7 @@ public class ResultListRepository {
 		add(conditions, params, "r.result_date <= :toDate", "toDate", search.toDate());
 		add(conditions, params, "r.type = :type", "type", search.type() == null ? null : search.type().name());
 		add(conditions, params, "a.training_group_id IN (:groupIds)", "groupIds", search.groupIds());
-		if (search.query() != null && !search.query().isBlank()) {
-			String[] words = search.query().strip().toLowerCase(POLISH).split("\\s+");
-			for (int index = 0; index < words.length; index++) {
-				add(conditions, params, """
-						strpos(LOWER((a.first_name || ' ' || a.last_name || ' ' || t.name) COLLATE "pl-x-icu"), :word%d) > 0
-						""".formatted(index), "word" + index, words[index]);
-			}
-		}
+		ListSearch.addWords(conditions, params, "a.first_name || ' ' || a.last_name || ' ' || t.name", search.query());
 		return conditions.isEmpty() ? "" : "WHERE " + String.join(" AND ", conditions);
 	}
 
