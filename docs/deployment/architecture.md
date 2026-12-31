@@ -326,12 +326,25 @@ The production commands in the runbook consistently use `docker-compose.prod.yml
 
 Update with `./deploy.sh` on the Pi (latest `origin/main`) or `./deploy.sh <commit>`. The script:
 
-1. shows the deployed and the target commit, the Flyway migrations between them, and a warning if GitHub Actions has not passed for the target, then asks for confirmation;
+1. shows the version and commit deployed now and the target one, the Flyway migrations between them, and a warning if GitHub Actions has not passed for the target, then asks for confirmation;
 2. saves a database dump in `~/tfhub-backups`;
 3. builds the images, restarts the services, waits for their health checks and runs a smoke test;
 4. after success, records the commit in `.deployed-commit`, tags the images `:deployed` and keeps the newest five local dumps.
 
 The images of the version that worked before are tagged `:previous`. Repeating a failed deployment does not change the recorded commit or replace those images. The script never rolls back the database: old code works only if it is compatible with the current schema.
+
+### Version
+
+Git tags are the only place that holds the version. It is the newest `vX.Y.0` tag before the deployed commit, with the number of commits since that tag as the last part: 12 commits after `v1.0.0` is `v1.0.12`. `deploy.sh` counts it and passes it to the frontend build, and the footer shows it with the short commit, for example `v1.0.12 (ce97d55)`. Local builds, and production builds made without `deploy.sh`, show `dev`. Commits older than `v1.0.0` count as `v0.1.0`. The API has no separate version, because both are deployed together.
+
+The owner decides when a larger version starts, and adds its tag to a commit on `main`. The last part of a tag is always `0`:
+
+```sh
+git tag -a v1.1.0 -m "v1.1.0"
+git push origin v1.1.0
+```
+
+Do not move or reuse a pushed tag.
 
 Set `TFHUB_TRAINING_IMPORT_PROCESSING_ENABLED=false` in `.env.production` to stop photo recognition; uploaded photos then wait in the queue.
 

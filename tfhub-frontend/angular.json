@@ -22,6 +22,9 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "define": {
+              "APP_VERSION": "'dev'"
+            },
             "inlineStyleLanguage": "scss",
             "assets": [
               {

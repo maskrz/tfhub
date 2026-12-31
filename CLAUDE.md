@@ -36,7 +36,7 @@ python -m pytest
 
 No lint command is configured. The frontend has a Prettier configuration (`.prettierrc`).
 
-`./deploy.sh [commit]` deploys to the Raspberry Pi with `docker-compose.prod.yml` and is run there manually. It takes a backup but never rolls back the database.
+`./deploy.sh [commit]` deploys to the Raspberry Pi with `docker-compose.prod.yml` and is run there manually. It takes a backup but never rolls back the database. The version in the footer is counted from the `vX.Y.0` Git tags (see `docs/deployment/architecture.md`, Version).
 
 ## Project rules
 

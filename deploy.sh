@@ -71,7 +71,7 @@ free_mb="$(df -Pm . | awk 'NR==2 {print $4}')"
 [ "$free_mb" -ge "$MIN_FREE_MB" ] || die "Only ${free_mb} MB free; at least ${MIN_FREE_MB} MB required."
 
 log "Fetching from GitHub"
-git fetch --prune origin
+git fetch --prune --tags origin
 
 if [ -z "$REQUESTED_REF" ]; then
   TARGET_COMMIT="$(git rev-parse --verify origin/main^{commit})"
@@ -82,9 +82,21 @@ else
   TARGET_DESC="requested commit $REQUESTED_REF"
 fi
 
-printf '\nDeployed: %s\nTarget  : %s (%s)\n' \
-  "$(git log -1 --format='%h %s' "$PREVIOUS_COMMIT")" \
-  "$(git log -1 --format='%h %s' "$TARGET_COMMIT")" "$TARGET_DESC"
+# The version is the newest vX.Y.0 tag before the commit, with the number of commits since it as the last part.
+version_of() {
+  local described count
+  described="$(git describe --tags --long --match 'v[0-9]*.[0-9]*.0' "$1" 2>/dev/null)" \
+    || { echo "v0.1.0 (${1:0:7})"; return; }
+  described="${described%-g*}"
+  count="${described##*-}"
+  described="${described%-*}"
+  echo "${described%.0}.$count (${1:0:7})"
+}
+
+TARGET_VERSION="$(version_of "$TARGET_COMMIT")"
+printf '\nDeployed: %s %s\nTarget  : %s %s (%s)\n' \
+  "$(version_of "$PREVIOUS_COMMIT")" "$(git log -1 --format='%s' "$PREVIOUS_COMMIT")" \
+  "$TARGET_VERSION" "$(git log -1 --format='%s' "$TARGET_COMMIT")" "$TARGET_DESC"
 
 if [ "$PREVIOUS_COMMIT" = "$TARGET_COMMIT" ]; then
   echo "Target equals the deployed commit; the images will still be rebuilt and checked."
@@ -165,7 +177,7 @@ for image in "${IMAGES[@]}"; do
 done
 
 log "Building images (running containers are untouched until this succeeds)"
-"${COMPOSE[@]}" build
+"${COMPOSE[@]}" build --build-arg "APP_VERSION=$TARGET_VERSION"
 
 log "Updating services and waiting for health checks"
 "${COMPOSE[@]}" up -d --wait --wait-timeout "$HEALTH_TIMEOUT_SECONDS"
@@ -197,5 +209,5 @@ fi
 trap - ERR
 log "Deployment succeeded"
 "${COMPOSE[@]}" ps
-echo "Deployed: $(git log -1 --format='%h %s')"
+echo "Deployed: $TARGET_VERSION $(git log -1 --format='%s')"
 echo "Previous: ${PREVIOUS_COMMIT:0:7}   Backup: ${BACKUP_FILE:-none}"

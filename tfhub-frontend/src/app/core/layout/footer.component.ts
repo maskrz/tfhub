@@ -5,7 +5,7 @@ import { Component } from '@angular/core';
   template: `
     <footer>
       <p><strong>TFHUB.</strong></p>
-      <span>v0.1.0</span>
+      <span>{{ version }}</span>
     </footer>
   `,
   styles: `
@@ -23,4 +23,6 @@ import { Component } from '@angular/core';
     strong { color: #172033; margin-right: .4rem; }
   `,
 })
-export class FooterComponent {}
+export class FooterComponent {
+  protected readonly version = APP_VERSION;
+}

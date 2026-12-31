@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build -- --configuration production
+# Shown in the footer; deploy.sh passes the version counted from the Git tags.
+ARG APP_VERSION=dev
+RUN npm run build -- --configuration production --define "APP_VERSION='${APP_VERSION}'"
 
 FROM nginx:stable-alpine
 

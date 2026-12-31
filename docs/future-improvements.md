@@ -64,16 +64,3 @@ These change nothing for users, so do them when working in the same place.
 | 6.2 | Move the SQL out of `AuthController` | S |
 | 6.3 | One error style: tests and testing sessions still use `ResponseStatusException` | M |
 | 6.4 | A lint command for the frontend; none is configured | S |
-
-## 7. Version management
-
-| # | Improvement | Why | Size |
-| --- | --- | --- | --- |
-| 7.1 | **Start at 1.0.0 and update the version automatically with each deployment** | "v0.1.0" in the footer is typed into the code and never changes. The backend says `0.0.1-SNAPSHOT` and the frontend package `0.0.0`, so nothing shows which version is running. | M |
-
-One possible design: Git tags such as `v1.0.0` are the only place that holds the version. `deploy.sh` finds the tag, passes it to both image builds, and the footer shows it with the short commit number. Decide first:
-
-- who raises the number: `deploy.sh` raises the last part on every deployment and the owner chooses the larger steps, or the owner always names the version;
-- whether the Raspberry Pi may push tags to GitHub, or tags are created on GitHub before the deployment;
-- when 1.0.0 starts, for example after the testing sessions redesign;
-- whether a list of changes for each version is wanted.
