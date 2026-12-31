@@ -37,6 +37,7 @@ import pl.tfhub.api.result.service.ResultService;
 import pl.tfhub.api.support.TestData;
 import pl.tfhub.api.training.dto.request.CreateFreeTextTrainingRequest;
 import pl.tfhub.api.training.dto.request.CreateTrainingSectionRequest;
+import pl.tfhub.api.result.dto.request.ResultSearch;
 import pl.tfhub.api.training.dto.request.TrainingIdsRequest;
 import pl.tfhub.api.training.dto.response.TrainingListItemResponse;
 import pl.tfhub.api.training.enums.TrainingAssignmentType;
@@ -129,7 +130,7 @@ class RoleSeparationIntegrationTests {
 		assertFalse(trainingDetails.getTraining(ownTraining).canManage());
 		assertEquals(2, trainingPrint.getPrintData(List.of(ownTraining, foreignTraining)).trainings().size());
 		assertTrue(trainingExport.export(new TrainingIdsRequest(List.of(ownTraining))).length > 0);
-		assertTrue(results.searchResults(null, null, null, null, null).isEmpty());
+		assertTrue(results.searchResults(ResultSearch.all()).results().isEmpty());
 
 		assertThrows(AccessDeniedException.class, () -> training(ownGroup));
 		assertThrows(AccessDeniedException.class, () -> freeText.markCompleted(ownTraining));

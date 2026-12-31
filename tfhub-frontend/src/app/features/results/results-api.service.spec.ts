@@ -5,6 +5,8 @@ import {
   CreateMultipleResultsRequest,
   CreateMultipleResultsResponse,
   CreateResultRequest,
+  ResultFilters,
+  ResultPage,
   ResultResponse,
   UpdateResultRequest,
 } from './result.model';
@@ -24,29 +26,28 @@ describe('ResultsApiService', () => {
 
   afterEach(() => httpTesting.verify());
 
-  it('retrieves all results with one unfiltered request', () => {
-    const response: ResultResponse[] = [
-      {
-        id: 1,
-        athleteId: 2,
-        testId: 3,
-        resultDate: '2025-02-01',
-        value: 7.25,
-        type: 'TRAINING',
-        testName: 'Bieg',
-        unit: 's',
-      },
-    ];
-    let actual: ResultResponse[] | undefined;
+  const noFilters: ResultFilters = {
+    query: '', athleteId: '', testId: '', fromDate: '', toDate: '', type: '', groupIds: [], oldestFirst: false,
+  };
 
-    service.getAll().subscribe((results) => (actual = results));
+  it('asks for one part of the list and leaves out unused filters', () => {
+    let actual: ResultPage | undefined;
+    service.search(noFilters, 20, 40).subscribe((page) => (actual = page));
 
-    const request = httpTesting.expectOne('/api/results');
-    expect(request.request.method).toBe('GET');
-    expect(request.request.params.keys()).toEqual([]);
-    request.flush(response);
+    const request = httpTesting.expectOne((candidate) => candidate.url === '/api/results');
+    expect(request.request.params.toString()).toBe('offset=20&limit=40&oldestFirst=false');
+    request.flush({ results: [], total: 61 });
+    expect(actual).toEqual({ results: [], total: 61 });
+  });
 
-    expect(actual).toEqual(response);
+  it('sends every used filter', () => {
+    service.search({ query: 'anna', athleteId: '2', testId: '3', fromDate: '2025-01-01', toDate: '2025-02-01',
+      type: 'TRAINING', groupIds: [4, 5], oldestFirst: true }, 0, 20).subscribe();
+
+    const request = httpTesting.expectOne((candidate) => candidate.url === '/api/results');
+    expect(request.request.params.toString()).toBe('offset=0&limit=20&oldestFirst=true&query=anna&athleteId=2&testId=3'
+      + '&fromDate=2025-01-01&toDate=2025-02-01&type=TRAINING&groupIds=4&groupIds=5');
+    request.flush({ results: [], total: 0 });
   });
 
   it('creates a result using the backend request DTO and POST endpoint', () => {

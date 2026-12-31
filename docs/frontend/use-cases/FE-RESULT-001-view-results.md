@@ -41,7 +41,7 @@ Results are grouped by date and test. Each group has a heading with the date, th
 3. **Rodzaj** – result type.
 4. **Akcje** – Edit and Delete actions; the column is left out when the user cannot edit any visible result.
 
-Inside a group the best result is first. Whether higher is better comes from the test definition; coaches do not receive inactive tests, so for those a lower value is better only when the unit is seconds. Equal results are ordered by athlete name.
+Inside a group the best result is first. Whether higher is better comes from the test definition. Equal results are ordered by athlete name.
 
 Display numeric values consistently, respecting the precision returned by the backend. Use Polish locale formatting where appropriate.
 
@@ -80,20 +80,16 @@ Use the existing button styles and UI guidelines. Edit and Delete functionality 
 
 ## 3. Data loading and performance
 
-Initially, the application currently has approximately 200 results, with expected growth over time.
+The list is loaded in parts and the server searches, filters and sorts it ([UC-204](../../backend/use-cases/UC-204-get-results.md)):
 
-For this first implementation:
-- Do not introduce pagination.
-- Prefer loading the results collection once when entering the view.
-- Apply search, filters and sorting locally in the frontend.
-- Changing filters or sorting must not trigger additional API requests.
-- Avoid unnecessary API calls when loading athlete/test dropdown options. Reuse data already available if appropriate.
-
-However, inspect the actual backend query and response before choosing the implementation. Do not assume that the endpoint returns the entire history or that its response contains all required display fields.
-
-If the current API cannot support this approach, report the limitation and propose the smallest reasonable solution. Do not change the backend yourself.
-
-Keep the implementation straightforward and make it possible to introduce server-side filtering or pagination later without unnecessary rework.
+- One part has 20 groups of one date and test. **Pokaż więcej** below the list adds the next part; it is hidden when everything is shown.
+- `Pokazano X z Y` above the list counts single results.
+- A change of a filter or of the order loads the list again from its beginning. Typing in the search or a date waits 300 ms. The previous list stays visible, dimmed, until the new one arrives.
+- When **Od** is later than **Do**, nothing matches and no request is sent. A date that is still being typed is ignored.
+- After adding, editing or deleting results, the same number of groups is loaded again, so the user stays in place. A result outside the filters or the loaded part is not shown.
+- When the next part cannot be loaded, the loaded results stay and the button allows another try.
+- After opening an athlete, the browser's back button restores the filters, the number of loaded groups and the scroll position. Opening the list from the menu starts from its beginning.
+- Athletes, tests, tests with results and groups are loaded once.
 
 ## 4. UI and responsiveness
 
@@ -138,7 +134,7 @@ Add or update frontend tests covering at least:
 - Combining multiple filters.
 - Clearing filters.
 - Historical results linked to inactive athletes or tests remain visible.
-- Changing filters and sorting does not trigger additional API requests.
+- Loading further parts, and returning to the same place of the list.
 - Empty, loading and error states.
 
 Follow the testing conventions already used in the project.
@@ -180,15 +176,13 @@ Keep the scope strictly limited to FE-RESULT-001.
 
 **Status:** Implemented
 
-The Results view is available at `/results`, as the first tab of **Testy** in the main navigation. It loads the full results collection and the athlete and test collections once in parallel when the view is entered:
+The Results view is available at `/results`, as the first tab of **Testy** in the main navigation. It uses:
 
-- `GET /api/results` returns `ResultResponse[]` (`id`, `athleteId`, `testId`, `resultDate`, `value`, `type`, `testName`, `unit`) without query parameters.
-- `POST /api/athletes/search` with `{}` returns `AthleteResponse[]`.
-- `POST /api/tests/search` with `{}` returns `TestResponse[]`.
+- `GET /api/results` for one part of the list;
+- `GET /api/results/tests` for tests that coaches receive only through their results;
+- `POST /api/athletes/search`, `POST /api/tests/search` and the accessible groups for the filters and forms.
 
-The result response contains the test name and unit, because coaches receive only active tests from the test search. Athlete names are joined by ID in the frontend. Filter options come from the two search endpoints; tests that appear only in results are added as inactive. Results are not removed when the athlete or test is inactive.
-
-Search across athlete and test names, athlete and test selection, inclusive date bounds, result type, and date sorting are all applied locally. Date sorting defaults to newest first. Changing any filter, clearing filters, or changing sort direction does not make additional API requests.
+The result response contains the test name and unit. Athlete names are joined by ID in the frontend. Results are not removed when the athlete or test is inactive.
 
 The search and the group filter are always visible on a computer; the other filters are behind "Filtry (n)". A phone shows only the search. The table displays a heading with the date and test of each group, and the athlete, numeric value with the test unit, translated result type, and actions in its rows. Date-only values are formatted in the Polish locale; numeric values use Polish formatting with up to three fraction digits. On small screens, each group is one card.
 

@@ -4,7 +4,7 @@
 
 Allow the user to add a single test result for an athlete.
 
-The result is created through a modal form opened from the Results view. After successful creation, the new result is added to the existing results list without reloading the page.
+The result is created through a modal form opened from the Results view. After successful creation, the results list is refreshed without reloading the page.
 
 The shared single-result form also supports EDIT mode for FE-RESULT-004. CREATE mode keeps the behavior described in this use case; EDIT mode prepopulates the same fields and calls the update endpoint.
 
@@ -82,10 +82,10 @@ Display validation messages close to the relevant fields.
 3. The frontend sends one request to the existing Add Result API.
 4. On success:
     - Close the modal.
-    - Add the created result to the local Results collection.
+    - Load the shown part of the list again.
     - Reapply current filters and sorting.
     - Show a success notification.
-    - Do not reload the page or fetch the entire collection again.
+    - Do not reload the page.
 
 ### Failed submission
 - Keep the modal open.
@@ -119,7 +119,7 @@ Use the existing backend Add Result implementation (Backend UC-201).
 
 Inspect the actual controller, request DTO, endpoint and validation rules. Do not invent endpoint paths, request fields or response properties.
 
-Use the returned result data to update the frontend collection. Avoid an additional GET request if the response already contains all fields required by the Results table.
+The Results view then loads the shown part of the list again and keeps its filters, order and place (see [FE-RESULT-001](FE-RESULT-001-view-results.md), section 3).
 
 ## 9. Acceptance criteria
 

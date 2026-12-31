@@ -10,8 +10,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 import pl.tfhub.api.athlete.dto.response.AthleteResponse;
 import pl.tfhub.api.athlete.enums.Gender;
@@ -21,6 +19,7 @@ import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.result.dto.request.CreateMultipleResultsRequest;
 import pl.tfhub.api.result.dto.request.CreateResultEntryRequest;
 import pl.tfhub.api.result.dto.request.CreateResultRequest;
+import pl.tfhub.api.result.dto.request.ResultSearch;
 import pl.tfhub.api.result.dto.request.UpdateResultRequest;
 import pl.tfhub.api.result.dto.response.CreateMultipleResultsResponse;
 import pl.tfhub.api.result.dto.response.ResultResponse;
@@ -31,6 +30,7 @@ import pl.tfhub.api.result.exception.InactiveTestException;
 import pl.tfhub.api.result.exception.InvalidResultSearchException;
 import pl.tfhub.api.result.exception.MultipleResultsDuplicateAthleteException;
 import pl.tfhub.api.result.exception.ResultNotFoundException;
+import pl.tfhub.api.result.repository.ResultListRepository;
 import pl.tfhub.api.result.repository.ResultRepository;
 import pl.tfhub.api.result.repository.AthleteProfileRepository;
 import pl.tfhub.api.test.dto.response.TestResponse;
@@ -64,6 +64,9 @@ class ResultServiceTests {
 
 	@Mock
 	private AthleteProfileRepository athleteProfileRepository;
+
+	@Mock
+	private ResultListRepository resultListRepository;
 
 	@Mock
 	private AccessScopeService accessScopeService;
@@ -266,41 +269,16 @@ class ResultServiceTests {
 	}
 
 	@Test
-	void searchesResultsUsingDatabaseSpecificationAndDeterministicSort() {
-		TestResult newest = new TestResult(
-				7L, 2L, LocalDate.parse("2026-11-06"), new BigDecimal("5.500"), ResultType.TRAINING);
-		TestResult sameDateHigherId = new TestResult(
-				7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING);
-		TestResult sameDateLowerId = new TestResult(
-				7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.300"), ResultType.TRAINING);
-		ReflectionTestUtils.setField(newest, "id", 33L);
-		ReflectionTestUtils.setField(sameDateHigherId, "id", 32L);
-		ReflectionTestUtils.setField(sameDateLowerId, "id", 31L);
-		when(resultRepository.findAll(
-				org.mockito.ArgumentMatchers.<Specification<TestResult>>any(),
-				org.mockito.ArgumentMatchers.any(Sort.class)))
-				.thenReturn(List.of(newest, sameDateHigherId, sameDateLowerId));
-		when(testService.getTestsOfResults(List.of(2L, 2L, 2L)))
-				.thenReturn(java.util.Map.of(2L, new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, false)));
-
-		List<ResultResponse> results = resultService.searchResults(
-				7L, 2L, LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), ResultType.TRAINING);
-
-		assertEquals(List.of(33L, 32L, 31L), results.stream().map(ResultResponse::id).toList());
-		verify(resultRepository).findAll(
-				org.mockito.ArgumentMatchers.<Specification<TestResult>>any(),
-				org.mockito.ArgumentMatchers.eq(Sort.by(
-						Sort.Order.desc("resultDate"),
-						Sort.Order.desc("id"))));
-		verify(testService).getTestsOfResults(List.of(2L, 2L, 2L));
-		verifyNoMoreInteractions(resultRepository, athleteService, testService);
-	}
-
-	@Test
-	void rejectsSearchWhenStartDateIsAfterEndDate() {
-		assertThrows(InvalidResultSearchException.class, () -> resultService.searchResults(
-				null, null, LocalDate.parse("2026-11-06"), LocalDate.parse("2026-11-05"), null));
-		verifyNoMoreInteractions(resultRepository, athleteService, testService);
+	void rejectsInvalidSearchRanges() {
+		LocalDate day = LocalDate.parse("2026-11-05");
+		for (ResultSearch search : List.of(
+				new ResultSearch(null, null, null, day.plusDays(1), day, null, null, false, 0, 20),
+				new ResultSearch(null, null, null, null, null, null, null, false, -1, 20),
+				new ResultSearch(null, null, null, null, null, null, null, false, 0, 0),
+				new ResultSearch(null, null, null, null, null, null, null, false, 0, 201))) {
+			assertThrows(InvalidResultSearchException.class, () -> resultService.searchResults(search));
+		}
+		verifyNoMoreInteractions(resultListRepository, resultRepository, athleteService, testService);
 	}
 
 	@Test

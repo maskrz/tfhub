@@ -55,7 +55,7 @@ describe('App', () => {
         },
         {
           provide: ResultsApiService,
-          useValue: { getAll: () => of([]) },
+          useValue: { search: () => of({ results: [], total: 0 }), getTestsWithResults: () => of([]) },
         },
         {
           provide: StatisticsApiService,

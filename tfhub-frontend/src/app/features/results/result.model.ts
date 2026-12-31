@@ -11,6 +11,23 @@ export interface ResultResponse {
   unit: string;
 }
 
+export interface ResultFilters {
+  query: string;
+  athleteId: string;
+  testId: string;
+  fromDate: string;
+  toDate: string;
+  type: ResultType | '';
+  groupIds: number[];
+  oldestFirst: boolean;
+}
+
+/** Results of whole groups of one date and test, and the number of all matching results. */
+export interface ResultPage {
+  results: ResultResponse[];
+  total: number;
+}
+
 export interface CreateResultRequest {
   athleteId: number;
   testId: number;

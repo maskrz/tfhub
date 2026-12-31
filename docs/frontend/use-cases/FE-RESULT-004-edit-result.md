@@ -82,10 +82,10 @@ In particular:
 5. Frontend sends an update request to the existing backend API.
 6. On success:
     - Close the modal.
-    - Update the corresponding result in the local Results collection.
+    - Load the shown part of the list again.
     - Reapply current filters and sorting.
     - Show a success notification.
-    - Do not reload the page or fetch the entire collection again.
+    - Do not reload the page.
 
 ### Failed submission
 - Keep the modal open.
@@ -130,7 +130,7 @@ Do not modify backend code or database schema.
 - [ ] Test unit updates when the selected test changes.
 - [ ] Validation prevents invalid submission.
 - [ ] Existing backend update API is used.
-- [ ] Successful update changes the local Results collection.
+- [ ] The list shows the updated result.
 - [ ] Current filters and sorting are reapplied.
 - [ ] Modal closes after successful update.
 - [ ] API errors preserve the form data.
@@ -154,4 +154,4 @@ Deleting results will be implemented separately in FE-RESULT-005 – Delete Resu
 - Updates use `PUT /api/results/{id}` with `UpdateResultRequest` and receive the updated `ResultResponse`.
 - In EDIT mode all loaded athletes are selectable because UC-205 permits active and inactive athletes. The currently linked inactive test remains selected and visible so opening the form does not silently alter the historical result. UC-205 requires the test on an update to be active; selecting an inactive test is therefore rejected by the backend with HTTP 409. Active tests remain selectable.
 - Athlete and test filtering is integrated into the dropdown controls. The current athlete and test, including an inactive linked test, remain selected when the form opens; typing starts a new selection and filters options in place.
-- Successful updates replace only the result with the matching ID in the local collection. Filters and sorting stay intact; the Results collection is not reloaded.
+- After a successful update the shown part of the list is loaded again. Filters and sorting stay intact.

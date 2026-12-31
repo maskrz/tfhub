@@ -6,26 +6,20 @@ Ideas that were left for later during the project review and the UI work (Decemb
 
 ## Suggested first
 
-1. Pagination (1.1), before the lists of results and trainings grow large.
+1. Pagination (1.1), to finish the trainings and testing sessions lists.
 2. Automatic backup of training photos (4.1), because a failed SD card would lose them.
 
 ## 1. Speed as data grows
 
 | # | Improvement | Why | Size |
 | --- | --- | --- | --- |
-| 1.1 | **Pagination** of results, trainings, athletes and testing sessions | Every list is downloaded whole and filtered in the browser. See below. | L |
+| 1.1 | **Loading trainings and testing sessions in parts** | Both lists are downloaded whole and filtered in the browser. Agreed, in progress; see below. | M |
 
 ### 1.1 Pagination
 
-Adding a page number to a request is not enough, because the browser now does work that needs the full list:
+The main panel and the results list are done. Trainings come next, then testing sessions, in the same way: 25 rows, "Pokaż więcej", and searching, filtering and sorting on the server. "Select all" in trainings will select only the loaded rows.
 
-- searching, filtering, sorting and the numbers beside them must move to the server;
-- results are grouped by date and test, so a group must not be cut in half between two pages;
-- selecting trainings for bulk actions now means "all visible trainings"; decide whether it should mean the page or the whole filtered list;
-- forms use the full athlete list for choosing people, so they need a separate short list of names;
-- the training calendar already loads one month at a time and can stay as it is.
-
-Suggested order: results, trainings, testing sessions, athletes. Decide first: numbered pages or "Pokaż więcej", and how many rows per page.
+The training calendar, athletes and other short lists stay as they are.
 
 ## 3. Screens
 

@@ -21,7 +21,7 @@
     <p class="feedback success" role="status" aria-live="polite">{{ message }}</p>
   }
 
-  <app-filter-bar searchLabel="Szukaj zawodnika lub testu" [(query)]="query"
+  <app-filter-bar searchLabel="Szukaj zawodnika lub testu" [query]="query()" (queryChange)="onQueryChange($event)"
     [activeCount]="activeFilterCount()" [groupActive]="selectedGroupIds().length > 0">
     @if (groups().length > 0) {
       <div filterGroup class="filter-field">
@@ -42,7 +42,7 @@
       <select class="field-control select-with-arrow" aria-label="Filtruj według zawodnika" [value]="selectedAthleteId()" (change)="onAthleteChange($event)">
         <option value="">Wszyscy zawodnicy</option>
         @for (athlete of athletes(); track athlete.id) {
-          <option [value]="athlete.id">
+          <option [value]="athlete.id" [selected]="selectedAthleteId() === '' + athlete.id">
             {{ athlete.firstName }} {{ athlete.lastName }}{{ athlete.active ? '' : ' (nieaktywny)' }}
           </option>
         }
@@ -54,7 +54,7 @@
       <select class="field-control select-with-arrow" aria-label="Filtruj według testu" [value]="selectedTestId()" (change)="onTestChange($event)">
         <option value="">Wszystkie testy</option>
         @for (test of testFilterOptions(); track test.id) {
-          <option [value]="test.id">{{ test.name }}{{ test.active ? '' : ' (nieaktywny)' }}</option>
+          <option [value]="test.id" [selected]="selectedTestId() === '' + test.id">{{ test.name }}{{ test.active ? '' : ' (nieaktywny)' }}</option>
         }
       </select>
     </label>
@@ -87,20 +87,21 @@
       <p>{{ message }}</p>
       <button type="button" class="button button--primary retry-button" (click)="retry()">Spróbuj ponownie</button>
     </div>
-  } @else if (visibleResults().length === 0) {
+  } @else if (results().length === 0) {
     <div class="feedback" role="status">
       <p>
-        {{ allResults().length === 0
-          ? 'Brak wyników do wyświetlenia.'
-          : hasActiveFilters() ? 'Nie znaleziono wyników pasujących do filtrów.' : 'Brak wyników do wyświetlenia.' }}
+        {{ hasActiveFilters() ? 'Nie znaleziono wyników pasujących do filtrów.' : 'Brak wyników do wyświetlenia.' }}
       </p>
     </div>
   } @else {
+    <div class="list-heading">
     <button type="button" class="sort-button" (click)="toggleDateSort()">
       {{ sortDirection() === 'desc' ? 'Od najnowszych' : 'Od najstarszych' }}
       <span class="sort-indicator" aria-hidden="true">{{ sortDirection() === 'desc' ? '↓' : '↑' }}</span>
     </button>
-    <div class="table-surface">
+    <p role="status">Pokazano {{ results().length }} z {{ total() }}</p>
+    </div>
+    <div class="table-surface" [class.refreshing]="refreshing()" [attr.aria-busy]="refreshing()">
       <table>
         <thead>
           <tr>
@@ -150,6 +151,8 @@
         }
       </table>
     </div>
+    <app-load-more [shown]="results().length" [total]="total()" [loading]="loadingMore()" [failed]="loadMoreFailed()"
+      (more)="loadMore()" />
   }
 </section>
 
@@ -159,7 +162,7 @@
     [athletes]="trainableAthletes()"
     [tests]="tests()"
     [result]="selectedResult()"
-    (saved)="onResultSaved($event)"
+    (saved)="onResultSaved()"
     (cancelled)="closeCreateForm()"
   />
 }
@@ -179,7 +182,7 @@
     [formattedDate]="formatDate(result.resultDate)"
     [formattedValue]="formatValue(result.value, result.unit)"
     [resultType]="resultTypeLabel(result.type)"
-    (deleted)="onResultDeleted($event)"
+    (deleted)="onResultDeleted()"
     (cancelled)="closeDeleteConfirmation()"
   />
 }

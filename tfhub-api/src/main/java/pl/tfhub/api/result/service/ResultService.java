@@ -1,26 +1,22 @@
 package pl.tfhub.api.result.service;
 
-import java.util.Map;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Subquery;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.tfhub.api.athlete.service.AthleteService;
-import pl.tfhub.api.athlete.entity.Athlete;
 import pl.tfhub.api.common.authorization.AccessScopeService;
 import pl.tfhub.api.result.dto.request.CreateMultipleResultsRequest;
 import pl.tfhub.api.result.dto.request.CreateResultEntryRequest;
 import pl.tfhub.api.result.dto.request.CreateResultRequest;
+import pl.tfhub.api.result.dto.request.ResultSearch;
 import pl.tfhub.api.result.dto.request.UpdateResultRequest;
 import pl.tfhub.api.result.dto.response.AthleteResultHistoryResponse;
 import pl.tfhub.api.result.dto.response.CreateMultipleResultsResponse;
+import pl.tfhub.api.result.dto.response.ResultPageResponse;
 import pl.tfhub.api.result.dto.response.ResultResponse;
 import pl.tfhub.api.result.entity.TestResult;
 import pl.tfhub.api.result.enums.ResultType;
@@ -30,10 +26,10 @@ import pl.tfhub.api.result.exception.InvalidResultSearchException;
 import pl.tfhub.api.result.exception.MultipleResultsDuplicateAthleteException;
 import pl.tfhub.api.result.exception.ResultNotFoundException;
 import pl.tfhub.api.result.repository.AthleteProfileRepository;
+import pl.tfhub.api.result.repository.ResultListRepository;
 import pl.tfhub.api.result.repository.ResultRepository;
 import pl.tfhub.api.test.dto.response.TestResponse;
 import pl.tfhub.api.test.service.TestService;
-import pl.tfhub.api.user.enums.UserRole;
 
 @Service
 public class ResultService {
@@ -42,6 +38,7 @@ public class ResultService {
 	private final TestService testService;
 	private final ResultRepository resultRepository;
 	private final AthleteProfileRepository athleteProfileRepository;
+	private final ResultListRepository resultListRepository;
 	private final AccessScopeService accessScopeService;
 
 	public ResultService(
@@ -49,11 +46,13 @@ public class ResultService {
 			TestService testService,
 			ResultRepository resultRepository,
 			AthleteProfileRepository athleteProfileRepository,
+			ResultListRepository resultListRepository,
 			AccessScopeService accessScopeService) {
 		this.athleteService = athleteService;
 		this.testService = testService;
 		this.resultRepository = resultRepository;
 		this.athleteProfileRepository = athleteProfileRepository;
+		this.resultListRepository = resultListRepository;
 		this.accessScopeService = accessScopeService;
 	}
 
@@ -163,70 +162,25 @@ public class ResultService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<ResultResponse> searchResults(
-			Long athleteId,
-			Long testId,
-			LocalDate fromDate,
-			LocalDate toDate,
-			ResultType type) {
-		return searchResults(athleteId, testId, fromDate, toDate, type, null);
-	}
-
-	@Transactional(readOnly = true)
-	public List<ResultResponse> searchResults(
-			Long athleteId,
-			Long testId,
-			LocalDate fromDate,
-			LocalDate toDate,
-			ResultType type,
-			List<Long> requestedGroupIds) {
-		if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+	public ResultPageResponse searchResults(ResultSearch search) {
+		if (!search.isValid()) {
 			throw new InvalidResultSearchException();
 		}
-		var user = accessScopeService.currentUser();
-		if (!user.isStaff()) {
-			throw new org.springframework.security.access.AccessDeniedException(
-					"Athlete accounts cannot access the global results list");
+		ResultSearch visible = search.withGroupIds(readableGroupIds(search.groupIds()));
+		return new ResultPageResponse(resultListRepository.find(visible), resultListRepository.count(visible));
+	}
+
+	/** Tests to choose from in the results list, including inactive ones that coaches no longer receive elsewhere. */
+	@Transactional(readOnly = true)
+	public List<TestResponse> getTestsWithResults() {
+		return resultListRepository.findTestsWithResults(readableGroupIds(null));
+	}
+
+	private List<Long> readableGroupIds(List<Long> requestedGroupIds) {
+		if (!accessScopeService.currentUser().isStaff()) {
+			throw new AccessDeniedException("Athlete accounts cannot access the global results list");
 		}
-		List<Long> groupIds = user.hasRole(UserRole.ADMIN)
-				? requestedGroupIds
-				: accessScopeService.effectiveGroupIds(requestedGroupIds);
-
-		Specification<TestResult> specification = (root, query, criteriaBuilder) -> {
-			List<Predicate> predicates = new ArrayList<>();
-			if (athleteId != null) {
-				predicates.add(criteriaBuilder.equal(root.get("athleteId"), athleteId));
-			}
-			if (testId != null) {
-				predicates.add(criteriaBuilder.equal(root.get("testId"), testId));
-			}
-			if (fromDate != null) {
-				predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("resultDate"), fromDate));
-			}
-			if (toDate != null) {
-				predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("resultDate"), toDate));
-			}
-			if (type != null) {
-				predicates.add(criteriaBuilder.equal(root.get("type"), type));
-			}
-			if (groupIds != null) {
-				Subquery<Long> athleteIds = query.subquery(Long.class);
-				var athlete = athleteIds.from(Athlete.class);
-				athleteIds.select(athlete.get("id"))
-						.where(athlete.get("trainingGroup").get("id").in(groupIds));
-				predicates.add(root.get("athleteId").in(athleteIds));
-			}
-			return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
-		};
-
-		List<TestResult> results = resultRepository.findAll(specification, Sort.by(
-				Sort.Order.desc("resultDate"),
-				Sort.Order.desc("id")));
-		Map<Long, TestResponse> tests = testService.getTestsOfResults(
-				results.stream().map(TestResult::getTestId).toList());
-		return results.stream()
-				.map(result -> ResultResponse.from(result, tests.get(result.getTestId())))
-				.toList();
+		return accessScopeService.effectiveGroupIds(requestedGroupIds);
 	}
 
 	@Transactional

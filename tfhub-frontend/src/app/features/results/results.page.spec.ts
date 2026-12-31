@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { Observable, Subject, map, of, tap, throwError } from 'rxjs';
 import { signal } from '@angular/core';
 import { UserRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -10,9 +10,10 @@ import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
-import { CreateMultipleResultsResponse, ResultResponse } from './result.model';
+import { CreateMultipleResultsResponse, ResultFilters, ResultPage, ResultResponse } from './result.model';
 import { ResultsApiService } from './results-api.service';
 import { ResultsPage } from './results.page';
+import { ListStateService } from '../../shared/list-state.service';
 
 const athletes: AthleteResponse[] = [
   { id: 1, firstName: 'Jan', lastName: 'Kowalski', birthYear: 2010, gender: 'MALE', active: true, canTrain: true },
@@ -31,10 +32,37 @@ const results: ResultResponse[] = [
   { id: 1, athleteId: 1, testId: 20, resultDate: '2025-01-01', value: 5.2, type: 'COMPETITION', testName: 'Skok w dal', unit: 'm' },
 ];
 
+/** What the server does: filters, orders and returns whole groups of one date and test. */
+function serverPage(all: ResultResponse[], filters: ResultFilters, offset: number, limit: number): ResultPage {
+  const words = filters.query.toLocaleLowerCase('pl').split(/\s+/).filter(Boolean);
+  const matching = all.filter((result) => {
+    const athlete = athletes.find(({ id }) => id === result.athleteId)!;
+    const text = `${athlete.firstName} ${athlete.lastName} ${result.testName}`.toLocaleLowerCase('pl');
+    return (!filters.athleteId || result.athleteId === Number(filters.athleteId))
+      && (!filters.testId || result.testId === Number(filters.testId))
+      && (!filters.fromDate || result.resultDate >= filters.fromDate)
+      && (!filters.toDate || result.resultDate <= filters.toDate)
+      && (!filters.type || result.type === filters.type)
+      && words.every((word) => text.includes(word));
+  }).sort((left, right) => left.resultDate.localeCompare(right.resultDate) * (filters.oldestFirst ? 1 : -1)
+    || left.testName.localeCompare(right.testName, 'pl'));
+  const key = (result: ResultResponse) => `${result.resultDate}-${result.testId}`;
+  const keys = [...new Set(matching.map(key))].slice(offset, offset + limit);
+  return { results: matching.filter((result) => keys.includes(key(result))), total: matching.length };
+}
+
+/** Results of one test on consecutive days, newest first. */
+function manyDays(count: number): ResultResponse[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...results[0], id: 1000 - index, resultDate: new Date(Date.UTC(2025, 5, 30 - index)).toISOString().slice(0, 10),
+  }));
+}
+
 describe('ResultsPage', () => {
   let fixture: ComponentFixture<ResultsPage>;
   let resultsApi: {
-    getAll: ReturnType<typeof vi.fn>;
+    search: ReturnType<typeof vi.fn>;
+    getTestsWithResults: ReturnType<typeof vi.fn>;
     createResult: ReturnType<typeof vi.fn>;
     updateResult: ReturnType<typeof vi.fn>;
     createMultipleResults: ReturnType<typeof vi.fn>;
@@ -55,12 +83,23 @@ describe('ResultsPage', () => {
     deleteLoader: (id: number) => Observable<void> = () => of(void 0),
     roles: UserRole[] = ['COACH'],
   ): Promise<void> {
+    let change = (all: ResultResponse[]) => all;
+    const changed = (next: (all: ResultResponse[]) => ResultResponse[]) => {
+      const previous = change;
+      change = (all) => next(previous(all));
+    };
     resultsApi = {
-      getAll: vi.fn(resultLoader),
-      createResult: vi.fn(createLoader),
-      updateResult: vi.fn(updateLoader),
-      createMultipleResults: vi.fn(multipleCreateLoader),
-      deleteResult: vi.fn(deleteLoader),
+      search: vi.fn((filters: ResultFilters, offset: number, limit: number) =>
+        resultLoader().pipe(map((all) => serverPage(change(all), filters, offset, limit)))),
+      getTestsWithResults: vi.fn(() => of(tests)),
+      createResult: vi.fn((request: object) =>
+        createLoader(request).pipe(tap((result) => changed((all) => [...all, result])))),
+      updateResult: vi.fn((id: number, request: object) => updateLoader(id, request).pipe(
+        tap((result) => changed((all) => all.map((existing) => existing.id === id ? result : existing))))),
+      createMultipleResults: vi.fn((request: object) =>
+        multipleCreateLoader(request).pipe(tap((response) => changed((all) => [...all, ...response.results])))),
+      deleteResult: vi.fn((id: number) =>
+        deleteLoader(id).pipe(tap(() => changed((all) => all.filter((result) => result.id !== id))))),
     };
     athletesApi = { getAll: vi.fn(athleteLoader) };
     testsApi = { getAll: vi.fn(testLoader) };
@@ -93,10 +132,14 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('#result-value-unit').textContent.trim()).toBe('m');
   });
 
+  /** Types into a filter and waits for the pause after typing. */
   function setInput(selector: string, value: string): void {
     const input = fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+    vi.useFakeTimers();
     input.value = value;
     input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
     fixture.detectChanges();
   }
 
@@ -113,8 +156,8 @@ describe('ResultsPage', () => {
       `${row.closest('tbody')?.querySelector('.group-row')?.textContent} ${row.textContent}`.replace(/\s+/g, ' ').trim());
   }
 
-  function expectSingleLoad(): void {
-    expect(resultsApi.getAll).toHaveBeenCalledTimes(1);
+  function expectChoicesLoadedOnce(): void {
+    expect(resultsApi.getTestsWithResults).toHaveBeenCalledTimes(1);
     expect(athletesApi.getAll).toHaveBeenCalledTimes(1);
     expect(testsApi.getAll).toHaveBeenCalledTimes(1);
   }
@@ -190,7 +233,7 @@ describe('ResultsPage', () => {
   it('loads the results and lookup collections once and shows date-descending results by default', async () => {
     await createPage();
 
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
     expect(rowTexts()[0]).toContain('01.02.2025');
     expect(rowTexts()[0]).toContain('Jan Kowalski');
     expect(rowTexts()[0]).toContain('6,125 s');
@@ -203,7 +246,7 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj zawodnika lub testu');
   });
 
-  it('toggles date sorting locally without additional API requests', async () => {
+  it('reverses the dates', async () => {
     await createPage();
     (fixture.nativeElement.querySelector('.sort-button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -212,26 +255,90 @@ describe('ResultsPage', () => {
     expect(rowTexts()[1]).toContain('Jan Kowalski');
     expect(rowTexts()[2]).toContain('Anna Nowak');
     expect(fixture.nativeElement.querySelector('.sort-button')?.textContent).toContain('Od najstarszych');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
-  it('groups results by date and test, with the best result of each test first', async () => {
-    const row = (id: number, athleteId: number, test: TestResponse, value: number): ResultResponse => ({
-      id, athleteId, testId: test.id, resultDate: '2025-05-01', value, type: 'TRAINING', testName: test.name, unit: test.unit,
+  it('groups results by date and test in the order of the server', async () => {
+    const row = (id: number, test: TestResponse, value: number): ResultResponse => ({
+      id, athleteId: 1, testId: test.id, resultDate: '2025-05-01', value, type: 'TRAINING', testName: test.name, unit: test.unit,
     });
-    // The coach receives only the active test, so the direction of the other one comes from its unit.
-    await createPage(() => of([row(1, 1, tests[1], 4.5), row(2, 2, tests[1], 4.8), row(3, 1, tests[0], 6.2),
-      row(4, 2, tests[0], 6.1), results[2]]), undefined, () => of(tests.slice(0, 1)));
+    await createPage(() => of([row(4, tests[0], 6.1), row(3, tests[0], 6.2), row(2, tests[1], 4.8), results[2]]));
 
     const headings = Array.from(fixture.nativeElement.querySelectorAll('.group-heading') as NodeListOf<HTMLElement>,
       (heading) => Array.from(heading.children, (part) => part.textContent));
-    expect(headings).toEqual([['01.05.2025', 'Bieg na 40 m', '2 wyniki'], ['01.05.2025', 'Skok w dal', '2 wyniki'],
+    expect(headings).toEqual([['01.05.2025', 'Bieg na 40 m', '2 wyniki'], ['01.05.2025', 'Skok w dal', '1 wynik'],
       ['01.01.2025', 'Skok w dal', '1 wynik']]);
     expect(fixture.componentInstance.resultGroups().map((group) => group.results.map((result) => result.id)))
-      .toEqual([[4, 3], [2, 1], [1]]);
+      .toEqual([[4, 3], [2], [1]]);
   });
 
-  it('searches both athlete and test names locally', async () => {
+  it('loads the next part on request and says how many results there are', async () => {
+    await createPage(() => of(manyDays(45)));
+    const more = () => fixture.nativeElement.querySelector('app-load-more button') as HTMLButtonElement | null;
+    expect(rowTexts()).toHaveLength(20);
+    expect(fixture.nativeElement.textContent).toContain('Pokazano 20 z 45');
+
+    more()!.click();
+    fixture.detectChanges();
+    expect(resultsApi.search.mock.lastCall!.slice(1)).toEqual([20, 20]);
+    expect(rowTexts()).toHaveLength(40);
+    more()!.click();
+    fixture.detectChanges();
+    expect(rowTexts()).toHaveLength(45);
+    expect(more()).toBeNull();
+  });
+
+  it('keeps the loaded part when the next one fails, and allows another try', async () => {
+    await createPage(() => of(manyDays(25)));
+    resultsApi.search.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const more = () => fixture.nativeElement.querySelector('app-load-more button') as HTMLButtonElement;
+    more().click();
+    fixture.detectChanges();
+    expect(rowTexts()).toHaveLength(20);
+    expect(fixture.nativeElement.textContent).toContain('Nie udało się pobrać kolejnych pozycji.');
+    more().click();
+    fixture.detectChanges();
+    expect(rowTexts()).toHaveLength(25);
+  });
+
+  it('reloads all shown groups after a change, and starts again after a new filter', async () => {
+    await createPage(() => of(manyDays(45)));
+    fixture.componentInstance.loadMore();
+    fixture.componentInstance.onResultDeleted();
+    expect(resultsApi.search.mock.lastCall!.slice(1)).toEqual([0, 40]);
+    setSelect('[aria-label="Filtruj według rodzaju"]', 'TRAINING');
+    expect(resultsApi.search.mock.lastCall!.slice(1)).toEqual([0, 20]);
+  });
+
+  it('returns to the same filters, length and position of the list', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const restore = vi.spyOn(ListStateService.prototype, 'restore').mockReturnValue({
+      filters: { query: '', athleteId: '1', testId: '10', fromDate: '', toDate: '', type: 'TRAINING', groupIds: [],
+        oldestFirst: true },
+      groupCount: 40, scrollY: 900,
+    });
+    const save = vi.spyOn(ListStateService.prototype, 'save');
+    await createPage(() => of(manyDays(45)));
+    expect(rowTexts()).toHaveLength(40);
+    expect(fixture.nativeElement.querySelector('.sort-button').textContent).toContain('Od najstarszych');
+    expect(fixture.nativeElement.querySelector('[aria-label="Filtruj według zawodnika"]').value).toBe('1');
+    expect(fixture.nativeElement.querySelector('[aria-label="Filtruj według testu"]').value).toBe('10');
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 900 });
+    fixture.destroy();
+    expect(save).toHaveBeenCalledWith('results', expect.objectContaining({ groupCount: 40 }));
+    for (const spy of [scrollTo, restore, save]) spy.mockRestore();
+  });
+
+  it('shows no results, without a request, when the dates are reversed', async () => {
+    await createPage();
+    setInput('[aria-label="Data od"]', '2025-02-01');
+    const requests = resultsApi.search.mock.calls.length;
+    setInput('[aria-label="Data do"]', '2025-01-01');
+    expect(fixture.nativeElement.textContent).toContain('Nie znaleziono wyników pasujących do filtrów');
+    expect(resultsApi.search).toHaveBeenCalledTimes(requests);
+  });
+
+  it('searches both athlete and test names, after a pause in typing', async () => {
     await createPage();
 
     setInput('input[type="search"]', '  ANNA skok  ');
@@ -239,10 +346,12 @@ describe('ResultsPage', () => {
     expect(rowTexts()).toHaveLength(1);
     expect(rowTexts()[0]).toContain('Anna Nowak');
     expect(rowTexts()[0]).toContain('Skok w dal');
-    expectSingleLoad();
+    expect(resultsApi.search).toHaveBeenCalledTimes(2);
+    expect(resultsApi.search.mock.lastCall![0].query).toBe('ANNA skok');
+    expectChoicesLoadedOnce();
   });
 
-  it('filters by athlete and test locally', async () => {
+  it('filters by athlete and test', async () => {
     await createPage();
 
     setSelect('[aria-label="Filtruj według zawodnika"]', '2');
@@ -253,10 +362,10 @@ describe('ResultsPage', () => {
     setSelect('[aria-label="Filtruj według testu"]', '10');
     expect(rowTexts()).toHaveLength(1);
     expect(rowTexts()[0]).toContain('Bieg na 40 m');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
-  it('filters locally by inclusive date boundaries and result type', async () => {
+  it('filters by inclusive date boundaries and result type', async () => {
     await createPage();
 
     setInput('[aria-label="Data od"]', '2025-02-01');
@@ -270,10 +379,10 @@ describe('ResultsPage', () => {
     setSelect('[aria-label="Filtruj według rodzaju"]', 'TRAINING');
     expect(rowTexts()).toHaveLength(1);
     expect(rowTexts()[0]).toContain('Trening');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
-  it('combines all filters locally without offering a separate clear-filters button', async () => {
+  it('combines all filters without offering a separate clear-filters button', async () => {
     await createPage();
 
     setInput('input[type="search"]', 'skok');
@@ -286,7 +395,7 @@ describe('ResultsPage', () => {
     expect(rowTexts()[0]).toContain('Anna Nowak');
 
     expect(fixture.nativeElement.querySelector('.clear-button')).toBeNull();
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('keeps historical results linked to inactive athletes and tests visible and filterable', async () => {
@@ -306,25 +415,24 @@ describe('ResultsPage', () => {
 
   it('shows the empty state when the API returns no results', async () => {
     await createPage(() => of([]));
-    setInput('input[type="search"]', 'brak');
     expect(fixture.nativeElement.textContent).toContain('Brak wyników do wyświetlenia');
-    expect(fixture.nativeElement.textContent).not.toContain('Nie znaleziono wyników pasujących');
   });
 
-  it('shows the no-matching-results state and clears filters locally', async () => {
+  it('shows the no-matching-results state', async () => {
     await createPage();
     setInput('input[type="search"]', 'brak');
     expect(fixture.nativeElement.textContent).toContain('Nie znaleziono wyników pasujących do filtrów');
     expect(fixture.nativeElement.querySelector('.clear-button')).toBeNull();
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('shows a loading state while the initial collections are pending', async () => {
-    const resultsSubject = new Subject<ResultResponse[]>();
+    const resultsSubject = new Subject<ResultPage>();
     const athletesSubject = new Subject<AthleteResponse[]>();
     const testsSubject = new Subject<TestResponse[]>();
     resultsApi = {
-      getAll: vi.fn(() => resultsSubject.asObservable()),
+      search: vi.fn(() => resultsSubject.asObservable()),
+      getTestsWithResults: vi.fn(() => of(tests)),
       createResult: vi.fn(() => of(results[0])),
       updateResult: vi.fn((id: number) => of(results.find((result) => result.id === id) ?? results[0])),
       createMultipleResults: vi.fn(() => of({ createdCount: 1, results: [results[0]] })),
@@ -348,7 +456,7 @@ describe('ResultsPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Ładowanie wyników');
 
-    resultsSubject.next(results);
+    resultsSubject.next({ results, total: 3 });
     resultsSubject.complete();
     athletesSubject.next(athletes);
     athletesSubject.complete();
@@ -360,18 +468,18 @@ describe('ResultsPage', () => {
 
   it('ignores results of a previously selected group that arrive late', async () => {
     await createPage();
-    const first = new Subject<ResultResponse[]>();
-    const second = new Subject<ResultResponse[]>();
-    resultsApi.getAll.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const first = new Subject<ResultPage>();
+    const second = new Subject<ResultPage>();
+    resultsApi.search.mockReturnValueOnce(first).mockReturnValueOnce(second);
     fixture.componentInstance.onGroupIdsChange([1]);
     fixture.componentInstance.onGroupIdsChange([2]);
-    expect(fixture.componentInstance.loading()).toBe(true);
-    second.next([results[0]]);
+    expect(fixture.componentInstance.refreshing()).toBe(true);
+    second.next({ results: [results[0]], total: 1 });
     second.complete();
-    first.next(results);
+    first.next({ results, total: 3 });
     first.complete();
-    expect(fixture.componentInstance.allResults().map((result) => result.id)).toEqual([results[0].id]);
-    expect(fixture.componentInstance.loading()).toBe(false);
+    expect(fixture.componentInstance.results().map((result) => result.id)).toEqual([results[0].id]);
+    expect(fixture.componentInstance.refreshing()).toBe(false);
   });
 
   it('handles unauthorized API errors and retries loading', async () => {
@@ -417,7 +525,7 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('app-result-form-modal')).toBeNull();
     expect(resultsApi.createResult).not.toHaveBeenCalled();
     expect(rowTexts()).toHaveLength(3);
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('offers only active athletes and tests, result types, and selected test unit', async () => {
@@ -444,7 +552,7 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('#result-value-unit')?.textContent?.trim()).toBe('s');
     expect(fixture.nativeElement.querySelector('#result-type option[value="TRAINING"]')?.textContent).toContain('Trening');
     expect(fixture.nativeElement.querySelector('#result-type option[value="COMPETITION"]')?.textContent).toContain('Zawody');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('validates required fields, positive values, decimal precision, and database range', async () => {
@@ -478,7 +586,7 @@ describe('ResultsPage', () => {
     });
   });
 
-  it('adds a created result locally while preserving active filters and sort direction', async () => {
+  it('shows a created result while preserving active filters and sort direction', async () => {
     const createdResult: ResultResponse = {
       id: 4,
       athleteId: 1,
@@ -517,7 +625,7 @@ describe('ResultsPage', () => {
     expect(rowTexts()).toHaveLength(2);
     expect(rowTexts()[0]).toContain('01.02.2025');
     expect(rowTexts()[1]).toContain('01.03.2025');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('keeps the form open with entered values after an API error', async () => {
@@ -539,7 +647,7 @@ describe('ResultsPage', () => {
     expect((fixture.nativeElement.querySelector('#result-value') as HTMLInputElement).value).toBe('4.125');
     expect((fixture.nativeElement.querySelector('#result-type') as HTMLSelectElement).value).toBe('COMPETITION');
     expect(rowTexts()).toHaveLength(3);
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('explains backend rejection of an inactive athlete and preserves the form', async () => {
@@ -581,7 +689,7 @@ describe('ResultsPage', () => {
     pending.complete();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-result-form-modal')).toBeNull();
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('opens the batch modal with eligible athletes, empty inputs, today, and current test unit', async () => {
@@ -608,7 +716,7 @@ describe('ResultsPage', () => {
     const now = new Date();
     const expectedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     expect((fixture.nativeElement.querySelector('#multiple-result-date') as HTMLInputElement).value).toBe(expectedDate);
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
 
     (fixture.nativeElement.querySelector('.cancel-button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -641,7 +749,7 @@ describe('ResultsPage', () => {
       (option) => (option as HTMLElement).textContent?.trim(),
     );
     expect(testOptions).toEqual(['Bieg na 40 m']);
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('filters batch athletes live without losing values entered for hidden athletes', async () => {
@@ -739,7 +847,7 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('maksymalnie 100 wyników');
   });
 
-  it('submits one batch with only entered athletes and updates locally while preserving filters and sorting', async () => {
+  it('submits one batch with only entered athletes while preserving filters and sorting', async () => {
     const batchResponse: CreateMultipleResultsResponse = {
       createdCount: 2,
       results: [
@@ -774,7 +882,7 @@ describe('ResultsPage', () => {
     expect(rowTexts()).toHaveLength(2);
     expect(rowTexts()[0]).toContain('01.02.2025');
     expect(rowTexts()[1]).toContain('01.03.2025');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('keeps entered values and avoids partial local updates after a batch API failure', async () => {
@@ -791,7 +899,7 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Jeden z zawodników jest nieaktywny');
     expect((fixture.nativeElement.querySelector('#multiple-result-value-1') as HTMLInputElement).value).toBe('4.125');
     expect(rowTexts()).toHaveLength(3);
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('prevents duplicate batch submissions while the request is pending', async () => {
@@ -811,7 +919,7 @@ describe('ResultsPage', () => {
     pending.complete();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-multiple-results-form-modal')).toBeNull();
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('opens the shared form for the selected row and prepopulates inactive linked records without an extra GET', async () => {
@@ -826,7 +934,7 @@ describe('ResultsPage', () => {
     expect((fixture.nativeElement.querySelector('#result-type') as HTMLSelectElement).value).toBe('COMPETITION');
     expect(fixture.nativeElement.querySelector('#result-test')?.getAttribute('aria-expanded')).toBe('false');
     expect(fixture.nativeElement.querySelector('#result-value-unit')?.textContent).toContain('m');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
 
     (fixture.nativeElement.querySelector('.cancel-button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -869,7 +977,7 @@ describe('ResultsPage', () => {
     expect((fixture.nativeElement.querySelector('#result-test') as HTMLInputElement).value).toBe('bieg');
   });
 
-  it('updates the selected result locally, retaining filters and sort without reloading', async () => {
+  it('updates the selected result, retaining filters and sort', async () => {
     const updateResult = vi.fn((id: number, request: object) =>
       of({ ...results[1], ...request, id, testName: 'Bieg na 40 m', unit: 's' } as ResultResponse),
     );
@@ -901,7 +1009,7 @@ describe('ResultsPage', () => {
     expect(rowTexts()).toHaveLength(1);
     expect(rowTexts()[0]).toContain('Bieg na 40 m');
     expect(rowTexts()[0]).toContain('4,125 s');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('validates edit form values and does not call the update API for invalid data', async () => {
@@ -951,7 +1059,7 @@ describe('ResultsPage', () => {
     expect((fixture.nativeElement.querySelector('#result-value') as HTMLInputElement).value).toBe('8.125');
     expect(rowTexts()).toHaveLength(3);
     expect(rowTexts()[0]).toContain('6,125 s');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('prevents duplicate update submissions while the request is pending', async () => {
@@ -971,7 +1079,7 @@ describe('ResultsPage', () => {
     pending.complete();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-result-form-modal')).toBeNull();
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('opens confirmation for the selected result and shows its details, including inactive links', async () => {
@@ -993,10 +1101,10 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('app-delete-result-confirmation')).toBeNull();
     expect(resultsApi.deleteResult).not.toHaveBeenCalled();
     expect(rowTexts()).toHaveLength(3);
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
-  it('deletes only the selected result after confirmation, with no reload and filters/sort unchanged', async () => {
+  it('deletes only the selected result after confirmation, with filters/sort unchanged', async () => {
     const deleteResult = vi.fn(() => of(void 0));
     await createPage(undefined, undefined, undefined, undefined, undefined, undefined, deleteResult);
     setSelect('[aria-label="Filtruj według zawodnika"]', '1');
@@ -1014,11 +1122,10 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('app-delete-result-confirmation')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Wynik został usunięty.');
     expect(rowTexts()).toHaveLength(0);
-    expect(fixture.componentInstance.allResults().map((result: ResultResponse) => result.id)).toEqual([3, 2]);
     expect(fixture.componentInstance.selectedAthleteId()).toBe('1');
     expect(fixture.componentInstance.selectedType()).toBe('COMPETITION');
     expect(fixture.componentInstance.sortDirection()).toBe('asc');
-    expectSingleLoad();
+    expectChoicesLoadedOnce();
   });
 
   it('keeps the result visible and allows retry after a delete API failure', async () => {
@@ -1033,14 +1140,14 @@ describe('ResultsPage', () => {
     expect(fixture.nativeElement.querySelector('app-delete-result-confirmation')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Nie znaleziono wyniku. Lista nie została zmieniona.');
     expect(rowTexts()).toHaveLength(3);
-    expect(fixture.componentInstance.allResults()).toHaveLength(3);
+    expect(fixture.componentInstance.results()).toHaveLength(3);
 
     (fixture.nativeElement.querySelector('app-delete-result-confirmation .button--danger') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(deleteResult).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.querySelector('app-delete-result-confirmation')).toBeNull();
-    expect(fixture.componentInstance.allResults()).toHaveLength(2);
-    expectSingleLoad();
+    expect(fixture.componentInstance.results()).toHaveLength(2);
+    expectChoicesLoadedOnce();
   });
 
   it('prevents duplicate delete requests while the request is pending', async () => {
@@ -1062,8 +1169,8 @@ describe('ResultsPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-delete-result-confirmation')).toBeNull();
-    expect(fixture.componentInstance.allResults()).toHaveLength(2);
-    expectSingleLoad();
+    expect(fixture.componentInstance.results()).toHaveLength(2);
+    expectChoicesLoadedOnce();
   });
 
   it('shows results read-only to administrators and for athletes the user does not train', async () => {
@@ -1075,18 +1182,5 @@ describe('ResultsPage', () => {
     expect(host.querySelectorAll('thead th')).toHaveLength(3);
     expect(host.textContent).not.toContain('Dodaj wynik');
     expect(host.querySelector('[aria-controls="results-group-options"]')).not.toBeNull();
-  });
-
-  it('does not add a new result of an athlete from outside the selected groups', async () => {
-    const grouped = athletes.map((athlete) => ({ ...athlete, trainingGroupId: athlete.id === 1 ? 5 : 6 }));
-    await createPage(() => of([]), () => of(grouped));
-    const page = fixture.componentInstance;
-    page.onGroupIdsChange([5]);
-
-    page.onResultSaved(results[1]);
-    expect(page.allResults()).toEqual([]);
-    page.onResultSaved(results[0]);
-    page.onResultsCreated({ createdCount: 2, results: [results[1], results[2]] });
-    expect(page.allResults().map((result) => result.id)).toEqual([3, 1]);
   });
 });

@@ -14,8 +14,10 @@ import pl.tfhub.api.athlete.exception.AthleteNotFoundException;
 import pl.tfhub.api.result.dto.request.CreateMultipleResultsRequest;
 import pl.tfhub.api.result.dto.request.CreateResultEntryRequest;
 import pl.tfhub.api.result.dto.request.CreateResultRequest;
+import pl.tfhub.api.result.dto.request.ResultSearch;
 import pl.tfhub.api.result.dto.request.UpdateResultRequest;
 import pl.tfhub.api.result.dto.response.CreateMultipleResultsResponse;
+import pl.tfhub.api.result.dto.response.ResultPageResponse;
 import pl.tfhub.api.result.dto.response.ResultResponse;
 import pl.tfhub.api.result.enums.ResultType;
 import pl.tfhub.api.result.exception.InactiveAthleteException;
@@ -24,6 +26,8 @@ import pl.tfhub.api.result.exception.InvalidResultSearchException;
 import pl.tfhub.api.result.exception.MultipleResultsDuplicateAthleteException;
 import pl.tfhub.api.result.exception.ResultNotFoundException;
 import pl.tfhub.api.result.service.ResultService;
+import pl.tfhub.api.test.dto.response.TestResponse;
+import pl.tfhub.api.test.enums.TestCategory;
 import pl.tfhub.api.test.enums.TestCategory;
 import pl.tfhub.api.test.exception.TestNotFoundException;
 
@@ -233,75 +237,49 @@ class ResultControllerTests {
 	}
 
 	@Test
-	void listsResultsWithoutFiltersAndReturnsAnEmptyJsonArrayWhenNoneMatch() throws Exception {
-		when(resultService.searchResults(null, null, null, null, null, null)).thenReturn(List.of());
+	void listsTheFirstGroupsWithoutFilters() throws Exception {
+		when(resultService.searchResults(ResultSearch.all())).thenReturn(new ResultPageResponse(List.of(), 0));
 
 		mockMvc.perform(get("/api/results"))
 				.andExpect(status().isOk())
-				.andExpect(content().json("[]", true));
-
-		verify(resultService).searchResults(null, null, null, null, null, null);
+				.andExpect(content().json("{\"results\":[],\"total\":0}", true));
 	}
 
 	@Test
 	void listsResultsWithAllFiltersCombined() throws Exception {
 		ResultResponse result = new ResultResponse(
 				32L, 7L, 2L, LocalDate.parse("2026-11-05"), new BigDecimal("5.420"), ResultType.TRAINING, "Sprint", "s");
-		when(resultService.searchResults(
-				7L, 2L, LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), ResultType.TRAINING, null))
-				.thenReturn(List.of(result));
+		when(resultService.searchResults(new ResultSearch("anna", 7L, 2L, LocalDate.parse("2026-11-01"),
+				LocalDate.parse("2026-11-30"), ResultType.TRAINING, List.of(3L, 4L), true, 20, 40)))
+				.thenReturn(new ResultPageResponse(List.of(result), 61));
 
 		mockMvc.perform(get("/api/results")
+						.param("query", "anna")
 						.param("athleteId", "7")
 						.param("testId", "2")
 						.param("fromDate", "2026-11-01")
 						.param("toDate", "2026-11-30")
-						.param("type", "TRAINING"))
+						.param("type", "TRAINING")
+						.param("groupIds", "3", "4")
+						.param("oldestFirst", "true")
+						.param("offset", "20")
+						.param("limit", "40"))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						[{"id":32,"athleteId":7,"testId":2,"resultDate":"2026-11-05",
-						"value":5.420,"type":"TRAINING","testName":"Sprint","unit":"s"}]
-						""", true))
-				.andExpect(jsonPath("$[0].class").doesNotExist());
-
-		verify(resultService).searchResults(
-				7L, 2L, LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), ResultType.TRAINING, null);
+						{"results":[{"id":32,"athleteId":7,"testId":2,"resultDate":"2026-11-05",
+						"value":5.420,"type":"TRAINING","testName":"Sprint","unit":"s"}],"total":61}
+						""", true));
 	}
 
 	@Test
-	void acceptsEachResultSearchFilterIndividually() throws Exception {
-		when(resultService.searchResults(7L, null, null, null, null, null)).thenReturn(List.of());
-		when(resultService.searchResults(null, 2L, null, null, null, null)).thenReturn(List.of());
-		when(resultService.searchResults(null, null, LocalDate.parse("2026-11-01"), null, null, null))
-				.thenReturn(List.of());
-		when(resultService.searchResults(null, null, null, LocalDate.parse("2026-11-30"), null, null))
-				.thenReturn(List.of());
-		when(resultService.searchResults(null, null, null, null, ResultType.COMPETITION, null)).thenReturn(List.of());
+	void listsTestsThatHaveResults() throws Exception {
+		when(resultService.getTestsWithResults()).thenReturn(List.of(
+				new TestResponse(2L, "Sprint", "s", TestCategory.TIME, false, false)));
 
-		mockMvc.perform(get("/api/results").param("athleteId", "7")).andExpect(status().isOk());
-		mockMvc.perform(get("/api/results").param("testId", "2")).andExpect(status().isOk());
-		mockMvc.perform(get("/api/results").param("fromDate", "2026-11-01")).andExpect(status().isOk());
-		mockMvc.perform(get("/api/results").param("toDate", "2026-11-30")).andExpect(status().isOk());
-		mockMvc.perform(get("/api/results").param("type", "COMPETITION")).andExpect(status().isOk());
-
-		verify(resultService).searchResults(7L, null, null, null, null, null);
-		verify(resultService).searchResults(null, 2L, null, null, null, null);
-		verify(resultService).searchResults(null, null, LocalDate.parse("2026-11-01"), null, null, null);
-		verify(resultService).searchResults(null, null, null, LocalDate.parse("2026-11-30"), null, null);
-		verify(resultService).searchResults(null, null, null, null, ResultType.COMPETITION, null);
-	}
-
-	@Test
-	void listsResultsForAnUnknownButValidAthleteOrTestAsAnEmptyArray() throws Exception {
-		when(resultService.searchResults(999L, null, null, null, null, null)).thenReturn(List.of());
-		when(resultService.searchResults(null, 998L, null, null, null, null)).thenReturn(List.of());
-
-		mockMvc.perform(get("/api/results").param("athleteId", "999"))
+		mockMvc.perform(get("/api/results/tests"))
 				.andExpect(status().isOk())
-				.andExpect(content().json("[]", true));
-		mockMvc.perform(get("/api/results").param("testId", "998"))
-				.andExpect(status().isOk())
-				.andExpect(content().json("[]", true));
+				.andExpect(jsonPath("$[0].id").value(2))
+				.andExpect(jsonPath("$[0].active").value(false));
 	}
 
 	@Test
@@ -316,6 +294,8 @@ class ResultControllerTests {
 		mockMvc.perform(get("/api/results").param("fromDate", "05-11-2026"))
 				.andExpect(status().isBadRequest());
 		mockMvc.perform(get("/api/results").param("toDate", "2026-02-30"))
+				.andExpect(status().isBadRequest());
+		mockMvc.perform(get("/api/results").param("limit", "many"))
 				.andExpect(status().isBadRequest());
 		mockMvc.perform(get("/api/results").param("type", "OTHER"))
 				.andExpect(status().isBadRequest());

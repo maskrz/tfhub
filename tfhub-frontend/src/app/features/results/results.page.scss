@@ -51,6 +51,19 @@ th { color: #20283a; font-size: 1rem; font-weight: 650; }
 thead th { padding-block: .8rem; }
 td { font-size: 1rem; }
 
+/* The last known list stays readable until the new one arrives. */
+.refreshing { opacity: .55; }
+
+.list-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  margin-bottom: .35rem;
+}
+.list-heading p { color: #59667e; font-size: .95rem; margin: 0; }
+
 .sort-button {
   align-items: center;
   background: transparent;
@@ -61,7 +74,6 @@ td { font-size: 1rem; }
   font: inherit;
   font-weight: 650;
   gap: .45rem;
-  margin-bottom: .35rem;
   min-height: 2.75rem;
   padding: 0;
 }

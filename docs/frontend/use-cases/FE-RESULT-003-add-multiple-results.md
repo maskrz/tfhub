@@ -104,10 +104,10 @@ The backend batch operation is transactional. Treat the response as an all-or-no
 
 On success:
 - Close the modal.
-- Add all created results to the local Results collection.
+- Load the shown part of the list again.
 - Reapply current filters and sorting.
 - Show a success notification indicating how many results were added.
-- Do not reload the page or fetch the entire collection again.
+- Do not reload the page.
 
 ### Failed submission
 
@@ -184,5 +184,5 @@ Editing and deleting individual results will be implemented separately in FE-RES
 - Empty athlete values are excluded from the payload. The form validates positive values, up to three decimal places and the database's maximum of nine integer digits, and rejects batches larger than 100 before submission.
 - Changing the selected test clears all entered athlete values and announces that they were cleared, so values cannot be submitted accidentally under a different test.
 - Test searching is integrated into the test dropdown. The athlete list filter matches first and last names; filtering does not discard values entered for hidden athletes.
-- On success, the returned results are joined to the already-loaded athlete and test data and appended locally; current filters and sorting remain unchanged. No follow-up GET request is made.
+- On success, the shown part of the list is loaded again; current filters and sorting remain unchanged.
 - The backend additionally enforces active-athlete and active-test eligibility and processes the batch transactionally. A backend failure leaves the modal open and does not change the local collection.

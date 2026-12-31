@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Subscription, catchError, finalize, forkJoin } from 'rxjs';
+import { EMPTY, Observable, Subscription, catchError, finalize, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
-import { CreateMultipleResultsResponse, ResultResponse, ResultRow, ResultType } from './result.model';
+import { CreateMultipleResultsResponse, ResultFilters, ResultPage, ResultResponse, ResultRow, ResultType } from './result.model';
 import { ResultsApiService } from './results-api.service';
 import { ResultFormModalComponent } from './result-form-modal.component';
 import { MultipleResultsFormModalComponent } from './multiple-results-form-modal.component';
@@ -19,7 +19,24 @@ import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown
 import { formatDate, formatValue } from '../../shared/format';
 import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { TrashIconComponent } from '../../shared/trash-icon.component';
+import { ListStateService } from '../../shared/list-state.service';
+import { LoadMoreComponent } from '../../shared/load-more.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
+
+const GROUPS_PER_PAGE = 20;
+const MAX_GROUPS_PER_REQUEST = 200;
+const TYPING_PAUSE_MS = 300;
+
+interface SavedResultsList {
+  filters: ResultFilters;
+  groupCount: number;
+  scrollY: number;
+}
+
+/** A date that is still being typed is not a filter yet. */
+function completeDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+}
 
 /** Results of one test on one day. */
 interface ResultGroup {
@@ -32,6 +49,7 @@ interface ResultGroup {
 @Component({
   imports: [
     FilterBarComponent,
+    LoadMoreComponent,
     TestTabsComponent,
     TrashIconComponent,
     RouterLink,
@@ -45,10 +63,18 @@ interface ResultGroup {
   templateUrl: './results.page.html',
 })
 export class ResultsPage implements OnInit {
-  readonly allResults = signal<ResultRow[]>([]);
+  private readonly loadedResults = signal<ResultResponse[]>([]);
+  /** Number of all results that match the filters, also those not loaded yet. */
+  readonly total = signal(0);
   readonly athletes = signal<AthleteResponse[]>([]);
   readonly tests = signal<TestResponse[]>([]);
+  private readonly testsWithResults = signal<TestResponse[]>([]);
+  /** Nothing can be shown yet. */
   readonly loading = signal(false);
+  /** The visible list is being replaced, for example after a change of filters. */
+  readonly refreshing = signal(false);
+  readonly loadingMore = signal(false);
+  readonly loadMoreFailed = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly query = signal('');
   readonly selectedAthleteId = signal('');
@@ -68,48 +94,29 @@ export class ResultsPage implements OnInit {
   readonly canAddResults = computed(() => hasRole(this.auth.currentUser(), 'COACH'));
   /** Athletes whose results the current user may change. */
   readonly trainableAthletes = computed(() => this.athletes().filter((athlete) => athlete.canTrain));
-  readonly visibleResults = computed(() => {
-    const terms = this.query().trim().toLocaleLowerCase('pl-PL').split(/\s+/).filter(Boolean);
-    const athleteId = this.selectedAthleteId();
-    const testId = this.selectedTestId();
-    const fromDate = this.fromDate();
-    const toDate = this.toDate();
-    const type = this.selectedType();
-
-    return this.allResults().filter((result) => {
-      if (athleteId && result.athleteId !== Number(athleteId)) return false;
-      if (testId && result.testId !== Number(testId)) return false;
-      if (fromDate && result.resultDate < fromDate) return false;
-      if (toDate && result.resultDate > toDate) return false;
-      if (type && result.type !== type) return false;
-
-      const searchableText = `${result.athleteName} ${result.testName}`.toLocaleLowerCase('pl-PL');
-      return terms.every((term) => searchableText.includes(term));
+  readonly results = computed<ResultRow[]>(() => {
+    const athletes = new Map(this.athletes().map((athlete) => [athlete.id, athlete]));
+    return this.loadedResults().map((result) => {
+      const athlete = athletes.get(result.athleteId);
+      return {
+        ...result,
+        athleteName: athlete ? `${athlete.firstName} ${athlete.lastName}` : `Zawodnik #${result.athleteId}`,
+        canEdit: athlete?.canTrain ?? false,
+      };
     });
   });
-  /** Days in the chosen order, tests of one day by name, and the best result of a test first. */
+  /** The server orders the results and returns whole groups. */
   readonly resultGroups = computed(() => {
     const groups = new Map<string, ResultGroup>();
-    for (const result of this.visibleResults()) {
+    for (const result of this.results()) {
       const key = `${result.resultDate}-${result.testId}`;
       const group = groups.get(key);
       if (group) group.results.push(result);
       else groups.set(key, { key, date: result.resultDate, testName: result.testName, results: [result] });
     }
-    const higherIsBetter = new Map(this.tests().map((test) => [test.id, test.higherIsBetter]));
-    for (const { results } of groups.values()) {
-      // Coaches do not receive inactive tests; for those only a time is better when lower.
-      const direction = (higherIsBetter.get(results[0].testId) ?? results[0].unit !== 's') ? -1 : 1;
-      results.sort((left, right) => (left.value - right.value) * direction
-        || left.athleteName.localeCompare(right.athleteName, 'pl')
-        || right.id - left.id);
-    }
-    const dateDirection = this.sortDirection() === 'asc' ? 1 : -1;
-    return [...groups.values()].sort((left, right) =>
-      left.date.localeCompare(right.date) * dateDirection
-      || left.testName.localeCompare(right.testName, 'pl', { numeric: true }));
+    return [...groups.values()];
   });
-  readonly canEditVisible = computed(() => this.visibleResults().some((result) => result.canEdit));
+  readonly canEditVisible = computed(() => this.results().some((result) => result.canEdit));
   readonly activeFilterCount = computed(() => [
     this.selectedAthleteId(), this.selectedTestId(), this.fromDate() || this.toDate(), this.selectedType(),
   ].filter(Boolean).length);
@@ -119,16 +126,30 @@ export class ResultsPage implements OnInit {
   private readonly testsApi = inject(TestsApiService);
   private readonly groupsApi = inject(TrainingGroupsApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly listState = inject(ListStateService);
+  private readonly restored = this.listState.restore<SavedResultsList>('results');
   private resultsRequest: Subscription | null = null;
+  private choicesLoaded = false;
 
   ngOnInit(): void {
-    this.loadResults();
+    if (this.restored) this.applyFilters(this.restored.filters);
+    this.destroyRef.onDestroy(() => this.listState.save('results', {
+      filters: this.filters(), groupCount: this.resultGroups().length, scrollY: this.listState.scrollY,
+    } satisfies SavedResultsList));
+    this.loadResults({ groupCount: this.restored?.groupCount, scrollY: this.restored?.scrollY });
+  }
+
+  onQueryChange(query: string): void {
+    this.query.set(query);
+    this.loadResults({ delay: TYPING_PAUSE_MS });
   }
 
   onAthleteChange(event: Event): void {
     const select = event.target;
     if (select instanceof HTMLSelectElement) {
       this.selectedAthleteId.set(select.value);
+      this.loadResults();
     }
   }
 
@@ -136,6 +157,7 @@ export class ResultsPage implements OnInit {
     const select = event.target;
     if (select instanceof HTMLSelectElement) {
       this.selectedTestId.set(select.value);
+      this.loadResults();
     }
   }
 
@@ -147,6 +169,7 @@ export class ResultsPage implements OnInit {
       } else {
         this.toDate.set(input.value);
       }
+      this.loadResults({ delay: TYPING_PAUSE_MS });
     }
   }
 
@@ -156,6 +179,7 @@ export class ResultsPage implements OnInit {
       const value = select.value;
       if (value === '' || value === 'TRAINING' || value === 'COMPETITION') {
         this.selectedType.set(value);
+        this.loadResults();
       }
     }
   }
@@ -167,6 +191,7 @@ export class ResultsPage implements OnInit {
 
   toggleDateSort(): void {
     this.sortDirection.update((direction) => direction === 'asc' ? 'desc' : 'asc');
+    this.loadResults();
   }
 
   retry(): void {
@@ -199,11 +224,11 @@ export class ResultsPage implements OnInit {
     this.selectedResult.set(null);
   }
 
-  /** Coaches do not receive inactive tests, so tests of old results are added from the results. */
+  /** Coaches do not receive inactive tests, so tests of old results are added. */
   testFilterOptions(): { id: number; name: string; active: boolean }[] {
     const options = new Map(this.tests().map(({ id, name, active }) => [id, { id, name, active }]));
-    for (const { testId, testName } of this.allResults()) {
-      if (!options.has(testId)) options.set(testId, { id: testId, name: testName, active: false });
+    for (const { id, name, active } of this.testsWithResults()) {
+      if (!options.has(id)) options.set(id, { id, name, active });
     }
     return [...options.values()];
   }
@@ -223,20 +248,15 @@ export class ResultsPage implements OnInit {
     this.resultPendingDelete.set(null);
   }
 
-  onResultDeleted(resultId: number): void {
-    this.allResults.update((current) => current.filter((result) => result.id !== resultId));
+  onResultDeleted(): void {
+    this.reloadShown();
     this.resultPendingDelete.set(null);
     this.successMessage.set('Wynik został usunięty.');
   }
 
-  onResultSaved(result: ResultResponse): void {
-    const [row] = this.joinResults([result], this.athletes());
+  onResultSaved(): void {
     const editing = this.selectedResult() !== null;
-    this.allResults.update((current) =>
-      (editing
-        ? current.map((existing) => existing.id === row.id ? row : existing)
-        : [...current, row]).filter((existing) => existing.id !== row.id || this.inSelectedGroups(existing)),
-    );
+    this.reloadShown();
     this.isCreateFormOpen.set(false);
     this.selectedResult.set(null);
     this.successMessage.set(editing ? 'Wynik został zaktualizowany.' : 'Wynik został dodany.');
@@ -252,17 +272,9 @@ export class ResultsPage implements OnInit {
   }
 
   onResultsCreated(response: CreateMultipleResultsResponse): void {
-    const rows = this.joinResults(response.results, this.athletes()).filter((row) => this.inSelectedGroups(row));
-    this.allResults.update((current) => [...current, ...rows]);
+    this.reloadShown();
     this.isMultipleCreateFormOpen.set(false);
     this.successMessage.set(`Dodano ${this.resultCountLabel(response.createdCount)}.`);
-  }
-
-  private inSelectedGroups(result: ResultResponse): boolean {
-    const groupIds = this.selectedGroupIds();
-    if (groupIds.length === 0) return true;
-    const groupId = this.athletes().find((athlete) => athlete.id === result.athleteId)?.trainingGroupId;
-    return groupId != null && groupIds.includes(groupId);
   }
 
   resultCountLabel(count: number): string {
@@ -277,49 +289,105 @@ export class ResultsPage implements OnInit {
     return `${count} ${noun}`;
   }
 
-  private loadResults(): void {
-    this.resultsRequest?.unsubscribe();
-    this.loading.set(true);
-    this.errorMessage.set(null);
-    this.resultsRequest = forkJoin({
-      results: this.api.getAll(this.selectedGroupIds()),
-      athletes: this.athletesApi.getAll(),
-      tests: this.testsApi.getAll(),
-      groups: this.groupsApi.getAccessible(),
-    })
-      .pipe(
-        catchError((error: unknown) => {
-          this.allResults.set([]);
-          this.athletes.set([]);
-          this.tests.set([]);
-          this.errorMessage.set(this.getErrorMessage(error));
-          return EMPTY;
-        }),
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(({ results, athletes, tests, groups }) => {
-        this.groups.set(groups);
-        this.athletes.set(athletes);
-        this.tests.set(tests);
-        this.allResults.set(this.joinResults(results, athletes));
-      });
+  loadMore(): void {
+    if (this.loadingMore() || this.refreshing()) return;
+    this.loadingMore.set(true);
+    this.loadMoreFailed.set(false);
+    this.resultsRequest = this.api.search(this.filters(), this.resultGroups().length, GROUPS_PER_PAGE).pipe(
+      catchError(() => {
+        this.loadMoreFailed.set(true);
+        return EMPTY;
+      }),
+      finalize(() => this.loadingMore.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((page) => {
+      // Results added meanwhile move the groups, so a part can repeat what is already shown.
+      const known = new Set(this.loadedResults().map((result) => result.id));
+      this.loadedResults.update((current) => [...current, ...page.results.filter((result) => !known.has(result.id))]);
+      this.total.set(page.results.length ? page.total : this.loadedResults().length);
+    });
   }
 
-  private joinResults(
-    results: ResultResponse[],
-    athletes: AthleteResponse[],
-  ): ResultRow[] {
-    const athleteById = new Map(athletes.map((athlete) => [athlete.id, athlete]));
+  /** After a change of results: the same number of groups, so the list does not jump back to its beginning. */
+  private reloadShown(): void {
+    this.loadResults({ groupCount: this.resultGroups().length });
+  }
 
-    return results.map((result) => {
-      const athlete = athleteById.get(result.athleteId);
-      return {
-        ...result,
-        athleteName: athlete ? `${athlete.firstName} ${athlete.lastName}` : `Zawodnik #${result.athleteId}`,
-        canEdit: athlete?.canTrain ?? false,
-      };
+  private filters(): ResultFilters {
+    return {
+      query: this.query().trim(),
+      athleteId: this.selectedAthleteId(),
+      testId: this.selectedTestId(),
+      fromDate: completeDate(this.fromDate()),
+      toDate: completeDate(this.toDate()),
+      type: this.selectedType(),
+      groupIds: this.selectedGroupIds(),
+      oldestFirst: this.sortDirection() === 'asc',
+    };
+  }
+
+  private applyFilters(filters: ResultFilters): void {
+    this.query.set(filters.query);
+    this.selectedAthleteId.set(filters.athleteId);
+    this.selectedTestId.set(filters.testId);
+    this.fromDate.set(filters.fromDate);
+    this.toDate.set(filters.toDate);
+    this.selectedType.set(filters.type);
+    this.selectedGroupIds.set(filters.groupIds);
+    this.sortDirection.set(filters.oldestFirst ? 'asc' : 'desc');
+  }
+
+  /** Replaces the list. The lists to choose from are loaded only with the first one. */
+  private loadResults({ delay = 0, groupCount = 0, scrollY = 0 } = {}): void {
+    this.resultsRequest?.unsubscribe();
+    if (this.choicesLoaded && !this.errorMessage()) this.refreshing.set(true);
+    else this.loading.set(true);
+    this.errorMessage.set(null);
+    this.loadMoreFailed.set(false);
+    const limit = Math.min(Math.max(groupCount, GROUPS_PER_PAGE), MAX_GROUPS_PER_REQUEST);
+    this.resultsRequest = (delay ? timer(delay) : of(0)).pipe(
+      switchMap(() => forkJoin([this.findResults(limit), this.choicesLoaded ? of(null) : this.loadChoices()])),
+      catchError((error: unknown) => {
+        this.loadedResults.set([]);
+        this.total.set(0);
+        this.errorMessage.set(this.getErrorMessage(error));
+        return EMPTY;
+      }),
+      finalize(() => {
+        this.loading.set(false);
+        this.refreshing.set(false);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(([page]) => {
+      this.loadedResults.set(page.results);
+      this.total.set(page.total);
+      if (scrollY) afterNextRender(() => window.scrollTo({ top: scrollY }), { injector: this.injector });
     });
+  }
+
+  private findResults(limit: number): Observable<ResultPage> {
+    const filters = this.filters();
+    return filters.fromDate && filters.toDate && filters.fromDate > filters.toDate
+      ? of({ results: [], total: 0 })
+      : this.api.search(filters, 0, limit);
+  }
+
+  private loadChoices(): Observable<void> {
+    return forkJoin({
+      athletes: this.athletesApi.getAll(),
+      tests: this.testsApi.getAll(),
+      testsWithResults: this.api.getTestsWithResults(),
+      groups: this.groupsApi.getAccessible(),
+    }).pipe(
+      tap(({ athletes, tests, testsWithResults, groups }) => {
+        this.athletes.set(athletes);
+        this.tests.set(tests);
+        this.testsWithResults.set(testsWithResults);
+        this.groups.set(groups);
+        this.choicesLoaded = true;
+      }),
+      map(() => undefined),
+    );
   }
 
   private getErrorMessage(error: unknown): string {

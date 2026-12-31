@@ -13,7 +13,7 @@ Deletion must require explicit user confirmation to prevent accidental data loss
 - Displaying a confirmation dialog.
 - Showing the details of the selected result.
 - Calling the existing Delete Result backend API.
-- Removing the deleted result from the local Results collection.
+- Loading the shown part of the list again without the deleted result.
 - Handling API errors and loading states.
 
 ### Out of scope
@@ -59,11 +59,11 @@ Use the established TFHUB destructive action styling. Red should be reserved for
 4. Frontend sends one DELETE request to the existing backend API.
 5. On successful response:
     - Close the dialog.
-    - Remove the result from the local Results collection.
+    - Load the shown part of the list again.
     - Reapply current filters and sorting.
     - Show a success notification.
 
-Do not reload the page or fetch the entire Results collection again.
+Do not reload the page.
 
 ### Cancellation
 - Clicking `Anuluj` closes the dialog.
@@ -112,9 +112,9 @@ Do not modify backend code or database schema.
 - [ ] Deletion requires explicit confirmation.
 - [ ] Cancel closes the dialog without an API request.
 - [ ] Confirm sends exactly one DELETE request.
-- [ ] Successful deletion removes the result from the local collection.
+- [ ] After a successful deletion the list no longer shows the result.
 - [ ] Current filters and sorting remain applied.
-- [ ] No full page reload or unnecessary GET request occurs.
+- [ ] The page is not reloaded.
 - [ ] API failure leaves the result visible.
 - [ ] API error is communicated clearly.
 - [ ] Duplicate requests are prevented.
@@ -141,5 +141,5 @@ After implementation, all five Results frontend use cases should be complete:
 
 - The Results view opens a native confirmation dialog populated from the selected local result row; it makes no additional GET request.
 - Confirmation sends `DELETE /api/results/{id}` and expects `204 No Content`. The result remains in the local collection until the request succeeds.
-- On success, only the matching result ID is removed locally. Filters and sorting remain unchanged. On failure, the dialog remains open, displays an error, and allows retry.
+- On success, the shown part of the list is loaded again. Filters and sorting remain unchanged. On failure, the dialog remains open, displays an error, and allows retry.
 - The backend allows deletion regardless of whether the linked athlete or test is active.

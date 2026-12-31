@@ -18,13 +18,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.tfhub.api.result.dto.request.CreateMultipleResultsRequest;
 import pl.tfhub.api.result.dto.request.CreateResultRequest;
+import pl.tfhub.api.result.dto.request.ResultSearch;
 import pl.tfhub.api.result.dto.request.UpdateResultRequest;
 import pl.tfhub.api.result.dto.response.CreateMultipleResultsResponse;
+import pl.tfhub.api.result.dto.response.ResultPageResponse;
 import pl.tfhub.api.result.dto.response.ResultResponse;
 import pl.tfhub.api.result.enums.ResultType;
 import pl.tfhub.api.result.exception.InvalidResultIdException;
 import pl.tfhub.api.result.exception.InvalidResultSearchException;
 import pl.tfhub.api.result.service.ResultService;
+import pl.tfhub.api.test.dto.response.TestResponse;
 
 @RestController
 @RequestMapping("/api/results")
@@ -42,20 +45,33 @@ public class ResultController {
 	}
 
 	@GetMapping
-	public List<ResultResponse> getResults(
+	public ResultPageResponse getResults(
+			@RequestParam(required = false) String query,
 			@RequestParam(required = false) String athleteId,
 			@RequestParam(required = false) String testId,
 			@RequestParam(required = false) String fromDate,
 			@RequestParam(required = false) String toDate,
 			@RequestParam(required = false) String type,
-			@RequestParam(required = false) List<String> groupIds) {
-		return resultService.searchResults(
+			@RequestParam(required = false) List<String> groupIds,
+			@RequestParam(defaultValue = "false") boolean oldestFirst,
+			@RequestParam(defaultValue = "0") int offset,
+			@RequestParam(defaultValue = "" + ResultSearch.DEFAULT_LIMIT) int limit) {
+		return resultService.searchResults(new ResultSearch(
+				query,
 				parseId(athleteId),
 				parseId(testId),
 				parseDate(fromDate),
 				parseDate(toDate),
 				parseType(type),
-				parseIds(groupIds));
+				parseIds(groupIds),
+				oldestFirst,
+				offset,
+				limit));
+	}
+
+	@GetMapping("/tests")
+	public List<TestResponse> getTestsWithResults() {
+		return resultService.getTestsWithResults();
 	}
 
 	@PostMapping
