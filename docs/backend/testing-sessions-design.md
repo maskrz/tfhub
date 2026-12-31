@@ -93,7 +93,8 @@ Valid simulated measurements may also be accepted when they meet the same
 protocol completeness and positive-value requirements as real measurements.
 Their `simulated` flag remains in the raw attempt history. Accepted simulated
 measurements contribute to final results and ordinary result statistics; the
-existing `TestResult` does not itself identify a result as simulated.
+existing `TestResult` does not itself identify a result as simulated. The session
+labels them **Symulacja**, both on the mat's status and on each attempt.
 
 The testing-session domain retains the complete measurement for every attempt,
 including discarded attempts. Depending on the protocol, this includes flight
@@ -272,6 +273,15 @@ logs can contain measurement data linked to an athlete; protect access and
 retention according to [security requirements](../security.md). A result that
 cannot be fully retrieved or decoded is not available as a complete payload.
 
+While the mat measures, **Anuluj pomiar** sends `CANCEL`. The firmware then holds a
+`CANCELLED` result, which is saved and acknowledged like any other and discarded
+automatically, because nothing was measured.
+
+The firmware keeps measuring and keeps its result when Bluetooth disconnects. The
+browser remembers the mat until the page is reloaded: **Połącz ponownie** connects it
+without the browser's list, and **Wybierz matę z listy** chooses another one. The
+screen stays on while an active session has a connected mat, if the browser allows it.
+
 The coach can also close an open attempt without the mat, after a confirmation:
 
 - **Anuluj próbę** abandons an attempt that has no saved measurement.
@@ -301,7 +311,7 @@ unsaved result survived a reset.
 ## 7. Remaining limitations
 
 - The device and its BLE recovery path have not been verified on physical
-  hardware. A device reset cannot be distinguished from an ACK already processed;
+  hardware; see [the checklist](../testing-session-mat-checklist.md). A device reset cannot be distinguished from an ACK already processed;
   either way, an already persisted measurement remains available.
 - Abandoning an unreceived capture relies on the operator checking the same
   device is idle and has no pending result; the backend cannot verify BLE

@@ -14,6 +14,7 @@ h1 { color: #141c2b; font-size: var(--heading-page-size); font-weight: 700; lett
 .measurement { text-align: center; }
 .measurement h2 { font-size: 1.6rem; margin-bottom: .25rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; margin-top: 1rem; }
+.close-attempt { margin-top: 1rem; }
 .connect-button, .next-button { display: flex; margin-inline: auto; }
 .connect-button, .next-button { min-width: min(100%, 18rem); justify-content: center; margin-top: 1rem; }
 .measurement-circle { align-items: center; border: 0; border-radius: 50%; color: white; display: inline-flex; flex-direction: column; font: inherit; gap: .45rem; height: 13rem; justify-content: center; margin: .75rem auto; padding: 1.4rem; width: 13rem; }
@@ -48,4 +49,5 @@ th, td { border-bottom: 1px solid var(--surface-border); padding: .8rem; vertica
   .heading-actions { width: 100%; }
   .heading-actions .button { flex: 1 1 auto; justify-content: center; }
   .card { padding: 1rem; }
+  th, td { padding: .7rem .35rem; }
 }

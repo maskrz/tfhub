@@ -198,6 +198,19 @@ describe('ContactMatService', () => {
     expect(service.error()).toContain('rozłączona');
   });
 
+  it('connects the same mat again without the browser list', async () => {
+    const request = vi.spyOn((navigator as unknown as { bluetooth: { requestDevice: () => Promise<unknown> } }).bluetooth, 'requestDevice');
+    await service.connect();
+    expect(service.known()).toBe(true);
+    device.dispatchEvent(new Event('gattserverdisconnected'));
+    await service.reconnect();
+    expect(service.connected()).toBe(true);
+    expect(service.error()).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    device.dispatchEvent(new Event('gattserverdisconnected'));
+    expect(service.connected()).toBe(false);
+  });
+
   it('retries ACK for a saved pending result and tolerates a subsequent retry', async () => {
     characteristic.persisted = true;
     await service.connect();

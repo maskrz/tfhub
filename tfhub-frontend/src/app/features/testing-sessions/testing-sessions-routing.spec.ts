@@ -49,7 +49,7 @@ describe('testing session routing', () => {
         category: 'DISTANCE', higherIsBetter: true, active: true, contactMatCode: 'CMJ' }]) } },
       { provide: TrainingGroupsApiService, useValue: { getAssigned: () => of([{ id: 1, name: 'Grupa' }]) } },
       { provide: ContactMatService, useValue: { connected: signal(false), status: signal(null),
-        error: signal(null), supported: true } },
+        error: signal(null), supported: true, known: signal(false) } },
     ] });
   });
 

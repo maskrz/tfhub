@@ -6,17 +6,14 @@ Ideas that were left for later during the project review and the UI work (Decemb
 
 ## Suggested first
 
-1. Testing sessions redesign, together with the small query for running sessions (2.1, 1.2).
-2. Pagination (1.1), before the lists of results and trainings grow large.
-3. Automatic backup of training photos (4.1), because a failed SD card would lose them.
+1. Pagination (1.1), before the lists of results and trainings grow large.
+2. Automatic backup of training photos (4.1), because a failed SD card would lose them.
 
 ## 1. Speed as data grows
 
 | # | Improvement | Why | Size |
 | --- | --- | --- | --- |
 | 1.1 | **Pagination** of results, trainings, athletes and testing sessions | Every list is downloaded whole and filtered in the browser. See below. | L |
-| 1.2 | **Small query for running testing sessions** | The main panel downloads every session with all participants and attempts only to find the one that is running. Return only the user's active sessions, without attempts. | S |
-| 1.3 | **Lighter testing session list** | The list loads participants and attempts with separate queries for each session, so it will slow down first. The list needs only a summary. | M |
 | 1.4 | **Small query for main panel trainings** | The panel downloads all planned trainings to show today's and overdue ones. Needed at the latest together with 1.1. | S |
 
 ### 1.1 Pagination
@@ -33,13 +30,11 @@ Suggested order: results, trainings, testing sessions, athletes. Decide first: n
 
 ## 2. Testing sessions
 
+The redesign is done; see [Testing Sessions with Contact Mat](backend/testing-sessions-design.md).
+
 | # | Improvement | Why | Size |
 | --- | --- | --- | --- |
-| 2.1 | **Redesign of testing sessions** | Agreed as a separate topic. It should cover the rest of this table. | L |
-| 2.2 | Sessions of a deactivated creator or one who is no longer a trainer | Nobody else can finish or delete them. | M |
-| 2.3 | Change the order of participants and skip one | The server supports it, the page does not. | M |
-| 2.4 | Start and end buttons in the page heading | "Zakończ sesję" is in the middle, under the table. | S |
-| 2.5 | Clearer text: test and date as the heading, "Połącz matę" while the mat is not connected, "Próby: 0 z 3" on the athlete's card | The page now says "Gotowy?" without a mat. | S |
+| 2.1 | Check on the real mat | [The checklist](testing-session-mat-checklist.md) has not been run on physical hardware yet. | S |
 
 ## 3. Screens
 

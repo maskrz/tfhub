@@ -13,11 +13,11 @@
         @if (isAdmin) { <button type="button" class="button button--secondary" [disabled]="busy()" (click)="ownerDialogOpen.set(true)">Zmień prowadzącego</button> }
         @if (s.canManage) {
           @if (s.status !== 'COMPLETED') {
-            <span class="mat-status"><span class="status-badge" [class.status-badge--completed]="mat.connected()">{{ mat.connected() ? 'Mata połączona' : 'Mata niepołączona' }}</span></span>
+            <span class="mat-status"><span class="status-badge" [class.status-badge--completed]="mat.connected()">{{ !mat.connected() ? 'Mata niepołączona' : mat.status()?.simulated ? 'Mata połączona (symulacja)' : 'Mata połączona' }}</span></span>
             @if (mat.connected()) {
               <button type="button" class="button button--secondary" [disabled]="busy()" (click)="disconnect()">Odłącz matę</button>
-            } @else if (unresolved) {
-              <button type="button" class="button button--secondary" [disabled]="busy() || !mat.supported" (click)="connect()">Połącz matę</button>
+            } @else if (unresolved && measurementState !== 'prepare') {
+              <button type="button" class="button button--secondary" [disabled]="busy() || !mat.supported" (click)="connect()">{{ mat.known() ? 'Połącz ponownie' : 'Połącz matę' }}</button>
             }
           }
           @if (s.status === 'DRAFT') {
@@ -56,7 +56,10 @@
               <p>{{ p.status === 'FINISHED' ? 'Próby tej osoby są zakończone.' : 'Ta osoba została pominięta.' }}</p>
               <button class="button button--secondary" type="button" [disabled]="busy() || !!unresolved" (click)="changeStatus(p, 'PENDING')">Przywróć do kolejki</button>
             } @else if (!mat.connected()) {
-              <button type="button" class="button button--primary connect-button" [disabled]="busy() || !mat.supported" (click)="connect()">Połącz matę</button>
+              <button type="button" class="button button--primary connect-button" [disabled]="busy() || !mat.supported" (click)="connect()">{{ mat.known() ? 'Połącz ponownie' : 'Połącz matę' }}</button>
+              @if (mat.known()) {
+                <button type="button" class="button button--secondary connect-button" [disabled]="busy()" (click)="connect(true)">Wybierz matę z listy</button>
+              }
             } @else {
             <button type="button" class="measurement-circle measurement-circle--prepare" [disabled]="!canStart" (click)="startAttempt()">
               <span aria-hidden="true">✋</span><strong>Gotowy?</strong><small>Gotowy do próby<br>Kliknij, gdy zawodnik zajmie pozycję.</small>
@@ -65,7 +68,8 @@
             @if (unresolvedOwner && unresolvedOwner?.id !== p.id) { <p>Najpierw rozstrzygnij próbę: {{ unresolvedOwner?.athleteName }}.</p> }
           } @else if (measurementState === 'armed') {
             <div class="measurement-circle measurement-circle--valid" role="status"><span aria-hidden="true">✓</span><strong>Można skakać</strong><small>Mata gotowa. Oczekiwanie na próbę.</small></div>
-            <p>Pomiar w toku. Aby anulować próbę, najpierw odłącz matę.</p>
+            <p>Pomiar w toku.</p>
+            <button type="button" class="button button--secondary" [disabled]="busy()" (click)="cancelMeasurement()">Anuluj pomiar</button>
           } @else if (measurementState === 'processing') {
             <div class="measurement-circle" [class.measurement-circle--prepare]="measurementColor() === 'prepare'"
               [class.measurement-circle--valid]="measurementColor() === 'valid'" [class.measurement-circle--invalid]="measurementColor() === 'invalid'"
@@ -75,6 +79,7 @@
               <span aria-hidden="true">{{ attempt.acceptable ? '✓✓' : '×' }}</span>
               <strong>{{ attempt.acceptable ? 'Prawidłowy wynik' : 'Wynik nieprawidłowy' }}</strong>
               @if (primaryMetric(attempt); as metric) { <span>{{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</span> }
+              @if (isSimulated(attempt)) { <small>Symulacja</small> }
             </div>
             @if (!attempt.acceptable) { <p>Pomiar: nieprawidłowy lub niepełny.</p> }
             @for (metric of metrics(attempt); track metric.label) { <p>{{ metric.label }}: {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</p> }
@@ -90,7 +95,7 @@
             <p role="status">Mata ma pomiar, który nie należy do otwartej próby. Wyłącz ją i włącz ponownie, a potem połącz.</p>
           }
           @if (closeAction; as action) {
-            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="askToCloseAttempt(action)">
+            <button class="button button--secondary close-attempt" type="button" [disabled]="busy()" (click)="askToCloseAttempt(action)">
               {{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar bez maty' }}
             </button>
           }
@@ -101,6 +106,7 @@
                   <span>
                     {{ attempt.sequenceNumber }}. @if (primaryMetric(attempt); as metric) { <strong>{{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</strong> } @else { — }
                     <span class="muted">{{ attemptLabel(attempt) }}</span>
+                    @if (isSimulated(attempt)) { <span class="status-badge status-badge--warning">Symulacja</span> }
                   </span>
                   @if (attempt.decision && attempt.acceptable) {
                     <button type="button" class="button button--secondary" [disabled]="busy()"
@@ -196,7 +202,7 @@
                   @for (attempt of p.attempts; track attempt.id) {
                     <span class="attempt">
                       @if (primaryMetric(attempt); as metric) { {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }} } @else { — }
-                      ({{ attemptLabel(attempt) }})
+                      ({{ attemptLabel(attempt) }}{{ isSimulated(attempt) ? ', symulacja' : '' }})
                     </span>
                   } @empty { — }
                 </td>

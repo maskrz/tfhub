@@ -53,6 +53,15 @@ export class ContactMatService {
   private writeChain: Promise<void> = Promise.resolve();
   private statusWaiter: ((status: MatStatus) => void) | null = null;
   private startWaiter: StartWaiter | null = null;
+  /** A stable listener, so connecting the same mat again does not add another one. */
+  private readonly onDeviceDisconnected = (event: Event): void => {
+    if (event.target === this.device && this.connected()) {
+      this.disconnected();
+      this.error.set('Mata została rozłączona. Połącz ją ponownie.');
+    }
+  };
+  /** Whether a mat was already chosen in this tab and can be connected without the browser's list. */
+  readonly known = signal(false);
   get deviceId(): string | null { return this.device?.id ?? null; }
   get supported(): boolean { return window.isSecureContext && !!(navigator as MatNavigator).bluetooth; }
 
@@ -63,15 +72,25 @@ export class ContactMatService {
     const device = await bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
     if (!device.gatt) throw new Error('Urządzenie nie udostępnia GATT.');
     this.device = device;
-    this.error.set(null);
-    device.addEventListener('gattserverdisconnected', () => {
-      if (this.device === device && this.connected()) {
-        this.disconnected();
-        this.error.set('Mata została rozłączona. Połącz ją ponownie.');
-      }
-    }, { once: true });
+    device.addEventListener('gattserverdisconnected', this.onDeviceDisconnected);
+    await this.open(device.gatt);
+  }
+
+  /** Connects the mat chosen before. The mat keeps measuring and keeps its result while disconnected. */
+  async reconnect(): Promise<void> {
+    const gatt = this.device?.gatt;
+    if (!gatt) return this.connect();
     try {
-      const server = await device.gatt.connect();
+      await this.open(gatt);
+    } catch {
+      throw new Error('Nie udało się połączyć z tą samą matą. Sprawdź, czy jest włączona i w pobliżu, albo wybierz ją z listy.');
+    }
+  }
+
+  private async open(gatt: GattServer): Promise<void> {
+    this.error.set(null);
+    try {
+      const server = await gatt.connect();
       const service = await server.getPrimaryService(SERVICE);
       await (await service.getCharacteristic(INFO)).readValue();
       const events = await service.getCharacteristic(EVENT);
@@ -81,9 +100,10 @@ export class ContactMatService {
       this.command = await service.getCharacteristic(COMMAND);
       this.connected.set(true);
       await this.refreshStatus();
+      this.known.set(true);
     } catch (error) {
       this.disconnected();
-      device.gatt.disconnect();
+      gatt.disconnect();
       throw error;
     }
   }
@@ -178,6 +198,7 @@ export class ContactMatService {
     return protocol === 'CMJ' ? state >= 1 && state <= 2 :
       protocol === 'DJ' ? state >= 3 && state <= 5 : state >= 6 && state <= 8;
   }
+  /** Stops the measurement; the mat then holds a CANCELLED result, which is saved like any other. */
   async cancel(): Promise<void> { await this.send('CANCEL'); }
   async stop(): Promise<void> { await this.send('STOP'); }
   async reconcileSavedResult(id: string): Promise<void> {

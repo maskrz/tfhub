@@ -18,6 +18,7 @@ import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-at
 import { TestingSessionOwnerDialogComponent } from './testing-session-owner-dialog.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { RowMenuComponent } from '../../shared/row-menu.component';
+import { keepScreenOn } from '../../shared/keep-screen-on';
 import { formatDate, formatValue } from '../../shared/format';
 
 /** One session with the contact mat: measuring, the queue of participants and the results. */
@@ -59,6 +60,7 @@ export class TestingSessionPage implements OnInit {
   readonly participantStatusLabel = participantStatusLabel;
 
   constructor() {
+    keepScreenOn(() => this.mat.connected() && this.session()?.status === 'ACTIVE' && !!this.session()?.canManage);
     effect(() => {
       const state = this.measurementState;
       if (state !== 'processing') {
@@ -256,7 +258,7 @@ export class TestingSessionPage implements OnInit {
     this.update(this.api.reorder(s.id, ids));
   }
   attemptLabel(attempt: TestingAttempt): string {
-    if (attempt.abandoned) return 'anulowana';
+    if (attempt.abandoned || attempt.measurementStatus === 'CANCELLED') return 'anulowana';
     return attempt.decision === 'ACCEPT' ? 'zaakceptowana' : attempt.decision === 'DISCARD' ? 'odrzucona' : 'oczekuje';
   }
   changeDecision(attempt: TestingAttempt): void {
@@ -290,13 +292,19 @@ export class TestingSessionPage implements OnInit {
   changeStatus(p: TestingParticipant, status: ParticipantStatus): void {
     const s = this.session(); if (s) this.update(this.api.participant(s.id, p.id, status));
   }
-  connect(): void {
+  /** Uses the mat chosen before; `choose` opens the browser's list. */
+  connect(choose = false): void {
     this.run(async () => {
-      await this.mat.connect();
+      await (choose || !this.mat.known() ? this.mat.connect() : this.mat.reconnect());
       this.retryRequired.set(false);
     });
   }
   disconnect(): void { this.mat.disconnect(); }
+  /** The mat answers with a cancelled result, which is saved and discarded like any other. */
+  cancelMeasurement(): void { this.run(() => this.mat.cancel()); }
+  isSimulated(attempt: TestingAttempt): boolean {
+    return !!attempt.rawJson && (JSON.parse(attempt.rawJson) as { simulated?: unknown }).simulated === true;
+  }
   retry(): void {
     this.run(async () => {
       await this.mat.refreshStatus();
@@ -335,7 +343,13 @@ export class TestingSessionPage implements OnInit {
       await this.mat.retrieveAndPersist(status.pendingId, async raw => {
         this.session.set(await firstValueFrom(this.api.measurement(s.id, attempt.id, raw)));
       });
-      this.session.set(await firstValueFrom(this.api.acknowledge(s.id, attempt.id)));
+      const session = await firstValueFrom(this.api.acknowledge(s.id, attempt.id));
+      this.session.set(session);
+      const saved = session.participants.flatMap(p => p.attempts).find(a => a.id === attempt.id);
+      // Nothing was measured, so there is no decision for the coach to make.
+      if (saved?.measurementStatus === 'CANCELLED' && !saved.decision) {
+        this.session.set(await firstValueFrom(this.api.decision(s.id, attempt.id, 'DISCARD')));
+      }
       } catch (error) {
         this.retryRequired.set(true);
         throw error;

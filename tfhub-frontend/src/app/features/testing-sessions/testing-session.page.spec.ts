@@ -25,8 +25,9 @@ describe('testing session recovery', () => {
     end: ReturnType<typeof vi.fn>; owner: ReturnType<typeof vi.fn>;
     abandon: ReturnType<typeof vi.fn>; add: ReturnType<typeof vi.fn>; addGuest: ReturnType<typeof vi.fn> };
   let mat: { connected: ReturnType<typeof signal<boolean>>; deviceId: string; connect: ReturnType<typeof vi.fn>;
+    reconnect: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn>; known: ReturnType<typeof signal<boolean>>;
     error: ReturnType<typeof signal<string | null>>; supported: boolean;
-    status: ReturnType<typeof signal<{ state: number; pendingId: string | null } | null>>;
+    status: ReturnType<typeof signal<{ state: number; pendingId: string | null; simulated?: boolean } | null>>;
     disconnect: ReturnType<typeof vi.fn>;
     refreshStatus: ReturnType<typeof vi.fn>; reconcileSavedResult: ReturnType<typeof vi.fn>;
     retrieveAndPersist: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn> };
@@ -67,6 +68,7 @@ describe('testing session recovery', () => {
     mat = {
       connected: signal(false), deviceId: 'mat', error: signal<string | null>(null), supported: true,
       status: signal({ state: 0, pendingId: null }),
+      known: signal(false), cancel: vi.fn(async () => {}), reconnect: vi.fn(async () => { mat.connected.set(true); }),
       connect: vi.fn(async () => { mat.connected.set(true); }), disconnect: vi.fn(() => mat.connected.set(false)),
       refreshStatus: vi.fn(async () => ({ state: 0, pendingId: null })),
       reconcileSavedResult: vi.fn(async () => {}), retrieveAndPersist: vi.fn(async () => {}),
@@ -639,5 +641,50 @@ describe('testing session recovery', () => {
     expect(api.owner).toHaveBeenCalledWith(8, 3);
     expect(view.page.session()?.ownerName).toBe('marek');
     expect(view.fixture.nativeElement.querySelector('dialog')).toBeNull();
+  });
+
+  it('connects a known mat again without the list, which stays available', async () => {
+    session.participants[0].attempts = [];
+    mat.known.set(true);
+    const view = await openWorkspace();
+    view.click('Połącz ponownie');
+    await vi.waitFor(() => expect(view.page.busy()).toBe(false));
+    expect(mat.reconnect).toHaveBeenCalled();
+    expect(mat.connect).not.toHaveBeenCalled();
+    mat.connected.set(false);
+    view.fixture.detectChanges();
+    view.click('Wybierz matę z listy');
+    await vi.waitFor(() => expect(mat.connect).toHaveBeenCalled());
+  });
+
+  it('cancels a running measurement on the mat and discards the cancelled result by itself', async () => {
+    const attempt = session.participants[0].attempts[0];
+    Object.assign(attempt, { rawJson: null, deviceResultId: null, decision: null, measurementStatus: null });
+    mat.connected.set(true);
+    mat.status.set({ state: 1, pendingId: null });
+    api.acknowledge.mockImplementation(() => {
+      Object.assign(attempt, { rawJson: raw, measurementStatus: 'CANCELLED', acceptable: false, acknowledged: true });
+      return of({ ...session });
+    });
+    const view = await openWorkspace();
+    view.click('Anuluj pomiar');
+    await vi.waitFor(() => expect(mat.cancel).toHaveBeenCalled());
+    await vi.waitFor(() => expect(view.page.busy()).toBe(false));
+    mat.refreshStatus.mockResolvedValue({ state: 0, pendingId: 'fedcba9876543210' });
+    mat.status.set({ state: 0, pendingId: 'fedcba9876543210' });
+    view.fixture.detectChanges();
+    await vi.waitFor(() => expect(api.decision).toHaveBeenCalledWith(8, 'attempt', 'DISCARD'));
+  });
+
+  it('labels simulated measurements', async () => {
+    session.participants[0].attempts = [{ ...accepted(), rawJson: '{"jump_height_m":0.31,"simulated":true}' }];
+    mat.connected.set(true);
+    mat.status.set({ state: 0, pendingId: null, simulated: true });
+    const view = await openWorkspace();
+    expect(view.fixture.nativeElement.querySelector('.attempts').textContent).toContain('Symulacja');
+    expect(view.fixture.nativeElement.querySelector('.mat-status').textContent).toContain('symulacja');
+    view.page.session.set({ ...session, status: 'COMPLETED' });
+    view.fixture.detectChanges();
+    expect(view.fixture.nativeElement.querySelector('table').textContent).toContain('zaakceptowana, symulacja');
   });
 });
