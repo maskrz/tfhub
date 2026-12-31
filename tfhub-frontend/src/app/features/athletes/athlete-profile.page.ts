@@ -45,11 +45,6 @@ interface MatrixCell {
   result: AthleteProfileResult;
 }
 
-interface MatrixRow {
-  date: string;
-  cells: Map<number, MatrixCell[]>;
-}
-
 interface ChartPoint {
   id: number;
   x: number;

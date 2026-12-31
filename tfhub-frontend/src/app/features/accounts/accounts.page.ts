@@ -107,7 +107,7 @@ export class AccountsPage implements OnInit {
     this.formOpen.set(false);
   }
 
-  onAccountSaved(account: AccountResponse): void {
+  onAccountSaved(): void {
     const created = this.formMode() === 'CREATE';
     this.formOpen.set(false);
     this.successMessage.set(created ? 'Konto zostało dodane.' : 'Zmiany konta zostały zapisane.');

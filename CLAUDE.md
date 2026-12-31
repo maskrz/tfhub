@@ -34,7 +34,7 @@ npm test -- --watch=false --include=src/app/core/auth/auth.guards.spec.ts
 python -m pytest
 ```
 
-No lint command is configured. The frontend has a Prettier configuration (`.prettierrc`).
+GitHub Actions also runs `npm run lint` (ESLint) and `npm run format:check` (Prettier) in `tfhub-frontend/`; `npm run format` fixes the formatting. The backend has no lint command.
 
 `./deploy.sh [commit]` deploys to the Raspberry Pi with `docker-compose.prod.yml` and is run there manually. It takes a backup but never rolls back the database. The version in the footer is counted from the `vX.Y.0` Git tags (see `docs/deployment/architecture.md`, Version).
 

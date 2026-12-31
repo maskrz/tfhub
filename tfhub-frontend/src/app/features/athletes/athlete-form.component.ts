@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  OnInit,
   Component,
   DestroyRef,
   EventEmitter,
@@ -55,7 +56,7 @@ const integer: ValidatorFn = (control) =>
   templateUrl: './athlete-form.component.html',
   styleUrl: './athlete-form.component.scss',
 })
-export class AthleteFormComponent {
+export class AthleteFormComponent implements OnInit {
   @Input({ required: true }) mode!: AthleteFormMode;
   @Input() athlete: AthleteResponse | null = null;
   @Output() saved = new EventEmitter<AthleteResponse>();

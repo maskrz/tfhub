@@ -88,7 +88,7 @@ export class CompetitionEventsPage implements OnInit {
       .changeEventStatus(event.id, { active: !event.active })
       .pipe(
         take(1),
-        catchError((error: unknown) => {
+        catchError(() => {
           this.statusError.set('Nie udało się zmienić statusu konkurencji.');
           return EMPTY;
         }),

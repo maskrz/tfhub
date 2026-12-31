@@ -61,6 +61,8 @@
       <app-athlete-best-results [tests]="tests()" [results]="history()" />
     </section>
 
+    <!-- Arrow keys arrive from the focused tab. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
     <div class="tabs" role="tablist" aria-label="Wyniki zawodnika" (keydown)="onTabKey($event)">
       @for (item of tabs; track item.id) {
         <button

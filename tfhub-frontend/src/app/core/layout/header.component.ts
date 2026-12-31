@@ -36,6 +36,8 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
         >
           Menu
         </button>
+        <!-- The handler reacts to its links and buttons, which keyboards reach and activate. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <nav
           id="main-navigation"
           aria-label="Nawigacja główna"
@@ -124,6 +126,8 @@ import { ChangePasswordModalComponent } from '../auth/change-password-modal.comp
         </nav>
       }
       @if (user(); as account) {
+        <!-- Only keeps the click from closing the menu. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <div class="account-menu" (click)="$event.stopPropagation()">
           <button
             #accountButton

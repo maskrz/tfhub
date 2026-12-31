@@ -16,7 +16,6 @@ import {
   EditTrainingDefinitionRequest,
   EditTrainingRequest,
   TrainingDetails,
-  UpdateTrainingResponse,
 } from './training.model';
 import { formatRestMinutes, parseRestDuration } from './training-rest-time';
 import { isAccessDenied } from '../../shared/access-denied';

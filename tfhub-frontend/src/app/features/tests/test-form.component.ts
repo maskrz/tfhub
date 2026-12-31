@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { OnInit, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import {
   FormControl,
   FormGroup,
@@ -37,7 +37,7 @@ const trimmedMaxLength =
   templateUrl: './test-form.component.html',
   styleUrl: './test-form.component.scss',
 })
-export class TestFormComponent {
+export class TestFormComponent implements OnInit {
   @Input({ required: true }) mode!: TestFormMode;
   @Input() test: TestResponse | null = null;
   @Output() saved = new EventEmitter<TestResponse>();

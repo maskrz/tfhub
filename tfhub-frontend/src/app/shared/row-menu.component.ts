@@ -36,6 +36,8 @@ const GAP = 6;
       }
     </button>
     @if (position(); as place) {
+      <!-- The handler reacts to its links and buttons, which keyboards reach and activate. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <div
         class="panel"
         [style.left.px]="place.left"

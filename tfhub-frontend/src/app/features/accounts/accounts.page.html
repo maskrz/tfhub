@@ -124,7 +124,7 @@
   <app-account-form-modal
     [mode]="formMode()"
     [account]="selectedAccount()"
-    (saved)="onAccountSaved($event)"
+    (saved)="onAccountSaved()"
     (cancelled)="closeForm()"
   />
 }
@@ -132,7 +132,7 @@
 @if (resetAccount(); as account) {
   <app-reset-account-password-modal
     [account]="account"
-    (reset)="onPasswordReset()"
+    (passwordReset)="onPasswordReset()"
     (cancelled)="resetAccount.set(null)"
   />
 }

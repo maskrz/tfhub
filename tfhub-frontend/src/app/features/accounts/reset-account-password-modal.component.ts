@@ -43,7 +43,7 @@ const notBlank: ValidatorFn = (control) =>
 })
 export class ResetAccountPasswordModalComponent implements AfterViewInit {
   @Input({ required: true }) account!: AccountResponse;
-  @Output() reset = new EventEmitter<void>();
+  @Output() passwordReset = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
   @ViewChild('dialog') private dialog!: ElementRef<HTMLDialogElement>;
 
@@ -107,7 +107,7 @@ export class ResetAccountPasswordModalComponent implements AfterViewInit {
       .subscribe(() => {
         this.form.reset({ newPassword: '', repeatPassword: '' });
         this.closeDialog();
-        this.reset.emit();
+        this.passwordReset.emit();
       });
   }
 

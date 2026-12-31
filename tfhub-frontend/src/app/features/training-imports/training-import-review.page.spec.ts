@@ -894,7 +894,7 @@ describe('TrainingImportReviewPage', () => {
     fixture.componentInstance.definitions.at(1).controls.name.setValue('Druga seria');
     fixture.componentInstance.moveDefinition(1, -1);
     fixture.componentInstance.save();
-    let definitions = api.updateDraft.mock.calls[0][1].definitions;
+    const definitions = api.updateDraft.mock.calls[0][1].definitions;
     expect(definitions.map((definition: { id: number | null }) => definition.id)).toEqual([
       null,
       10,

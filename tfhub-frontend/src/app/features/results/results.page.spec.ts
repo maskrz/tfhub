@@ -281,17 +281,15 @@ describe('ResultsPage', () => {
   }
 
   function openEditForm(rowIndex: number): void {
-    const button = fixture.nativeElement
-      .querySelectorAll('.result-row')
-      [rowIndex].querySelector('.action-cell button') as HTMLButtonElement;
+    const row = fixture.nativeElement.querySelectorAll('.result-row')[rowIndex] as HTMLElement;
+    const button = row.querySelector('.action-cell button') as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
   }
 
   function openDeleteConfirmation(rowIndex: number): void {
-    const button = fixture.nativeElement
-      .querySelectorAll('.result-row')
-      [rowIndex].querySelectorAll('.action-cell button')[1] as HTMLButtonElement;
+    const row = fixture.nativeElement.querySelectorAll('.result-row')[rowIndex] as HTMLElement;
+    const button = row.querySelectorAll('.action-cell button')[1] as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
   }

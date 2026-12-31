@@ -43,7 +43,7 @@ describe('ResetAccountPasswordModalComponent', () => {
 
   it('resets the account password with the newPassword DTO and clears values on success', () => {
     const reset = vi.fn();
-    fixture.componentInstance.reset.subscribe(reset);
+    fixture.componentInstance.passwordReset.subscribe(reset);
     fixture.componentInstance.form.setValue({
       newPassword: 'new-password',
       repeatPassword: 'new-password',

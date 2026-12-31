@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { OnInit, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { CompetitionApiService } from './competition-api.service';
@@ -63,7 +63,7 @@ import { CompetitionEvent } from './competition.model';
     }
   `,
 })
-export class CompetitionEventFormComponent {
+export class CompetitionEventFormComponent implements OnInit {
   @Input() event: CompetitionEvent | null = null;
   @Output() saved = new EventEmitter<CompetitionEvent>();
   @Output() cancelled = new EventEmitter<void>();

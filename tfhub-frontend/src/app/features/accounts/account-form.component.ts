@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import {
+  OnInit,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -43,7 +52,7 @@ const trimmedMaxLength =
   templateUrl: './account-form.component.html',
   styleUrl: './account-form.component.scss',
 })
-export class AccountFormComponent {
+export class AccountFormComponent implements OnInit {
   @Input({ required: true }) mode!: AccountFormMode;
   @Input() account: AccountResponse | null = null;
   @Output() saved = new EventEmitter<AccountResponse>();
