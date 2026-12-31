@@ -4,8 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import pl.tfhub.api.common.exception.InvalidSearchException;
 
 /** Shared rules of the lists that are searched on the server and loaded in parts. */
 public final class ListSearch {
@@ -22,7 +21,7 @@ public final class ListSearch {
 	public static void requireValid(int offset, int limit, LocalDate fromDate, LocalDate toDate) {
 		if (offset < 0 || limit < 1 || limit > MAX_LIMIT
 				|| (fromDate != null && toDate != null && fromDate.isAfter(toDate))) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search parameters");
+			throw new InvalidSearchException();
 		}
 	}
 

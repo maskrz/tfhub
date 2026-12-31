@@ -10,7 +10,6 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import pl.tfhub.api.athlete.entity.Athlete;
 import pl.tfhub.api.athlete.exception.AthleteAlreadyExistsException;
@@ -44,9 +43,14 @@ import pl.tfhub.api.result.exception.ResultNotFoundException;
 import pl.tfhub.api.statistics.exception.InvalidStatisticsParameterException;
 import pl.tfhub.api.statistics.exception.StatisticsTestNotFoundException;
 import pl.tfhub.api.test.exception.InvalidTestIdException;
+import pl.tfhub.api.test.exception.ContactMatCodeConflictException;
+import pl.tfhub.api.test.exception.InvalidTestDefinitionException;
 import pl.tfhub.api.test.exception.TestAlreadyExistsException;
 import pl.tfhub.api.test.exception.TestHasResultsException;
 import pl.tfhub.api.test.exception.TestNotFoundException;
+import pl.tfhub.api.testingsession.exception.InvalidTestingSessionRequestException;
+import pl.tfhub.api.testingsession.exception.TestingSessionConflictException;
+import pl.tfhub.api.testingsession.exception.TestingSessionNotFoundException;
 import pl.tfhub.api.traininggroup.exception.TrainingGroupNotFoundException;
 import pl.tfhub.api.traininggroup.exception.TrainingGroupInUseException;
 import pl.tfhub.api.training.exception.InvalidTrainingRequestException;
@@ -74,9 +78,26 @@ public class ApiExceptionHandler {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-	@ExceptionHandler(ResponseStatusException.class)
-	public ProblemDetail handleResponseStatus(ResponseStatusException exception) {
-		ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatusCode(), exception.getReason());
+	@ExceptionHandler({
+			InvalidSearchException.class,
+			InvalidTestDefinitionException.class,
+			InvalidTestingSessionRequestException.class})
+	public ProblemDetail handleRejectedRequest(RuntimeException exception) {
+		return requestRejected(HttpStatus.BAD_REQUEST, exception);
+	}
+
+	@ExceptionHandler({ContactMatCodeConflictException.class, TestingSessionConflictException.class})
+	public ProblemDetail handleRejectedConflict(RuntimeException exception) {
+		return requestRejected(HttpStatus.CONFLICT, exception);
+	}
+
+	@ExceptionHandler(TestingSessionNotFoundException.class)
+	public ProblemDetail handleTestingSessionNotFound(TestingSessionNotFoundException exception) {
+		return requestRejected(HttpStatus.NOT_FOUND, exception);
+	}
+
+	private ProblemDetail requestRejected(HttpStatus status, RuntimeException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
 		problem.setTitle("Request rejected");
 		return problem;
 	}

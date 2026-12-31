@@ -13,7 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.server.ResponseStatusException;
+import pl.tfhub.api.common.exception.InvalidSearchException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -157,8 +157,7 @@ class TrainingListIntegrationTests {
     void rejectsImpossibleParts() {
         for (TrainingSearch search : List.of(page(-1, 25), page(0, 0), page(0, 201),
                 filter(null, null, DAY, DAY.minusDays(1), null))) {
-            assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.searchTrainings(search))
-                    .getStatusCode().value());
+            assertThrows(InvalidSearchException.class, () -> service.searchTrainings(search));
         }
     }
 

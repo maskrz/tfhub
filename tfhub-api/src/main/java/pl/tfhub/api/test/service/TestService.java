@@ -14,14 +14,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import pl.tfhub.api.test.dto.request.ChangeTestStatusRequest;
 import pl.tfhub.api.test.dto.request.CreateTestRequest;
 import pl.tfhub.api.test.dto.request.TestSearchRequest;
 import pl.tfhub.api.test.dto.request.UpdateTestRequest;
 import pl.tfhub.api.test.dto.response.TestResponse;
 import pl.tfhub.api.test.entity.AthleticTest;
+import pl.tfhub.api.test.exception.ContactMatCodeConflictException;
+import pl.tfhub.api.test.exception.InvalidTestDefinitionException;
 import pl.tfhub.api.test.exception.TestAlreadyExistsException;
 import pl.tfhub.api.test.exception.TestHasResultsException;
 import pl.tfhub.api.test.exception.TestNotFoundException;
@@ -116,7 +116,7 @@ public class TestService {
 		if (request.contactMatCode() != null) {
 			if (request.contactMatCode().isNull()) code = null;
 			else if (request.contactMatCode().isString()) code = request.contactMatCode().stringValue();
-			else throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid contact mat code");
+			else throw new InvalidTestDefinitionException("Invalid contact mat code");
 		}
 		validateContactMatCode(code, request.unit(), id);
 		if (measurementConfigurationChanged && testRepository.existsResultsByTestId(id)) {
@@ -154,18 +154,18 @@ public class TestService {
 
 	private void requireMatchingUnit(TestCategory category, String unit) {
 		if (!category.unit().equals(unit)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unit does not match the test category");
+			throw new InvalidTestDefinitionException("Unit does not match the test category");
 		}
 	}
 
 	private void validateContactMatCode(String code, String unit, Long id) {
 		if (code == null) return;
 		if (!unitForCode(code).equals(unit)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Unit does not match contact mat code");
+			throw new ContactMatCodeConflictException("Unit does not match contact mat code");
 		}
 		if (id == null ? testRepository.existsByContactMatCode(code)
 				: testRepository.existsByContactMatCodeAndIdNot(code, id)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Contact mat code is already assigned");
+			throw new ContactMatCodeConflictException("Contact mat code is already assigned");
 		}
 	}
 
@@ -174,7 +174,7 @@ public class TestService {
 		while (cause != null) {
 			if (cause instanceof ConstraintViolationException violation
 					&& "uq_tests_contact_mat_code".equals(violation.getConstraintName())) {
-				throw new ResponseStatusException(HttpStatus.CONFLICT, "Contact mat code is already assigned");
+				throw new ContactMatCodeConflictException("Contact mat code is already assigned");
 			}
 			cause = cause.getCause();
 		}
@@ -185,7 +185,7 @@ public class TestService {
 			case "CMJ" -> "m";
 			case "DJ" -> "m/s";
 			case "POGO" -> "s";
-			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid contact mat code");
+			default -> throw new InvalidTestDefinitionException("Invalid contact mat code");
 		};
 	}
 

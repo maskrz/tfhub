@@ -18,7 +18,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 import pl.tfhub.api.test.dto.request.ChangeTestStatusRequest;
 import pl.tfhub.api.test.dto.request.CreateTestRequest;
 import pl.tfhub.api.test.dto.request.TestSearchRequest;
@@ -26,6 +25,7 @@ import pl.tfhub.api.test.dto.request.UpdateTestRequest;
 import pl.tfhub.api.test.dto.response.TestResponse;
 import pl.tfhub.api.test.entity.AthleticTest;
 import pl.tfhub.api.test.enums.TestCategory;
+import pl.tfhub.api.test.exception.InvalidTestDefinitionException;
 import pl.tfhub.api.test.exception.TestAlreadyExistsException;
 import pl.tfhub.api.test.exception.TestHasResultsException;
 import pl.tfhub.api.test.exception.TestNotFoundException;
@@ -390,7 +390,7 @@ class TestServiceTests {
 
 	@Test
 	void requiresTheUnitOfTheCategoryButKeepsOlderMismatchedTestsEditable() {
-		assertThrows(ResponseStatusException.class, () -> testService.createTest(
+		assertThrows(InvalidTestDefinitionException.class, () -> testService.createTest(
 				new CreateTestRequest("Sprint", "m", TestCategory.TIME, false)));
 
 		AthleticTest older = new AthleticTest("Older", "m", TestCategory.TIME, false);
@@ -399,7 +399,7 @@ class TestServiceTests {
 		when(testRepository.saveAndFlush(older)).thenReturn(older);
 		assertEquals("Renamed", testService.updateTest(12L,
 				new UpdateTestRequest("Renamed", "m", TestCategory.TIME, false)).name());
-		assertThrows(ResponseStatusException.class, () -> testService.updateTest(12L,
+		assertThrows(InvalidTestDefinitionException.class, () -> testService.updateTest(12L,
 				new UpdateTestRequest("Renamed", "m/s", TestCategory.TIME, false)));
 	}
 

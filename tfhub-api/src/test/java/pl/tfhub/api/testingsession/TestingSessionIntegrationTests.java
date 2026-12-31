@@ -21,12 +21,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.tfhub.api.result.enums.ResultType;
 import pl.tfhub.api.support.TestData;
+import pl.tfhub.api.common.exception.InvalidSearchException;
+import pl.tfhub.api.test.exception.ContactMatCodeConflictException;
+import pl.tfhub.api.test.exception.InvalidTestDefinitionException;
+import pl.tfhub.api.testingsession.exception.InvalidTestingSessionRequestException;
+import pl.tfhub.api.testingsession.exception.TestingSessionConflictException;
+import pl.tfhub.api.testingsession.exception.TestingSessionNotFoundException;
 import pl.tfhub.api.testingsession.dto.TestingSessionDtos.*;
 import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
@@ -87,7 +92,7 @@ class TestingSessionIntegrationTests {
 		jdbc.update("UPDATE athletes SET training_group_id=NULL WHERE id=?", athlete);
 		assertEquals(1, service.detail(session.id()).participants().size());
 		login(other, UserRole.COACH);
-		assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.detail(session.id())).getStatusCode().value());
+		assertThrows(TestingSessionNotFoundException.class, () -> service.detail(session.id()));
 		login(admin, UserRole.ADMIN);
 		assertEquals(session.id(), service.detail(session.id()).id());
 		assertFalse(service.detail(session.id()).canManage());
@@ -103,15 +108,15 @@ class TestingSessionIntegrationTests {
 		Session both = service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(), ResultType.TRAINING, 3,
 				List.of(athlete, inSecond), List.of(), List.of(group, second)));
 		assertEquals(List.of("Group", "Second"), both.groups().stream().map(SessionGroup::name).toList());
-		assertThrows(ResponseStatusException.class, () -> create(TestingProtocol.CMJ, test, List.of(inSecond)));
-		assertThrows(ResponseStatusException.class,
+		assertThrows(InvalidTestingSessionRequestException.class, () -> create(TestingProtocol.CMJ, test, List.of(inSecond)));
+		assertThrows(InvalidTestingSessionRequestException.class,
 				() -> service.addParticipant(one.id(), new AddParticipantRequest(inSecond, null)));
 
 		login(other, UserRole.COACH);
 		assertEquals(List.of(one.id()), list().stream().map(SessionSummary::id).toList());
 		assertTrue(list().getFirst().canManage());
 		assertFalse(list().getFirst().canDelete());
-		assertThrows(ResponseStatusException.class, () -> service.detail(both.id()));
+		assertThrows(TestingSessionNotFoundException.class, () -> service.detail(both.id()));
 		assertThrows(AccessDeniedException.class, () -> service.create(new CreateRequest(TestingProtocol.CMJ, test,
 				LocalDate.now(), ResultType.TRAINING, 3, List.of(), List.of("Guest"), List.of(second))));
 		Session active = service.start(one.id());
@@ -120,7 +125,7 @@ class TestingSessionIntegrationTests {
 		assertNotNull(service.end(one.id()).participants().getFirst().resultId());
 		assertThrows(AccessDeniedException.class, () -> service.delete(one.id()));
 		jdbc.update("DELETE FROM user_training_group WHERE user_id=?", other);
-		assertThrows(ResponseStatusException.class, () -> service.detail(one.id()));
+		assertThrows(TestingSessionNotFoundException.class, () -> service.detail(one.id()));
 		login(coach, UserRole.COACH);
 		service.delete(one.id());
 	}
@@ -150,8 +155,8 @@ class TestingSessionIntegrationTests {
 		assertEquals(3, part.total());
 		assertEquals("Jump", part.items().getFirst().testName());
 		assertEquals(List.of("Group"), part.items().getFirst().groups().stream().map(SessionGroup::name).toList());
-		assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.list(
-				new SessionSearch(null, null, null, null, SessionSort.DATE, false, 0, 201))).getStatusCode().value());
+		assertThrows(InvalidSearchException.class, () -> service.list(
+				new SessionSearch(null, null, null, null, SessionSort.DATE, false, 0, 201)));
 	}
 	private List<Long> sessionIds(String query, SessionStatus status, LocalDate from, LocalDate to, SessionSort sort,
 			boolean ascending) {
@@ -166,17 +171,17 @@ class TestingSessionIntegrationTests {
 		jdbc.update("INSERT INTO user_training_group(user_id, training_group_id) VALUES (?,?)", other, group);
 		assertThrows(AccessDeniedException.class, () -> service.changeOwner(session.id(), other));
 		login(other, UserRole.COACH);
-		assertThrows(ResponseStatusException.class, () -> service.detail(session.id()));
+		assertThrows(TestingSessionNotFoundException.class, () -> service.detail(session.id()));
 		login(admin, UserRole.ADMIN);
-		assertThrows(ResponseStatusException.class, () -> service.changeOwner(session.id(), admin));
+		assertThrows(InvalidTestingSessionRequestException.class, () -> service.changeOwner(session.id(), admin));
 		jdbc.update("UPDATE users SET active=FALSE WHERE id=?", other);
-		assertThrows(ResponseStatusException.class, () -> service.changeOwner(session.id(), other));
+		assertThrows(InvalidTestingSessionRequestException.class, () -> service.changeOwner(session.id(), other));
 		jdbc.update("UPDATE users SET active=TRUE WHERE id=?", other);
 		assertEquals("other", service.changeOwner(session.id(), other).ownerName());
 		login(other, UserRole.COACH);
 		assertTrue(service.start(session.id()).canDelete());
 		login(coach, UserRole.COACH);
-		assertThrows(ResponseStatusException.class, () -> service.detail(session.id()));
+		assertThrows(TestingSessionNotFoundException.class, () -> service.detail(session.id()));
 	}
 
 	@Test void listsAreShortAndRunningSessionsAreOnlyThoseTheCoachCanContinue() throws Exception {
@@ -248,14 +253,14 @@ class TestingSessionIntegrationTests {
 		service.acknowledge(active.id(), attempt);
 		service.decision(active.id(), attempt, "ACCEPT");
 		login(other, UserRole.COACH);
-		assertEquals(404, assertThrows(ResponseStatusException.class,
-				() -> service.addParticipant(active.id(), new AddParticipantRequest(null, "Not allowed"))).getStatusCode().value());
+		assertThrows(TestingSessionNotFoundException.class,
+				() -> service.addParticipant(active.id(), new AddParticipantRequest(null, "Not allowed")));
 		login(coach, UserRole.COACH);
 		Session completed = service.end(active.id());
 		assertEquals("0.300", completed.participants().getFirst().finalValue().toPlainString());
 		assertNull(completed.participants().getFirst().resultId());
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
-		assertThrows(ResponseStatusException.class,
+		assertThrows(TestingSessionConflictException.class,
 				() -> service.addParticipant(active.id(), new AddParticipantRequest(null, "Too late")));
 	}
 
@@ -325,7 +330,7 @@ class TestingSessionIntegrationTests {
 		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
 		service.capture(session.id(), session.participants().getFirst().id(), new CaptureRequest(UUID.randomUUID(), "mat"));
 		login(other, UserRole.COACH);
-		assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.delete(session.id())).getStatusCode().value());
+		assertThrows(TestingSessionNotFoundException.class, () -> service.delete(session.id()));
 		assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
 		login(admin, UserRole.ADMIN);
 		assertThrows(AccessDeniedException.class, () -> service.delete(session.id()));
@@ -376,11 +381,11 @@ class TestingSessionIntegrationTests {
 		String raw = raw("0000000000000001", "CMJ", "VALID", "\"jump_height_m\":0.23456");
 		service.measurement(session.id(), first, raw);
 		service.measurement(session.id(), first, raw);
-		assertThrows(ResponseStatusException.class, () -> service.measurement(session.id(), first, raw.replace("0.23456", "0.5")));
+		assertThrows(TestingSessionConflictException.class, () -> service.measurement(session.id(), first, raw.replace("0.23456", "0.5")));
 		service.decision(session.id(), first, "ACCEPT");
-		assertThrows(ResponseStatusException.class, () -> service.capture(session.id(), p,
+		assertThrows(TestingSessionConflictException.class, () -> service.capture(session.id(), p,
 				new CaptureRequest(UUID.randomUUID(), "mat")));
-		assertThrows(ResponseStatusException.class, () -> service.end(session.id()));
+		assertThrows(TestingSessionConflictException.class, () -> service.end(session.id()));
 		service.acknowledge(session.id(), first);
 		service.acknowledge(session.id(), first);
 		service.decision(session.id(), first, "ACCEPT");
@@ -411,7 +416,7 @@ class TestingSessionIntegrationTests {
 		assertEquals(payload, restored.rawJson());
 		assertEquals("DISCARD", restored.decision());
 		assertFalse(restored.acknowledged());
-		assertThrows(ResponseStatusException.class, () -> service.capture(session.id(), participantId,
+		assertThrows(TestingSessionConflictException.class, () -> service.capture(session.id(), participantId,
 				new CaptureRequest(UUID.randomUUID(), "mat")));
 		service.acknowledge(session.id(), id);
 		service.acknowledge(session.id(), id);
@@ -419,7 +424,7 @@ class TestingSessionIntegrationTests {
 		assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM testing_attempts", Integer.class));
 		UUID otherAttempt = UUID.randomUUID();
 		service.capture(session.id(), participantId, new CaptureRequest(otherAttempt, "mat"));
-		assertThrows(ResponseStatusException.class, () -> service.measurement(session.id(), otherAttempt, payload));
+		assertThrows(TestingSessionConflictException.class, () -> service.measurement(session.id(), otherAttempt, payload));
 	}
 
 	@Test void decisionCanBeChangedUntilTheSessionEnds() {
@@ -432,12 +437,12 @@ class TestingSessionIntegrationTests {
 		service.measurement(session.id(), invalid, raw("0000000000000003", "CMJ", "INVALID", "\"jump_height_m\":0.9"));
 		service.acknowledge(session.id(), invalid);
 		service.decision(session.id(), invalid, "DISCARD");
-		assertThrows(ResponseStatusException.class, () -> service.decision(session.id(), invalid, "ACCEPT"));
+		assertThrows(TestingSessionConflictException.class, () -> service.decision(session.id(), invalid, "ACCEPT"));
 		service.decision(session.id(), high, "DISCARD");
 		service.decision(session.id(), low, "DISCARD");
 		service.decision(session.id(), low, "ACCEPT");
 		assertEquals("0.300", service.end(session.id()).participants().getFirst().finalValue().toPlainString());
-		assertThrows(ResponseStatusException.class, () -> service.decision(session.id(), high, "ACCEPT"));
+		assertThrows(TestingSessionConflictException.class, () -> service.decision(session.id(), high, "ACCEPT"));
 	}
 
 	@Test void removesOnlyParticipantsWithoutMeasurementsAndKeepsTheOrder() {
@@ -446,18 +451,18 @@ class TestingSessionIntegrationTests {
 		long first = session.participants().get(0).id(), second = session.participants().get(1).id();
 		UUID cancelled = UUID.randomUUID();
 		service.capture(session.id(), first, new CaptureRequest(cancelled, "mat"));
-		assertThrows(ResponseStatusException.class, () -> service.removeParticipant(session.id(), first));
+		assertThrows(TestingSessionConflictException.class, () -> service.removeParticipant(session.id(), first));
 		service.abandon(session.id(), cancelled);
 		Session changed = service.removeParticipant(session.id(), first);
 		assertEquals(List.of(1, 2), changed.participants().stream().map(Participant::sequenceNumber).toList());
 		assertEquals(3, service.addParticipant(session.id(), new AddParticipantRequest(athlete, null)).participants().size());
 		saveAccepted(session.id(), second, UUID.randomUUID(), raw("0000000000000009", "CMJ", "VALID", "\"jump_height_m\":0.3"));
-		assertThrows(ResponseStatusException.class, () -> service.removeParticipant(session.id(), second));
+		assertThrows(TestingSessionConflictException.class, () -> service.removeParticipant(session.id(), second));
 		login(other, UserRole.COACH);
-		assertThrows(ResponseStatusException.class, () -> service.removeParticipant(session.id(), second));
+		assertThrows(TestingSessionNotFoundException.class, () -> service.removeParticipant(session.id(), second));
 		login(coach, UserRole.COACH);
 		Session single = create(TestingProtocol.CMJ, test, List.of(athlete));
-		assertThrows(ResponseStatusException.class,
+		assertThrows(TestingSessionConflictException.class,
 				() -> service.removeParticipant(single.id(), single.participants().getFirst().id()));
 	}
 
@@ -474,7 +479,7 @@ class TestingSessionIntegrationTests {
 		try {
 			assertThrows(RuntimeException.class, () -> service.measurement(session.id(), attemptId, malformed));
 			service.measurement(session.id(), attemptId, invalid);
-			assertThrows(ResponseStatusException.class, () -> service.measurement(session.id(), attemptId,
+			assertThrows(TestingSessionConflictException.class, () -> service.measurement(session.id(), attemptId,
 					invalid.replace("0.23456", "0.5")));
 			assertEquals(3, appender.list.size());
 			assertTrue(appender.list.get(0).getFormattedMessage().contains("invalid\\nforged log entry"));
@@ -497,7 +502,7 @@ class TestingSessionIntegrationTests {
 		service.measurement(session.id(), id, raw("0000000000000003", "POGO", "VALID",
 				"\"completed_jumps\":9,\"average_contact_time_ms\":100"));
 		service.acknowledge(session.id(), id);
-		assertThrows(ResponseStatusException.class, () -> service.decision(session.id(), id, "ACCEPT"));
+		assertThrows(TestingSessionConflictException.class, () -> service.decision(session.id(), id, "ACCEPT"));
 		service.decision(session.id(), id, "DISCARD");
 		service.end(session.id());
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM test_results", Integer.class));
@@ -571,7 +576,7 @@ class TestingSessionIntegrationTests {
 		long participant = session.participants().getFirst().id();
 		UUID lost = UUID.randomUUID();
 		service.capture(session.id(), participant, new CaptureRequest(lost, "broken-mat"));
-		assertThrows(ResponseStatusException.class, () -> service.end(session.id()));
+		assertThrows(TestingSessionConflictException.class, () -> service.end(session.id()));
 		service.abandon(session.id(), lost);
 		UUID saved = UUID.randomUUID();
 		service.capture(session.id(), participant, new CaptureRequest(saved, "other-mat"));
@@ -641,13 +646,13 @@ class TestingSessionIntegrationTests {
 		assertEquals(date, service.changeDate(session.id(), date).date());
 		service.start(session.id());
 		login(other, UserRole.COACH);
-		assertThrows(ResponseStatusException.class, () -> service.changeDate(session.id(), date.plusDays(1)));
+		assertThrows(TestingSessionNotFoundException.class, () -> service.changeDate(session.id(), date.plusDays(1)));
 		login(admin, UserRole.ADMIN);
 		assertThrows(AccessDeniedException.class, () -> service.changeDate(session.id(), date.plusDays(1)));
 		login(coach, UserRole.COACH);
 		assertEquals(date.plusDays(1), service.changeDate(session.id(), date.plusDays(1)).date());
 		service.end(session.id());
-		assertThrows(ResponseStatusException.class, () -> service.changeDate(session.id(), date));
+		assertThrows(TestingSessionConflictException.class, () -> service.changeDate(session.id(), date));
 	}
 
 	@Test void completionUsesEditedDateAndTrainingTypeForOlderActiveSessions() {
@@ -663,10 +668,10 @@ class TestingSessionIntegrationTests {
 	}
 
 	@Test void rejectsCompetitionAndMismatchedOrUnassignedCodes() {
-		assertThrows(ResponseStatusException.class, () -> service.create(request(TestingProtocol.CMJ,
+		assertThrows(InvalidTestingSessionRequestException.class, () -> service.create(request(TestingProtocol.CMJ,
 				test, LocalDate.now(), ResultType.COMPETITION, 3, List.of(athlete))));
 		jdbc.update("UPDATE tests SET contact_mat_code=NULL WHERE id=?", test);
-		assertThrows(ResponseStatusException.class, () -> create(TestingProtocol.CMJ, test, List.of(athlete)));
+		assertThrows(TestingSessionConflictException.class, () -> create(TestingProtocol.CMJ, test, List.of(athlete)));
 	}
 
 	@Test void contactMatCodesAreAdminOnlyUniqueAndUnitCompatible() {
@@ -675,8 +680,8 @@ class TestingSessionIntegrationTests {
 		assertThrows(org.springframework.security.access.AccessDeniedException.class,
 				() -> testService.changeContactMatCode(another, "CMJ"));
 		login(admin, UserRole.ADMIN);
-		assertThrows(ResponseStatusException.class, () -> testService.changeContactMatCode(another, "CMJ"));
-		assertThrows(ResponseStatusException.class, () -> testService.changeContactMatCode(another, "DJ"));
+		assertThrows(ContactMatCodeConflictException.class, () -> testService.changeContactMatCode(another, "CMJ"));
+		assertThrows(ContactMatCodeConflictException.class, () -> testService.changeContactMatCode(another, "DJ"));
 		testService.changeContactMatCode(test, null);
 		assertEquals("CMJ", testService.changeContactMatCode(another, "CMJ").contactMatCode());
 		assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
@@ -688,17 +693,17 @@ class TestingSessionIntegrationTests {
 		var mapper = JsonMapper.builder().build();
 		var created = testService.createTest(new CreateTestRequest("Drop", "m/s", TestCategory.SPEED, true, "DJ"));
 		assertEquals("DJ", created.contactMatCode());
-		assertThrows(ResponseStatusException.class, () -> testService.createTest(
+		assertThrows(ContactMatCodeConflictException.class, () -> testService.createTest(
 				new CreateTestRequest("Duplicate", "m/s", TestCategory.SPEED, true, "DJ")));
 		assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM tests WHERE name='Duplicate'", Integer.class));
-		assertThrows(ResponseStatusException.class, () -> testService.updateTest(created.id(),
+		assertThrows(ContactMatCodeConflictException.class, () -> testService.updateTest(created.id(),
 				new UpdateTestRequest("Changed", "m", TestCategory.DISTANCE, true, mapper.readTree("\"CMJ\""))));
 		assertEquals("Drop", testService.getTest(created.id()).name());
 		assertEquals("DJ", testService.updateTest(created.id(),
 				new UpdateTestRequest("Renamed", "m/s", TestCategory.SPEED, true)).contactMatCode());
 		assertNull(testService.updateTest(created.id(), new UpdateTestRequest("Renamed", "m", TestCategory.DISTANCE,
 				true, mapper.readTree("null"))).contactMatCode());
-		assertThrows(ResponseStatusException.class, () -> testService.updateTest(created.id(),
+		assertThrows(InvalidTestDefinitionException.class, () -> testService.updateTest(created.id(),
 				new UpdateTestRequest("Invalid", "m", TestCategory.DISTANCE, true, mapper.readTree("12"))));
 		assertEquals("Renamed", testService.getTest(created.id()).name());
 	}
