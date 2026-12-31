@@ -77,7 +77,7 @@ Changes to accounts or group trainers must take `AccountMutationLock`. The main 
 ### Other integrations
 
 - `competition/pzla/` scrapes official results from PZLA HTML pages with request pacing and bundled CA certificates.
-- `backup/` contains two separate features: an XLSX business-data export and a full `pg_dump` backup, both uploaded with `rclone`.
+- `backup/` makes a full `pg_dump` backup daily or on request and uploads it with `rclone`.
 - `testingsession/` stores contact-mat attempts and turns accepted ones into test results. A session belongs to its creator.
 
 ### Tests

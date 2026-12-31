@@ -14,57 +14,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Component;
 
+/** Runs rclone with the configured remote. */
 @Component
-public class RcloneBackupStorage implements BackupStorage {
+public class RcloneBackupStorage {
 
 	private static final int MAX_CAPTURED_OUTPUT_BYTES = 1_048_576;
 	private final BackupProperties properties;
 
 	public RcloneBackupStorage(BackupProperties properties) {
 		this.properties = properties;
-	}
-
-	@Override
-	public void uploadAndVerify(Path localFile, String fileName) {
-		requireBackupFileName(fileName);
-		if (!Files.isRegularFile(localFile)) {
-			throw new BackupStorageException("Generated XLSX file is unavailable for upload");
-		}
-		if (!localFile.getFileName().toString().equals(fileName)) {
-			throw new BackupStorageException("Generated XLSX file name does not match the backup name");
-		}
-		String remoteFile = remotePath(fileName);
-		run("copyto", "--immutable", localFile.toString(), remoteFile);
-		try {
-			String result = run("check", localFile.toAbsolutePath().getParent().toString(), remotePath(""),
-					"--download", "--one-way", "--include", "/" + fileName, "--combined", "-");
-			if (!result.lines().toList().equals(List.of("= " + fileName))) {
-				throw new BackupStorageException("rclone did not confirm the uploaded backup");
-			}
-		} catch (BackupStorageException exception) {
-			try {
-				run("deletefile", remoteFile);
-			} catch (BackupStorageException cleanupFailure) {
-				exception.addSuppressed(cleanupFailure);
-			}
-			throw exception;
-		}
-	}
-
-	@Override
-	public List<String> listBackupFiles() {
-		run("mkdir", remotePath(""));
-		String output = run("lsf", "--files-only", "--format", "p", remotePath(""));
-		return output.lines()
-				.map(String::trim)
-				.filter(BackupFileNames::isValid)
-				.toList();
-	}
-
-	@Override
-	public void deleteBackupFile(String fileName) {
-		requireBackupFileName(fileName);
-		run("deletefile", remotePath(fileName));
 	}
 
 	String remotePath(String fileName) {
@@ -77,16 +35,7 @@ public class RcloneBackupStorage implements BackupStorage {
 			throw new BackupStorageException("Configured rclone remote name is invalid");
 		}
 		String root = remote + ":" + (path.equals(".") ? "" : path.replaceAll("/+$", ""));
-		if (fileName.isEmpty()) {
-			return root;
-		}
 		return root.endsWith(":") ? root + fileName : root + "/" + fileName;
-	}
-
-	private void requireBackupFileName(String fileName) {
-		if (!BackupFileNames.isValid(fileName)) {
-			throw new BackupStorageException("Backup file name is invalid");
-		}
 	}
 
 	synchronized String run(String... arguments) {

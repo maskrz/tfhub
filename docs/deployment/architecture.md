@@ -168,13 +168,11 @@ Keep both the development `.env` and production `.env.production` untracked. `.e
 
 Changing PostgreSQL credentials in `.env.production` after the volume has been initialized does not change the existing database roles. Password changes must be applied to PostgreSQL itself using a controlled procedure.
 
-### TFHUB business-data backup
+### Backup storage (rclone)
 
 The API image includes `rclone`. Set `TFHUB_BACKUP_RCLONE_CONFIG_DIR` in `.env.production` to the absolute host path of a dedicated configuration directory containing `rclone.conf`. Production Compose mounts the directory at `/run/secrets/tfhub-rclone`, allowing rclone to replace the config file when OAuth tokens refresh. The file must contain an OAuth-configured Google Drive remote and an rclone `crypt` remote named by `TFHUB_BACKUP_RCLONE_REMOTE`, configured to point only to the dedicated `TFHUB_BACKUPS` destination. The crypt remote's filename encryption must remain enabled. Keep the crypt recovery secret independently of the Pi.
 
 Create the OAuth and crypt remotes on the Pi with `rclone config`. For example, configure the crypt remote's underlying path as `gdrive:TFHUB_BACKUPS`, keep filename encryption enabled, and use `tfhub-crypt` as its name. The API runs as UID/GID `10001`; make both the dedicated directory and `rclone.conf` owned by that identity, with modes `700` and `600` respectively. The directory must be writable for refreshed OAuth tokens to persist; restrict it to this configuration and do not mount a shared directory. After changing ownership, use appropriately privileged host commands to administer the configuration. Never copy the config into the repository or image. Docker Compose attaches only `api` to the additional outbound-capable `backup-egress-network`; it does not publish an API or database port. This network provides internet access for rclone and does not itself restrict destinations to Google Drive.
-
-Plaintext XLSX output and Apache POI working files use the API's size-limited `/tmp` tmpfs (512 MiB) and are removed after execution. Monitor Pi memory and the maximum workbook size against this limit. The on-demand backup is synchronous; Nginx grants only `POST /api/admin/backup` a longer proxy timeout, while application authorization and CSRF protection remain enforced by Spring Security.
 
 ## 9. Security boundaries
 
@@ -222,8 +220,7 @@ Confirmed backups, including manual ones, are retained for the last 30 days and
 the last 12 months (one per day and one per month) under
 `tfhub-crypt:database-backups/` when the existing configured backup path is
 `.`; a configured subdirectory is used as the parent instead. The remote must be the configured `crypt`
-remote and its underlying Google Drive destination must be private. The
-separate XLSX backup and its retention are unchanged. See
+remote and its underlying Google Drive destination must be private. See
 [UC-405](../backend/use-cases/UC-405-database-backup.md) for verification,
 failure and status behavior.
 

@@ -12,7 +12,6 @@ public class BackupProperties {
 	private String rcloneRemote = "tfhub-crypt";
 	private String rclonePath = ".";
 	private long commandTimeoutSeconds = 600;
-	private int retentionCount = 3;
 
 	public Path getTemporaryDirectory() {
 		return temporaryDirectory;
@@ -60,13 +59,5 @@ public class BackupProperties {
 
 	public void setCommandTimeoutSeconds(long commandTimeoutSeconds) {
 		this.commandTimeoutSeconds = commandTimeoutSeconds;
-	}
-
-	public int getRetentionCount() {
-		return retentionCount;
-	}
-
-	public void setRetentionCount(int retentionCount) {
-		this.retentionCount = retentionCount;
 	}
 }

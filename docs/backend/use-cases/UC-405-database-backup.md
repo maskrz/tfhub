@@ -1,6 +1,6 @@
 # UC-405 – Full Database Backup
 
-This backup is independent of UC-403's XLSX business-data export. An ADMIN
+An ADMIN
 can inspect its status and start an asynchronous run using
 `GET /api/admin/database-backups` and `POST /api/admin/database-backups`.
 The latter returns 202 when the job has started, or 409 when another database

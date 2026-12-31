@@ -63,7 +63,6 @@ import pl.tfhub.api.trainingimport.exception.TrainingImportNotRetryableException
 import pl.tfhub.api.trainingimport.exception.TrainingImportWorkerUnavailableException;
 import pl.tfhub.api.user.exception.IncorrectCurrentPasswordException;
 import pl.tfhub.api.backup.BackupAlreadyRunningException;
-import pl.tfhub.api.backup.BackupExecutionException;
 import pl.tfhub.api.backup.BackupStorageException;
 import pl.tfhub.api.traininggroup.exception.InvalidTrainingGroupTrainersException;
 import pl.tfhub.api.traininggroup.exception.MainTrainerRequiredException;
@@ -488,7 +487,7 @@ public class ApiExceptionHandler {
 		return problem;
 	}
 
-	@ExceptionHandler({BackupExecutionException.class, BackupStorageException.class})
+	@ExceptionHandler(BackupStorageException.class)
 	public ProblemDetail handleBackupFailure(RuntimeException exception) {
 		LOGGER.error("Backup operation failed", exception);
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(

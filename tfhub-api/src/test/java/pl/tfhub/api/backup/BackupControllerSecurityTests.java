@@ -21,7 +21,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,9 +52,6 @@ class BackupControllerSecurityTests {
 	private PasswordEncoder passwordEncoder;
 
 	@MockitoBean
-	private BackupService backupService;
-
-	@MockitoBean
 	private DatabaseBackupService databaseBackupService;
 
 	@BeforeEach
@@ -73,47 +69,6 @@ class BackupControllerSecurityTests {
 				""", Long.class);
 		jdbcTemplate.update(
 				"INSERT INTO user_athlete_access (user_id, athlete_id) VALUES (3, ?)", athleteId);
-		when(backupService.execute(BackupExecutionSource.MANUAL))
-				.thenReturn(new BackupResponse(
-						"tfhub_backup_2026-11-10_11-00-00.xlsx",
-						java.time.OffsetDateTime.parse("2026-11-10T11:00:00+01:00"),
-						null));
-	}
-
-	@Test
-	void onlyAnAuthenticatedAdminCanTriggerBackup() throws Exception {
-		MockHttpSession admin = authenticate("admin");
-		Csrf csrf = csrfToken(admin);
-		mockMvc.perform(post("/api/admin/backup")
-						.session(admin)
-						.cookie(csrf.cookie())
-						.header("X-XSRF-TOKEN", csrf.value()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.fileName").value("tfhub_backup_2026-11-10_11-00-00.xlsx"));
-		verify(backupService).execute(BackupExecutionSource.MANUAL);
-
-		for (String username : new String[] {"coach", "athlete"}) {
-			MockHttpSession session = authenticate(username);
-			Csrf userCsrf = csrfToken(session);
-			mockMvc.perform(post("/api/admin/backup")
-							.session(session)
-							.cookie(userCsrf.cookie())
-							.header("X-XSRF-TOKEN", userCsrf.value()))
-					.andExpect(status().isForbidden());
-		}
-
-		Csrf anonymousCsrf = csrfToken(null);
-		mockMvc.perform(post("/api/admin/backup")
-						.cookie(anonymousCsrf.cookie())
-						.header("X-XSRF-TOKEN", anonymousCsrf.value()))
-				.andExpect(status().isUnauthorized());
-	}
-
-	@Test
-	void manualBackupRequiresCsrfProtection() throws Exception {
-		MockHttpSession admin = authenticate("admin");
-		mockMvc.perform(post("/api/admin/backup").session(admin))
-				.andExpect(status().isForbidden());
 	}
 
 	@Test
@@ -134,6 +89,7 @@ class BackupControllerSecurityTests {
 					.header("X-XSRF-TOKEN", csrf.value())).andExpect(status().isForbidden());
 		}
 		mockMvc.perform(get("/api/admin/database-backups")).andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/admin/database-backups").session(admin)).andExpect(status().isForbidden());
 	}
 
 	private void insertUser(String username, String role) {

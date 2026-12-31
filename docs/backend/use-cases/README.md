@@ -124,11 +124,9 @@ Detailed specification:
 
 | ID | Use Case | Description | Status |
 |---|---|---|---|
-| UC-403 | Business-data backup | Weekly and manual XLSX export. | Implemented |
 | UC-405 | Full database backup | Daily and manual PostgreSQL backups. | Implemented |
 
-Detailed specifications:
-- [UC-403 Data Backup](UC-403-data-backup.md)
+Detailed specification:
 - [UC-405 Full Database Backup](UC-405-database-backup.md)
 
 ## 8. Testing Sessions
