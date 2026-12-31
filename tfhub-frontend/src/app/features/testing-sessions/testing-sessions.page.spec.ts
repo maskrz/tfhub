@@ -736,11 +736,11 @@ describe('testing session recovery', () => {
     ];
     page.session.set(session);
     expect(page.accepted(session.participants[0])).toBe(2);
-    expect(page.best(session.participants[0])).toBe('0.3');
+    expect(page.best(session.participants[0])).toBe('0,3');
     session.protocol = 'POGO';
     session.participants[0].attempts[0].rawJson = '{"average_contact_time_ms":200}';
     session.participants[0].attempts[2].rawJson = '{"average_contact_time_ms":100}';
-    expect(page.best(session.participants[0])).toBe('0.1');
+    expect(page.best(session.participants[0])).toBe('0,10');
   });
 
   it('is read-only for staff who do not own the session', () => {

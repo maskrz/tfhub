@@ -10,7 +10,7 @@ import {
   TrainingDetails,
   UpdateTrainingResponse,
 } from './training.model';
-import { formatRestDuration, parseRestDuration } from './training-rest-time';
+import { formatRestMinutes, parseRestDuration } from './training-rest-time';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
 import { TrainingsApiService } from './trainings-api.service';
 
@@ -56,7 +56,7 @@ function createSegmentForm(
     distanceM: new FormControl(distanceM, {
       validators: [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^\d+$/)],
     }),
-    restAfterSeconds: new FormControl(formatRestDuration(restAfterSeconds), {
+    restAfterSeconds: new FormControl(formatRestMinutes(restAfterSeconds), {
       nonNullable: true,
       validators: [validRestDuration],
     }),

@@ -81,9 +81,10 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 - Selecting a training opens its details view (FE-TRAINING-004).
 - Provide an action to create a new training (FE-TRAINING-002) for authorized users.
 - Provide **Importuj ze zdjęcia** to start FE-TRAINING-006 for COACH users.
-- Provide **Edytuj trening** and **Uzupełnij trening** only for TEMPO records; FREE_TEXT records navigate to their section editor and expose completion only while planned. Authorization remains backend-enforced.
+- Each manageable row has one visible action and a **⋯** menu with the others. A dated TEMPO training shows **Uzupełnij** while planned and the secondary **Popraw wyniki** when completed; its menu contains **Edytuj** and **Usuń**. An undated TEMPO training and a FREE_TEXT training show **Edytuj**, with **Usuń** in the menu. FREE_TEXT records navigate to their section editor and expose completion only in their details and through **Akcje**. Authorization remains backend-enforced.
+- A failed import shows **Ponów**, with **Odrzuć import** in the menu.
 - Display the planned/completed state as a read-only status label.
-- Provide selection and **Akcje** above the list; deletion is available through each training's trash icon and requires explicit confirmation (FE-TRAINING-005).
+- Provide selection and **Akcje** above the list; deletion is available through each training's **⋯** menu and requires explicit confirmation (FE-TRAINING-005).
 - ATHLETE users have read-only access to visible FREE_TEXT list items and do not receive create, import, edit, complete or delete actions.
 - Use a blank, accessible actions-column header rather than displaying the text **Akcje**.
 

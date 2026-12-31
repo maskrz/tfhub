@@ -88,7 +88,7 @@ table {
   width: 100%;
 }
 
-th, td { border-bottom: 1px solid #dce1ea; padding: 1.2rem 1.5rem; }
+th, td { border-bottom: 1px solid #dce1ea; padding: 1rem; }
 th { color: #20283a; font-size: 1rem; font-weight: 650; }
 td { font-size: 1.05rem; }
 .selection-target { align-items: center; cursor: pointer; display: inline-flex; height: 2.75rem; justify-content: center; width: 2.75rem; }
@@ -134,24 +134,7 @@ td strong { display: block; font-size: 1.08rem; font-weight: 650; }
   white-space: nowrap;
 }
 .status-badge--completed { background: #e6f6ec; color: #236b3a; }
-.training-action-buttons { align-items: center; display: flex; gap: .5rem; white-space: nowrap; }
-.training-actions .button { display: inline-flex; min-height: var(--field-height); }
-.edit-training-link { display: inline-flex; min-height: var(--field-height); }
-.delete-training-button {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: .3rem;
-  color: #a12e2e;
-  cursor: pointer;
-  display: inline-flex;
-  height: 2.75rem;
-  justify-content: center;
-  width: 2.75rem;
-}
-.delete-training-button:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
-.delete-training-button:disabled { cursor: not-allowed; opacity: var(--button-disabled-opacity); }
-.delete-training-button svg { fill: none; height: 1.25rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 1.25rem; }
+.training-action-buttons { align-items: center; display: flex; gap: .5rem; justify-content: flex-end; white-space: nowrap; }
 
 .feedback {
   background: var(--surface-card);
@@ -213,12 +196,18 @@ td strong { display: block; font-size: 1.08rem; font-weight: 650; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: .9rem 1rem;
   }
-  td { border: 0; display: grid; gap: .2rem; padding: 0; }
+  td { border: 0; display: grid; gap: .2rem; min-width: 0; padding: 0; }
   td::before { color: #59667e; content: attr(data-label); font-size: .78rem; font-weight: 650; }
   td.selection-cell { grid-column: 1 / -1; }
   td:nth-child(2) { grid-column: 1 / -1; }
   .training-actions { grid-column: 1 / -1; }
-  .training-action-buttons { align-items: stretch; flex-direction: column; }
-  .delete-training-button { align-self: flex-end; }
-  .training-actions .button { justify-content: center; width: 100%; }
+  .training-action-buttons { justify-content: flex-start; }
+  .training-actions .button { flex: 1; }
+  .status-badge { justify-self: start; white-space: normal; }
+}
+
+@media (min-width: 761px) and (max-width: 1150px) {
+  th, td { padding: .9rem .5rem; }
+  td { font-size: 1rem; }
+  .training-actions .button { padding-inline: .8rem; }
 }

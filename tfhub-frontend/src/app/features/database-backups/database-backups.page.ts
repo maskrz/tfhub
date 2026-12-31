@@ -1,12 +1,11 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize } from 'rxjs';
+import { formatDateTime, formatFileSize } from '../../shared/format';
 import { DatabaseBackupStatus, DatabaseBackupsApiService } from './database-backups-api.service';
 
 @Component({
-  imports: [DatePipe, DecimalPipe],
   template: `
     <section class="page" aria-labelledby="title">
       <h1 id="title">Kopia bazy danych</h1>
@@ -18,9 +17,9 @@ import { DatabaseBackupStatus, DatabaseBackupsApiService } from './database-back
           <dt>Status ostatniej kopii</dt>
           <dd>{{ label(backup.status) }}</dd>
           <dt>Ostatnia udana kopia</dt>
-          <dd>{{ backup.lastSuccessfulAt ? (backup.lastSuccessfulAt | date:'medium') : 'Brak' }}</dd>
+          <dd>{{ backup.lastSuccessfulAt ? formatDateTime(backup.lastSuccessfulAt) : 'Brak' }}</dd>
           <dt>Rozmiar ostatniej udanej kopii</dt>
-          <dd>{{ backup.fileSize === null ? 'Brak' : (backup.fileSize | number) + ' B' }}</dd>
+          <dd>{{ backup.fileSize === null ? 'Brak' : formatFileSize(backup.fileSize) }}</dd>
           <dt>Ostatnia znana liczba zapisanych kopii</dt>
           <dd>{{ backup.storedCount }}</dd>
           @if (backup.lastError) { <dt>Ostatni błąd</dt><dd role="alert">{{ backup.lastError }}</dd> }
@@ -37,6 +36,8 @@ import { DatabaseBackupStatus, DatabaseBackupsApiService } from './database-back
     button + button { margin-left: .5rem; } .error { color: #a12e2e; }`,
 })
 export class DatabaseBackupsPage implements OnInit {
+  readonly formatDateTime = formatDateTime;
+  readonly formatFileSize = formatFileSize;
   readonly status = signal<DatabaseBackupStatus | null>(null);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);

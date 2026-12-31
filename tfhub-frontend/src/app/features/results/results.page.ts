@@ -16,6 +16,7 @@ import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/trai
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
+import { formatDate, formatValue } from '../../shared/format';
 
 @Component({
   imports: [
@@ -150,19 +151,9 @@ export class ResultsPage implements OnInit {
     return type === 'TRAINING' ? 'Trening' : 'Zawody';
   }
 
-  formatDate(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('pl-PL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(Date.UTC(year, month - 1, day)));
-  }
+  readonly formatDate = formatDate;
 
-  formatValue(value: number): string {
-    return new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 }).format(value);
-  }
+  readonly formatValue = formatValue;
 
   hasActiveFilters(): boolean {
     return Boolean(

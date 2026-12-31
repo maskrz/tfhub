@@ -129,7 +129,7 @@
                           @if (changed(segment.controls.restAfterSeconds)) { <button type="button" class="reset-button" [attr.aria-label]="'Przywróć przerwę odcinka ' + (s + 1)" title="Przywróć wartość z początku weryfikacji" (click)="reset(segment.controls.restAfterSeconds)">↶</button> }
                         </span>
                         <span class="hint" [id]="'rest-hint-' + d + '-' + s">
-                          @if (segment.controls.restAfterSeconds.invalid) { Wpisz poprawną przerwę, np. 4, 45s lub 4m 10s. }
+                          @if (segment.controls.restAfterSeconds.invalid) { Wpisz poprawną przerwę, np. 4, 45 s lub 4 min 10 s. }
                           @else { Minuty, np. 4; sekundy, np. 45s; lub 4m 10s. }
                         </span>
                         @if (isUncertain(segment.controls.metadata.value)) {

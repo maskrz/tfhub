@@ -276,6 +276,25 @@ button, input { font: inherit; }
   color: #172033;
 }
 
+.row-menu-item {
+  background: transparent;
+  border: 0;
+  border-radius: .45rem;
+  color: var(--button-secondary-text);
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: .65rem .8rem;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+
+.row-menu-item:hover:not(:disabled) { background: var(--button-hover); }
+.row-menu-item:focus-visible { outline: 3px solid var(--button-focus); outline-offset: -3px; }
+.row-menu-item:disabled { cursor: not-allowed; opacity: var(--button-disabled-opacity); }
+.row-menu-item--danger { color: #a12e2e; }
+
 .status-toggle {
   align-items: center;
   background: transparent;

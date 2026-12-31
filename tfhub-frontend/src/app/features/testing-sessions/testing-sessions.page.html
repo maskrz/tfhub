@@ -175,10 +175,10 @@
               <div class="measurement-circle" [class.measurement-circle--valid]="attempt.acceptable" [class.measurement-circle--invalid]="!attempt.acceptable" role="status">
                 <span aria-hidden="true">{{ attempt.acceptable ? '✓✓' : '×' }}</span>
                 <strong>{{ attempt.acceptable ? 'Prawidłowy wynik' : 'Wynik nieprawidłowy' }}</strong>
-                @if (primaryMetric(attempt); as metric) { <span>{{ metric.value }} {{ metric.unit }}</span> }
+                @if (primaryMetric(attempt); as metric) { <span>{{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</span> }
               </div>
               @if (!attempt.acceptable) { <p>Pomiar: nieprawidłowy lub niepełny.</p> }
-              @for (metric of metrics(attempt); track metric.label) { <p>{{ metric.label }}: {{ metric.value }} {{ metric.unit }}</p> }
+              @for (metric of metrics(attempt); track metric.label) { <p>{{ metric.label }}: {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</p> }
               <div class="actions">
                 <button class="button button--primary" type="button" [disabled]="busy() || !attempt.acceptable" (click)="decide(attempt, 'ACCEPT')">Akceptuj</button>
                 <button class="button button--secondary" type="button" [disabled]="busy()" (click)="decide(attempt, 'DISCARD')">Odrzuć</button>
@@ -245,7 +245,7 @@
                 <td>
                   @for (attempt of p.attempts; track attempt.id) {
                     <span class="attempt">
-                      @if (primaryMetric(attempt); as metric) { {{ metric.value }} {{ metric.unit }} } @else { — }
+                      @if (primaryMetric(attempt); as metric) { {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }} } @else { — }
                       ({{ attempt.abandoned ? 'anulowana' : attempt.decision === 'ACCEPT' ? 'zaakceptowana' : attempt.decision === 'DISCARD' ? 'odrzucona' : 'oczekuje' }})
                     </span>
                   } @empty { — }

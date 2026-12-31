@@ -67,7 +67,7 @@ describe('TrainingEditPage', () => {
     expect(fixture.nativeElement.querySelector('#training-group').value).toBe('Sprint');
     expect(fixture.nativeElement.querySelector('#training-group').readOnly).toBe(true);
     expect(page.definitions.at(0).controls.segments.at(0).controls.id.value).toBe(8);
-    expect(page.definitions.at(0).controls.segments.at(0).controls.restAfterSeconds.value).toBe('90s');
+    expect(page.definitions.at(0).controls.segments.at(0).controls.restAfterSeconds.value).toBe('1 min 30 s');
   });
 
   it('reorders definitions and segments while preserving their IDs', async () => {
@@ -136,7 +136,7 @@ describe('TrainingEditPage', () => {
     fixture.detectChanges();
 
     expect(trainingsApi.update).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Podaj minuty lub sekundy');
+    expect(fixture.nativeElement.textContent).toContain('Podaj przerwę');
   });
 
   it('routes cancel to the trainings list', async () => {

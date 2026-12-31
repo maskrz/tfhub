@@ -16,7 +16,7 @@ Deletion cannot be undone through the application and requires explicit confirma
 
 ## 3. Main Flow
 
-1. The user selects the trash icon next to a single training in the list.
+1. The user opens the **⋯** menu of a single training in the list and selects **Usuń**.
 2. The frontend displays the training name and warns that the plan, participation, execution and saved results will be permanently deleted.
 3. The user explicitly confirms deletion.
 4. The frontend calls `DELETE /api/trainings/{trainingId}` for that training.

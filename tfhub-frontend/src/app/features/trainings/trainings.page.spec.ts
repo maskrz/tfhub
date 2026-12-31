@@ -149,6 +149,11 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
   }
 
+  function openRowMenu(): void {
+    (fixture.nativeElement.querySelector('app-row-menu button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  }
+
   function visibleNames(): string[] {
     return Array.from(fixture.nativeElement.querySelectorAll('tbody tr')).map(
       (row) => (row as HTMLElement).querySelector('td strong')?.textContent?.trim() ?? '',
@@ -433,7 +438,7 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Drukuj');
     expect(fixture.nativeElement.querySelector('.bulk-delete-button')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-row-menu')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Oznacz jako ukończony');
     expect(fixture.nativeElement.textContent).not.toContain('Eksportuj do JSON');
     expect(fixture.nativeElement.textContent).not.toContain('Importuj z pliku JSON');
@@ -449,7 +454,7 @@ describe('TrainingsPage', () => {
       fixture.componentInstance.selectedIds.set([1, 2]);
       fixture.componentInstance.actionsOpen.set(true);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelectorAll('.delete-training-button')).toHaveLength(2);
+      expect(fixture.nativeElement.querySelectorAll('app-row-menu')).toHaveLength(2);
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).not.toContain('Usuń');
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');
       expect(fixture.nativeElement.querySelector('.bulk-menu')?.textContent).toContain('Eksportuj do JSON');
@@ -552,11 +557,12 @@ describe('TrainingsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('12.11.2026');
     expect(fixture.nativeElement.textContent).toContain('0');
     expect(fixture.nativeElement.querySelector('a[href="/trainings/2"]')).toBeTruthy();
+    openRowMenu();
     expect(fixture.nativeElement.querySelector('a[href="/trainings/2/edit"]')?.textContent).toContain(
       'Edytuj',
     );
     expect(fixture.nativeElement.querySelector('a[href="/trainings/2/complete"]')?.textContent)
-      .toContain('Uzupełnij trening');
+      .toContain('Uzupełnij');
     expect(fixture.nativeElement.querySelector('a[href="/trainings/new"]')?.textContent).toContain(
       'Dodaj trening',
     );
@@ -579,8 +585,11 @@ describe('TrainingsPage', () => {
 
     expect(visibleNames()).toEqual(['Trening techniczny']);
     expect(fixture.nativeElement.querySelector('.status-badge')?.textContent.trim()).toBe('Zakończony');
+    openRowMenu();
     expect(fixture.nativeElement.querySelector('.edit-training-link')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.complete-training-link')).toBeTruthy();
+    const completeLink = fixture.nativeElement.querySelector('.complete-training-link') as HTMLElement;
+    expect(completeLink.textContent).toBe('Popraw wyniki');
+    expect(completeLink.classList).toContain('button--secondary');
     expect(fixture.nativeElement.querySelector('.delete-training-button')).toBeTruthy();
 
     statusFilter.value = 'PLANNED';
@@ -608,7 +617,7 @@ describe('TrainingsPage', () => {
     expect(fixture.nativeElement.querySelector('.edit-training-link')?.getAttribute('href'))
       .toBe('/trainings/4/free-text/edit');
     expect(fixture.nativeElement.querySelector('.complete-training-link')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-label="Liczba uczestników"]')?.textContent?.trim()).toBe('—');
+    expect(fixture.nativeElement.querySelector('[data-label="Uczestnicy"]')?.textContent?.trim()).toBe('—');
 
     typeFilter.value = '';
     typeFilter.dispatchEvent(new Event('change'));
@@ -622,6 +631,7 @@ describe('TrainingsPage', () => {
     statusFilter.value = 'COMPLETED';
     statusFilter.dispatchEvent(new Event('change'));
     fixture.detectChanges();
+    openRowMenu();
     (fixture.nativeElement.querySelector('.delete-training-button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
@@ -648,6 +658,7 @@ describe('TrainingsPage', () => {
     fixture.detectChanges();
 
     fixture.componentInstance.selectedIds.set([trainings[0].id, completedTraining.id]);
+    openRowMenu();
     (fixture.nativeElement.querySelector('.delete-training-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('app-training-delete-confirmation .button--danger') as HTMLButtonElement).click();
@@ -789,7 +800,8 @@ describe('TrainingsPage', () => {
       expect(cell.querySelector(':scope > .training-action-buttons')).toBeTruthy();
     }
     expect(cells[0].querySelector('.training-action-buttons a')).toBeTruthy();
-    expect(cells[1].querySelectorAll('.training-action-buttons .button').length).toBeGreaterThan(1);
+    expect(cells[1].querySelectorAll('.training-action-buttons .button')).toHaveLength(1);
+    expect(cells[1].querySelector('.training-action-buttons app-row-menu')).toBeTruthy();
   });
 
   it('refreshes only imports every five seconds until processing finishes', async () => {
@@ -888,10 +900,12 @@ describe('TrainingsPage', () => {
     };
     const dialog = () => fixture.nativeElement.querySelector('app-training-import-reject-confirmation') as HTMLElement;
 
+    openRowMenu();
     click('Odrzuć import');
     expect(importsApi.reject).not.toHaveBeenCalled();
     click('Anuluj', dialog());
     expect(dialog()).toBeNull();
+    openRowMenu();
     click('Odrzuć import');
     importsApi.reject.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
     click('Odrzuć import', dialog());
@@ -963,7 +977,7 @@ describe('TrainingsPage', () => {
     page.actionsOpen.set(true);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('.delete-training-button')).toBeNull();
+    expect(host.querySelector('app-row-menu')).toBeNull();
     expect(host.querySelector('.edit-training-link')).toBeNull();
     expect(host.textContent).not.toContain('Dodaj trening');
     expect(host.querySelector('.bulk-menu')?.textContent).toContain('Drukuj');

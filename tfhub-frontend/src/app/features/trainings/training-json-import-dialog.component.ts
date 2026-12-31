@@ -15,6 +15,7 @@ import {
   TrainingTransfer,
 } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
+import { formatRestMinutes } from './training-rest-time';
 
 interface TrainingImportRow {
   training: TrainingTransfer;
@@ -278,7 +279,7 @@ export class TrainingJsonImportDialogComponent implements AfterViewInit {
   }
 
   formatRest(restAfterSeconds: number | null): string {
-    return restAfterSeconds === null ? 'bez przerwy' : `przerwa ${restAfterSeconds} s`;
+    return restAfterSeconds === null ? 'bez przerwy' : `przerwa ${formatRestMinutes(restAfterSeconds)}`;
   }
 
   private updateRow(index: number, changes: Partial<TrainingImportRow>): void {

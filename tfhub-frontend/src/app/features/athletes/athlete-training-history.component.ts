@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, take } from 'rxjs';
 import { formatResult } from '../trainings/training-time';
+import { formatDate } from '../../shared/format';
 import { AthleteTrainingHistory, AthleteTrainingHistoryFilters, AthleteTrainingHistorySegment } from './athlete-profile.model';
 import { AthletesApiService } from './athletes-api.service';
 
@@ -128,11 +129,7 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
     }
   }
 
-  formatDate(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' })
-      .format(new Date(year, month - 1, day));
-  }
+  readonly formatDate = formatDate;
 
   private dateValue(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

@@ -2,7 +2,7 @@
   <div class="page-heading">
     <div>
       <a class="back-link" routerLink="/trainings">← Wróć do treningów</a>
-      <h1 id="page-title">Uzupełnij trening</h1>
+      <h1 id="page-title">{{ training()?.status === 'COMPLETED' ? 'Popraw wyniki' : 'Uzupełnij trening' }}</h1>
     </div>
   </div>
 
@@ -25,7 +25,7 @@
       <div class="summary-heading">
         <div>
           <h2 id="training-info-heading">{{ currentTraining.name }}</h2>
-          <p>{{ currentTraining.trainingDate }} · {{ currentTraining.trainingGroup?.name ?? '' }}</p>
+          <p>{{ currentTraining.trainingDate ? formatDate(currentTraining.trainingDate) : 'Bez daty' }} · {{ currentTraining.trainingGroup?.name ?? '' }}</p>
         </div>
       </div>
     </section>

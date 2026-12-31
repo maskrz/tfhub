@@ -1,5 +1,5 @@
 import { TrainingPrintItem } from './training.model';
-import { formatTrainingDate } from './training-copy';
+import { formatDate } from '../../shared/format';
 import { formatRestMinutes } from './training-rest-time';
 
 interface PrintDay {
@@ -140,7 +140,7 @@ export function paginateTrainings(host: HTMLElement, trainings: TrainingPrintIte
   nextColumn();
   if (!column!.clientHeight) throw new Error('Print layout could not be measured');
   for (const day of groupPrintTrainings(trainings)) {
-    const heading = text('print-date', day.date ? formatTrainingDate(day.date) : 'Bez daty');
+    const heading = text('print-date', day.date ? formatDate(day.date) : 'Bez daty');
     const equipment = dayEquipment(day.trainings);
     const dayNodes = [heading.cloneNode(true) as HTMLElement,
       ...day.trainings.map((training) => trainingContent(training, showGroups))];

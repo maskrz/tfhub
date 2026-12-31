@@ -187,7 +187,7 @@ describe('AthleteProfilePage', () => {
     expect(competitionApi.getAthleteResults).toHaveBeenCalledWith(8);
     expect(competitionApi.getAthleteSyncStatus).toHaveBeenCalledWith(8);
     expect(fixture.nativeElement.textContent).toContain('Wyniki zawodów');
-    expect(fixture.nativeElement.textContent).toContain('14.18');
+    expect(fixture.nativeElement.textContent).toContain('14,18');
     expect(fixture.nativeElement.textContent).toContain('Mistrzostwa');
     expect(fixture.nativeElement.textContent).toContain('-1,4 m/s');
     expect(fixture.nativeElement.textContent).not.toContain('Miejsce');
@@ -236,10 +236,10 @@ describe('AthleteProfilePage', () => {
     event.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     const section = fixture.nativeElement.querySelector('.competition-results-card') as HTMLElement;
-    expect(section.textContent).toContain('14.00');
-    expect(section.textContent).not.toContain('14.18');
-    expect(section.textContent).not.toContain('5.10');
-    expect(section.textContent).not.toContain('13.50');
+    expect(section.textContent).toContain('14,00');
+    expect(section.textContent).not.toContain('14,18');
+    expect(section.textContent).not.toContain('5,10');
+    expect(section.textContent).not.toContain('13,50');
 
     season.value = 'unknown:UNKNOWN';
     season.dispatchEvent(new Event('change'));
@@ -252,8 +252,8 @@ describe('AthleteProfilePage', () => {
     expect(section.querySelector('table')).toBeNull();
     (section.querySelector('.competition-filters button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(section.textContent).toContain('14.18');
-    expect(section.textContent).toContain('5.10');
+    expect(section.textContent).toContain('14,18');
+    expect(section.textContent).toContain('5,10');
     expect(competitionApi.getAthleteResults).toHaveBeenCalledTimes(2);
   });
 
@@ -312,7 +312,7 @@ describe('AthleteProfilePage', () => {
     expect(fixture.nativeElement.querySelector('#competition-results-content')).toBeNull();
     toggleCompetitionSection();
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.querySelector('#competition-results-content').textContent).toContain('14.18');
+    expect(fixture.nativeElement.querySelector('#competition-results-content').textContent).toContain('14,18');
     const season = fixture.nativeElement.querySelector('.competition-filters select') as HTMLSelectElement;
     season.value = '2025:OUTDOOR';
     season.dispatchEvent(new Event('change'));

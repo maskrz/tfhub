@@ -103,6 +103,16 @@ Cały tekst widoczny dla użytkownika — nawigacja, nagłówki, etykiety, akcje
 
 Stosować spójne polskie nazewnictwo i poprawne znaki diakrytyczne. Techniczne identyfikatory i nazwy komponentów, takie jak `AppShellComponent`, pozostają w języku angielskim.
 
+### Daty, liczby i jednostki
+
+Wspólne funkcje w `src/app/shared/format.ts`:
+
+- data `30.12.2026`, data z godziną `30.12.2026, 15:27`;
+- przecinek dziesiętny także w oficjalnych wynikach zawodów (zmienia się tylko wyświetlanie, nie zapisana wartość);
+- wyniki testów w sekundach mają co najmniej dwa miejsca po przecinku (`7,40 s`);
+- przerwa w treningu: `3 min`, `45 s`, `4 min 10 s` (`training-rest-time.ts`);
+- rozmiar pliku w czytelnej jednostce, np. `5,1 MB`.
+
 ## 8. Przyciski i akcje
 
 Przyciski o tej samej roli korzystają ze wspólnych stylów i tokenów z globalnego arkusza `src/styles.scss`. Stosować klasy współdzielone, zamiast definiować odrębne kolory, odstępy i stany dla każdej akcji.
@@ -114,6 +124,10 @@ Przyciski o tej samej roli korzystają ze wspólnych stylów i tokenów z global
 - **Status aktywności:** kontrolka przełączająca, nie standardowy przycisk akcji. Zielony tor oznacza stan aktywny, szary — nieaktywny, a biały wskaźnik położeniem pokazuje bieżący stan. Tekst stanu i dostępne nazwy/stan ARIA muszą jednoznacznie przekazywać, czy element jest aktywny. Zmiana koloru lub położenia ma subtelne przejście. Czerwieni nie używa się dla zwykłej aktywacji ani dezaktywacji.
 
 Nie podkreślać wizualnie każdej akcji. Przycisk zamknięcia modalu może używać wariantu ikonowego drugorzędnego. Ponowienie operacji w stanie błędu może być podstawową akcją tego stanu.
+
+### Akcje w wierszu listy
+
+Jeśli akcje nie mieszczą się w wierszu, widoczna zostaje jedna, najczęściej używana, a pozostałe trafiają do menu „⋯” (`app-row-menu`, elementy z klasą `row-menu-item`). Tak działa lista treningów. Usuwanie zawsze wymaga potwierdzenia.
 
 ### Wspólne stany interakcji
 

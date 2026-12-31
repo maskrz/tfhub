@@ -138,7 +138,7 @@ describe('TrainingCreatePage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Dystans musi być dodatnią liczbą całkowitą.');
-    expect(fixture.nativeElement.textContent).toContain('Podaj minuty lub sekundy');
+    expect(fixture.nativeElement.textContent).toContain('Podaj przerwę');
     expect(trainingsApi.create).not.toHaveBeenCalled();
   });
 

@@ -242,10 +242,10 @@
                     inputmode="decimal"
                     [id]="'segment-rest-' + definitionIndex + '-' + segmentIndex"
                     [formControl]="segment.controls.restAfterSeconds"
-                    [attr.aria-invalid]="fieldError(segment.controls.restAfterSeconds, '', 'Podaj minuty lub sekundy, np. 5, 1,5 albo 45s.') ? 'true' : null"
+                    [attr.aria-invalid]="fieldError(segment.controls.restAfterSeconds, '', 'Podaj przerwę, np. 5, 45 s lub 4 min 10 s.') ? 'true' : null"
                     [attr.aria-describedby]="'segment-rest-hint-' + definitionIndex + '-' + segmentIndex + ' segment-rest-error-' + definitionIndex + '-' + segmentIndex"
                   />
-                  @if (fieldError(segment.controls.restAfterSeconds, '', 'Podaj minuty lub sekundy, np. 5, 1,5 albo 45s.'); as message) {
+                  @if (fieldError(segment.controls.restAfterSeconds, '', 'Podaj przerwę, np. 5, 45 s lub 4 min 10 s.'); as message) {
                     <span class="field-error" [id]="'segment-rest-error-' + definitionIndex + '-' + segmentIndex">{{ message }}</span>
                   }
                 </div>

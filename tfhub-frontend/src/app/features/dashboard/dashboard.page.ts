@@ -11,6 +11,7 @@ import { MultipleResultsFormModalComponent } from '../results/multiple-results-f
 import { CreateMultipleResultsResponse, ResultResponse } from '../results/result.model';
 import { ResultFormModalComponent } from '../results/result-form-modal.component';
 import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select.component';
+import { formatDate, formatValue } from '../../shared/format';
 import { TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
 import { ClubRecords, DashboardOverview } from './statistics.model';
@@ -188,19 +189,9 @@ export class DashboardPage implements OnInit {
     this.isMultipleResultFormOpen.set(false);
   }
 
-  formatDate(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('pl-PL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(Date.UTC(year, month - 1, day)));
-  }
+  readonly formatDate = formatDate;
 
-  formatValue(value: number): string {
-    return new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 }).format(value);
-  }
+  readonly formatValue = formatValue;
 
   private loadRecords(): void {
     const requestId = ++this.recordsRequestId;

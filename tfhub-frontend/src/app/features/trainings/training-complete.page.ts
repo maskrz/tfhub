@@ -14,7 +14,9 @@ import {
   TrainingParticipationDetails,
 } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
+import { formatDate } from '../../shared/format';
 import { PageWithForm, trackUnsavedChanges } from '../../shared/unsaved-changes';
+import { formatRestMinutes } from './training-rest-time';
 import { formatResult, normalizeTimeInput, parseTimeSeconds } from './training-time';
 
 type ExecutionForm = FormGroup<{
@@ -222,17 +224,11 @@ export class TrainingCompletePage implements OnInit, OnDestroy, PageWithForm {
     return `Kolce: ${participant.controls.firstName.value} ${participant.controls.lastName.value}, odcinek ${segmentSequenceNumber}`;
   }
 
+  readonly formatDate = formatDate;
+
   segmentPlanLabel(distanceM: number, restAfterSeconds: number | null): string {
-    const distance = `${distanceM}m`;
-    if (restAfterSeconds === null) return distance;
-    const minutes = Math.floor(restAfterSeconds / 60);
-    const seconds = restAfterSeconds % 60;
-    const rest = seconds === 0
-      ? `${minutes}min`
-      : minutes === 0
-        ? `${seconds}s`
-        : `${minutes}min ${seconds}s`;
-    return `${distance} / ${rest}`;
+    const distance = `${distanceM} m`;
+    return restAfterSeconds === null ? distance : `${distance} / ${formatRestMinutes(restAfterSeconds)}`;
   }
 
   hasUnsavedChanges(): boolean {

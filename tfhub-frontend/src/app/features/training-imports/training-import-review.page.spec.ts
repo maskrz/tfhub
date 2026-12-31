@@ -230,7 +230,7 @@ describe('TrainingImportReviewPage', () => {
     data.definitions[0].segments[0].restAfterSeconds = 250;
     await createPage(data);
     const inputs = fixture.nativeElement.querySelectorAll('input[formControlName=restAfterSeconds]') as NodeListOf<HTMLInputElement>;
-    expect(inputs[0].value).toBe('4m 10s');
+    expect(inputs[0].value).toBe('4 min 10 s');
     expect(inputs[1].value).toBe('');
     inputs[0].value = '4';
     inputs[0].dispatchEvent(new Event('input'));
@@ -262,7 +262,7 @@ describe('TrainingImportReviewPage', () => {
     data.definitions[0].segments[1].restAfterSeconds = 45;
     await createPage(data);
     const inputs = fixture.nativeElement.querySelectorAll('input[formControlName=restAfterSeconds]') as NodeListOf<HTMLInputElement>;
-    expect([inputs[0].value, inputs[1].value]).toEqual(['0m', '45s']);
+    expect([inputs[0].value, inputs[1].value]).toEqual(['0 min', '45 s']);
     fixture.componentInstance.save();
     expect(api.updateDraft.mock.calls[0][1].definitions[0].segments.map(
       (segment: { restAfterSeconds: number | null }) => segment.restAfterSeconds,
@@ -272,16 +272,16 @@ describe('TrainingImportReviewPage', () => {
   it('restores the original rest after editing and saving', async () => {
     await createPage();
     const control = fixture.componentInstance.segments(0).at(0).controls.restAfterSeconds;
-    expect(control.value).toBe('1m');
+    expect(control.value).toBe('1 min');
     control.setValue('4m 10s');
     const saved = structuredClone(draft);
     saved.definitions[0].segments[0].restAfterSeconds = 250;
     api.updateDraft.mockReturnValue(of(saved));
     fixture.componentInstance.save();
     const savedControl = fixture.componentInstance.segments(0).at(0).controls.restAfterSeconds;
-    expect(savedControl.value).toBe('4m 10s');
+    expect(savedControl.value).toBe('4 min 10 s');
     fixture.componentInstance.reset(savedControl);
-    expect(savedControl.value).toBe('1m');
+    expect(savedControl.value).toBe('1 min');
   });
   it('shows editable segment and athlete results tables with review highlights', async () => {
     const unresolved = structuredClone(draft);

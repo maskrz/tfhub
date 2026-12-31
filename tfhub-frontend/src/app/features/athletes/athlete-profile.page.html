@@ -174,18 +174,18 @@
                           <button
                             class="result-value"
                             type="button"
-                            [attr.aria-label]="'Edytuj wynik ' + formatValue(cell.result.value) + ' ' + cell.result.testUnit + ', ' + formatDate(cell.result.resultDate) + ', ' + typeLabel(cell.result.type)"
+                            [attr.aria-label]="'Edytuj wynik ' + formatValue(cell.result.value, cell.result.testUnit) + ' ' + cell.result.testUnit + ', ' + formatDate(cell.result.resultDate) + ', ' + typeLabel(cell.result.type)"
                             [title]="typeLabel(cell.result.type) + ' · dwuklik, aby edytować'"
                             (click)="onResultClick($event, cell.result)"
                             (dblclick)="openResultEdit(cell.result)"
                             (pointerup)="onResultPointerUp($event, cell.result)"
                           >
-                            <span>{{ formatValue(cell.result.value) }}</span>
+                            <span>{{ formatValue(cell.result.value, cell.result.testUnit) }}</span>
                             <span class="result-type">{{ typeLabel(cell.result.type) }}</span>
                           </button>
                         } @else {
                           <span class="result-value">
-                            <span>{{ formatValue(cell.result.value) }}</span>
+                            <span>{{ formatValue(cell.result.value, cell.result.testUnit) }}</span>
                             <span class="result-type">{{ typeLabel(cell.result.type) }}</span>
                           </span>
                         }
@@ -396,7 +396,7 @@
                 <tr>
                   <td>{{ formatDate(result.resultDate) }}</td>
                   <td>{{ result.eventName }}</td>
-                  <td><strong>{{ result.originalMark }}</strong> {{ result.unit }}</td>
+                  <td><strong>{{ formatMark(result.originalMark) }}</strong> {{ result.unit }}</td>
                   <td>{{ result.wind === null ? '—' : formatWind(result.wind) }}</td>
                   <td>{{ result.season ?? '—' }} · {{ competitionSeasonLabel(result.seasonType) }}</td>
                   <td>{{ result.competitionName || '—' }}{{ result.location ? ' · ' + result.location : '' }}</td>

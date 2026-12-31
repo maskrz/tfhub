@@ -44,8 +44,8 @@ h1 {
   gap: .8rem;
 }
 
-.search-filter { grid-column: span 2; min-width: 0; }
-.filters > .filter-field { min-width: 0; }
+.filters > .filter-field { grid-column: span 2; min-width: 0; }
+.group-filter app-multi-select-dropdown { min-width: 0; }
 
 .search-field svg {
   fill: none;
@@ -146,16 +146,15 @@ td strong { font-size: 1.02rem; font-weight: 650; }
 
 @media (max-width: 1000px) {
   .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .search-filter,
+  .filters > .search-filter,
   .date-filter { grid-column: 1 / -1; }
-  .filters > .filter-field { grid-column: span 2; }
 }
 
 @media (max-width: 760px) {
   .page-heading { margin-bottom: 1.5rem; }
   .page-actions { width: 100%; }
   .filters { gap: .75rem; grid-template-columns: minmax(0, 1fr); }
-  .search-filter,
+  .filters > .search-filter,
   .filters > .filter-field,
   .date-filter { grid-column: 1; }
   .table-surface { background: transparent; border: 0; border-radius: 0; overflow: visible; }

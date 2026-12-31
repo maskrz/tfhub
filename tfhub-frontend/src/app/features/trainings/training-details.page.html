@@ -77,8 +77,10 @@
         @if (!currentTraining.trainingDate) {
           <p>Dodaj datę treningu przed jego uzupełnieniem lub zakończeniem.</p>
         } @else if (currentTraining.trainingType === 'TEMPO') {
-          <a class="button button--primary" [routerLink]="['/trainings', currentTraining.id, 'complete']">
-            Uzupełnij trening
+          <a class="button" [class.button--primary]="currentTraining.status === 'PLANNED'"
+            [class.button--secondary]="currentTraining.status === 'COMPLETED'"
+            [routerLink]="['/trainings', currentTraining.id, 'complete']">
+            {{ currentTraining.status === 'COMPLETED' ? 'Popraw wyniki' : 'Uzupełnij trening' }}
           </a>
         } @else if (currentTraining.status === 'PLANNED') {
           <button type="button" class="button button--primary" [disabled]="completing()" (click)="completeFreeTextTraining()">

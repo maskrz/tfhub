@@ -13,7 +13,8 @@ import {
 } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 import { formatRestMinutes } from './training-rest-time';
-import { formatFreeTextTraining, formatTempoTraining, formatTrainingDate } from './training-copy';
+import { formatDate } from '../../shared/format';
+import { formatFreeTextTraining, formatTempoTraining } from './training-copy';
 
 @Component({
   imports: [RouterLink],
@@ -83,7 +84,7 @@ export class TrainingDetailsPage implements OnInit {
   }
 
   formatDate(date: string | null): string {
-    return date ? formatTrainingDate(date) : 'Bez daty';
+    return date ? formatDate(date) : 'Bez daty';
   }
 
   copyFreeTextTraining(): void {

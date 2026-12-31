@@ -36,14 +36,14 @@ const training: TrainingDetails = { canManage: true,
 describe('training copy formatting', () => {
   it('formats all sections in order without changing their content or exposing other fields', () => {
     expect(formatFreeTextTraining(training)).toBe(
-      'Szybkość\n2.01.2026\n\nRozgrzewka\nTrucht\nĆwiczenia\n\nCzęść główna\n  Skip A\nSkip B\n',
+      'Szybkość\n02.01.2026\n\nRozgrzewka\nTrucht\nĆwiczenia\n\nCzęść główna\n  Skip A\nSkip B\n',
     );
     expect(training.sections.map((section) => section.sequenceNumber)).toEqual([2, 1]);
   });
 
   it('formats only the selected definition with ordered distances and rest values', () => {
     expect(formatTempoTraining(training, training.definitions[0])).toBe(
-      'Szybkość\n2.01.2026\n\nGrupa A\n\n1. 100 m — przerwa: 0m\n2. 200 m — przerwa: 4m 10s\n3. 300 m — przerwa: —',
+      'Szybkość\n02.01.2026\n\nGrupa A\n\n1. 100 m — przerwa: 0 min\n2. 200 m — przerwa: 4 min 10 s\n3. 300 m — przerwa: —',
     );
     expect(training.definitions[0].segments.map((segment) => segment.sequenceNumber)).toEqual([3, 1, 2]);
   });

@@ -18,6 +18,7 @@ import { TestingSessionEndConfirmationComponent } from './testing-session-end-co
 import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-attempt-confirmation.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
+import { formatDate, formatValue } from '../../shared/format';
 
 @Component({
   selector: 'app-testing-sessions-page',
@@ -146,10 +147,8 @@ export class TestingSessionsPage implements OnInit {
   statusLabel(status: TestingSession['status']): string {
     return status === 'DRAFT' ? 'Przygotowanie' : status === 'ACTIVE' ? 'Aktywna' : 'Zakończona';
   }
-  formatDate(date: string): string {
-    const [year, month, day] = date.split('-');
-    return `${day}.${month}.${year}`;
-  }
+  readonly formatDate = formatDate;
+  readonly formatValue = formatValue;
   sortBy(column: 'test' | 'date' | 'participants'): void {
     if (this.sortColumn() === column) {
       this.sortDirection.update(direction => direction === 'asc' ? 'desc' : 'asc');
@@ -250,11 +249,11 @@ export class TestingSessionsPage implements OnInit {
       unit: protocol === 'CMJ' ? 'm' : protocol === 'DJ' ? 'm/s' : 's' } : null;
   }
   best(participant: TestingParticipant): string {
-    if (participant.finalValue !== null) return `${participant.finalValue}`;
+    if (participant.finalValue !== null) return formatValue(participant.finalValue, this.resultUnit);
     const values = participant.attempts.filter(a => a.decision === 'ACCEPT')
       .map(a => this.primaryMetric(a)?.value).filter((value): value is number => value !== undefined);
     if (!values.length) return '—';
-    return (this.session()?.protocol === 'POGO' ? Math.min(...values) : Math.max(...values)).toString();
+    return formatValue(this.session()?.protocol === 'POGO' ? Math.min(...values) : Math.max(...values), this.resultUnit);
   }
   selectParticipant(participant: TestingParticipant): void { this.currentId = participant.id; }
   accepted(participant: TestingParticipant): number { return participant.attempts.filter(a => a.decision === 'ACCEPT').length; }

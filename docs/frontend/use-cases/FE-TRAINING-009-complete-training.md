@@ -14,7 +14,7 @@ This flow applies only to TEMPO trainings. FREE_TEXT trainings have no athlete p
 
 ## 3. Main Flow
 
-1. The user opens a training from the list or details view and chooses **Uzupełnij trening**.
+1. The user opens a training from the list or details view and chooses **Uzupełnij trening**, or **Popraw wyniki** when the training is already completed.
 2. The frontend loads complete training details, including all definitions, segments, historical participants and executions.
 3. The user assigns athletes to definitions, removes or reassigns eligible athletes, and updates execution data.
 4. The frontend submits explicit additions, execution updates, and removals to UC-510. Omitted participants and executions remain unchanged.

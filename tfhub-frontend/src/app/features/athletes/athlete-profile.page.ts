@@ -17,6 +17,7 @@ import { AthleteTrainingHistoryComponent } from './athlete-training-history.comp
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionResultFormComponent } from '../competition/competition-result-form.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
+import { formatDate, formatDateTime, formatMark, formatValue } from '../../shared/format';
 import {
   CompetitionResult,
   CompetitionSyncMode,
@@ -391,7 +392,7 @@ export class AthleteProfilePage implements OnInit {
 
   deleteCompetitionResult(result: CompetitionResult): void {
     if (!this.canManageAthlete() || this.deletingCompetitionResultId() !== null) return;
-    const question = `Czy na pewno usunąć wynik zawodów „${result.originalMark}” z dnia ${this.formatDate(result.resultDate)}?`;
+    const question = `Czy na pewno usunąć wynik zawodów „${formatMark(result.originalMark)}” z dnia ${this.formatDate(result.resultDate)}?`;
     const warning = result.source === 'PZLA'
       ? ' Wynik pochodzi z PZLA i wróci przy następnej synchronizacji obejmującej ten sezon.'
       : '';
@@ -467,13 +468,7 @@ export class AthleteProfilePage implements OnInit {
   }
 
   competitionDateTime(value: string | null): string {
-    return value
-      ? new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Europe/Warsaw',
-      }).format(new Date(value))
-      : '—';
+    return value ? formatDateTime(value) : '—';
   }
 
   openAddResult(): void {
@@ -578,19 +573,10 @@ export class AthleteProfilePage implements OnInit {
     this.selectedSeriesIds.set([]);
   }
 
-  formatDate(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('pl-PL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(Date.UTC(year, month - 1, day)));
-  }
+  readonly formatDate = formatDate;
 
-  formatValue(value: number): string {
-    return new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 }).format(value);
-  }
+  readonly formatValue = formatValue;
+  readonly formatMark = formatMark;
 
   typeLabel(type: string): string {
     return type === 'TRAINING' ? 'Trening' : 'Zawody';

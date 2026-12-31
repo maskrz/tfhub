@@ -125,7 +125,7 @@ describe('TrainingDetailsPage', () => {
     expect([...segmentRegions].map((region) => region.getAttribute('aria-label'))).toEqual(['Odcinki: Główna', 'Odcinki: Rozgrzewka']);
     const restCells = [...fixture.nativeElement.querySelectorAll('.segments-table tbody tr')]
       .map((row: HTMLElement) => row.querySelectorAll('td')[1].textContent?.trim());
-    expect(restCells).toEqual(['1m 30s', '—', '—']);
+    expect(restCells).toEqual(['1 min 30 s', '—', '—']);
     expect(text).toContain('Jan Kowalski');
     expect(text).toContain('Anna Nowak');
     expect(annaCells.map((cell: HTMLElement) => cell.textContent.trim())).toEqual(['-', '']);
@@ -259,7 +259,7 @@ describe('TrainingDetailsPage', () => {
     }));
     const restCells = [...fixture.nativeElement.querySelectorAll('.segments-table tbody tr')]
       .map((row: HTMLElement) => row.querySelectorAll('td')[1].textContent?.trim());
-    expect(restCells).toEqual(['4m', '4m 10s', '45s', '0m', '—']);
+    expect(restCells).toEqual(['4 min', '4 min 10 s', '45 s', '0 min', '—']);
   });
 
   it('displays empty definitions and participant collections without errors', async () => {

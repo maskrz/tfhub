@@ -21,7 +21,7 @@
 
   <div class="filters" aria-label="Filtry wyników">
     @if (groups().length > 0) {
-      <div class="filter-field">
+      <div class="filter-field group-filter">
         <span>Grupy treningowe</span>
         <app-multi-select-dropdown
           [options]="groups()"
@@ -138,7 +138,7 @@
                 </a>
               </td>
               <td data-label="Test">{{ result.testName }}</td>
-              <td data-label="Wynik">{{ formatValue(result.value) }} {{ result.unit }}</td>
+              <td data-label="Wynik">{{ formatValue(result.value, result.unit) }} {{ result.unit }}</td>
               <td data-label="Rodzaj">{{ resultTypeLabel(result.type) }}</td>
               <td data-label="Akcje" class="action-cell">
                 @if (result.canEdit) {
@@ -192,7 +192,7 @@
   <app-delete-result-confirmation
     [result]="result"
     [formattedDate]="formatDate(result.resultDate)"
-    [formattedValue]="formatValue(result.value)"
+    [formattedValue]="formatValue(result.value, result.unit)"
     [resultType]="resultTypeLabel(result.type)"
     (deleted)="onResultDeleted($event)"
     (cancelled)="closeDeleteConfirmation()"

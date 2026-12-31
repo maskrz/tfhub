@@ -126,7 +126,7 @@
                     <tr>
                       <td>{{ record.place }}</td>
                       <td><a class="athlete-profile-link" [routerLink]="['/athletes', record.athleteId]">{{ record.athleteName }}</a></td>
-                      <td>{{ formatValue(record.value) }} {{ record.unit }}</td>
+                      <td>{{ formatValue(record.value, record.unit) }} {{ record.unit }}</td>
                       <td>{{ formatDate(record.resultDate) }}</td>
                     </tr>
                   } @empty {
@@ -148,7 +148,7 @@
                     <tr>
                       <td>{{ record.place }}</td>
                       <td><a class="athlete-profile-link" [routerLink]="['/athletes', record.athleteId]">{{ record.athleteName }}</a></td>
-                      <td>{{ formatValue(record.value) }} {{ record.unit }}</td>
+                      <td>{{ formatValue(record.value, record.unit) }} {{ record.unit }}</td>
                       <td>{{ formatDate(record.resultDate) }}</td>
                     </tr>
                   } @empty {
@@ -184,7 +184,7 @@
                   <td>{{ formatDate(result.resultDate) }}</td>
                   <td><a class="athlete-profile-link" [routerLink]="['/athletes', result.athleteId]">{{ result.athleteName }}</a></td>
                   <td>{{ result.testName }}</td>
-                  <td>{{ formatValue(result.value) }} {{ result.unit }}</td>
+                  <td>{{ formatValue(result.value, result.unit) }} {{ result.unit }}</td>
                 </tr>
               }
             </tbody>

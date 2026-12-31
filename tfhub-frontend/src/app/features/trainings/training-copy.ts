@@ -1,14 +1,10 @@
 import { TrainingDefinitionDetails, TrainingDetails } from './training.model';
+import { formatDate } from '../../shared/format';
 import { formatRestMinutes } from './training-rest-time';
-
-export function formatTrainingDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat('pl-PL').format(new Date(year, month - 1, day));
-}
 
 function trainingHeading(training: Pick<TrainingDetails, 'name' | 'trainingDate'>): string {
   return training.trainingDate
-    ? `${training.name}\n${formatTrainingDate(training.trainingDate)}`
+    ? `${training.name}\n${formatDate(training.trainingDate)}`
     : training.name;
 }
 

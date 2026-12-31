@@ -6,6 +6,8 @@ import { EMPTY, Subscription, catchError, finalize, take } from 'rxjs';
 import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
+import { RowMenuComponent } from '../../shared/row-menu.component';
+import { formatDate } from '../../shared/format';
 import { TrainingListItem, TrainingStatus, TrainingType } from './training.model';
 import { TrainingsApiService } from './trainings-api.service';
 import { TrainingCalendarComponent } from './training-calendar.component';
@@ -34,6 +36,7 @@ function currentMonthKey(): string {
     MultiSelectDropdownComponent,
     TrainingCalendarComponent,
     RouterLink,
+    RowMenuComponent,
     TrainingDeleteConfirmationComponent,
     TrainingImportRejectConfirmationComponent,
     TrainingImportUploadModalComponent,
@@ -531,9 +534,7 @@ export class TrainingsPage implements OnInit {
   }
 
   formatDate(date: string | null): string {
-    if (!date) return 'Bez daty';
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('pl-PL').format(new Date(year, month - 1, day));
+    return date ? formatDate(date) : 'Bez daty';
   }
 
   private loadTrainings(successMessage?: string, refreshCalendar = false): void {
