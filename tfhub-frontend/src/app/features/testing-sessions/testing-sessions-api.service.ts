@@ -14,6 +14,7 @@ export class TestingSessionsApiService {
   create(request: CreateTestingSession) { return this.http.post<TestingSession>(this.base, request); }
   start(id: number) { return this.http.post<TestingSession>(`${this.base}/${id}/start`, {}); }
   date(id: number, date: string) { return this.http.patch<TestingSession>(`${this.base}/${id}/date`, { date }); }
+  owner(id: number, userId: number) { return this.http.put<TestingSession>(`${this.base}/${id}/owner`, { userId }); }
   add(id: number, athleteId: number) {
     return this.http.post<TestingSession>(`${this.base}/${id}/participants`, { athleteId });
   }

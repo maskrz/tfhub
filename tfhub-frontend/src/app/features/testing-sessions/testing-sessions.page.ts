@@ -8,7 +8,7 @@ import { TestsApiService } from '../tests/tests-api.service';
 import { TestResponse } from '../tests/test.model';
 import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
-import { TestingSessionSummary, sessionStatusLabel, sessionTestName } from './testing-session.model';
+import { TestingSessionSummary, sessionGroupNames, sessionStatusLabel, sessionTestName } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
 import { TestingSessionDeleteConfirmationComponent } from './testing-session-delete-confirmation.component';
 import { formatDate } from '../../shared/format';
@@ -50,7 +50,7 @@ export class TestingSessionsPage implements OnInit {
       if (status && session.status !== status) return false;
       if (from && session.date < from) return false;
       if (to && session.date > to) return false;
-      const text = `${this.sessionTestName(session)} ${session.protocol} ${session.ownerName}`
+      const text = `${this.sessionTestName(session)} ${session.protocol} ${session.ownerName} ${sessionGroupNames(session)}`
         .toLocaleLowerCase('pl');
       return terms.every(term => text.includes(term));
     }).sort((left, right) => {
@@ -65,6 +65,7 @@ export class TestingSessionsPage implements OnInit {
   });
   readonly formatDate = formatDate;
   readonly statusLabel = sessionStatusLabel;
+  readonly groupNames = sessionGroupNames;
 
   ngOnInit(): void { this.load(); }
   load(): void {

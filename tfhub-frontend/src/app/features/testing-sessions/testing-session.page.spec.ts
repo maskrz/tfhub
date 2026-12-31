@@ -6,6 +6,8 @@ import { Observable, Subject, defer, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestsApiService } from '../tests/tests-api.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { AccountsApiService } from '../accounts/accounts-api.service';
 import { ContactMatService } from './contact-mat.service';
 import { ParticipantStatus, TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
@@ -14,12 +16,13 @@ import { TestingSessionPage } from './testing-session.page';
 describe('testing session recovery', () => {
   const raw = '{"id":"fedcba9876543210"}';
   let session: TestingSession;
+  const user = signal({ roles: ['COACH'] });
   let page: TestingSessionPage;
   let route: { snapshot: { paramMap: ParamMap }; paramMap: Observable<ParamMap> };
   let api: { get: ReturnType<typeof vi.fn>; acknowledge: ReturnType<typeof vi.fn>;
     measurement: ReturnType<typeof vi.fn>; capture: ReturnType<typeof vi.fn>; decision: ReturnType<typeof vi.fn>;
     participant: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; reorder: ReturnType<typeof vi.fn>;
-    end: ReturnType<typeof vi.fn>;
+    end: ReturnType<typeof vi.fn>; owner: ReturnType<typeof vi.fn>;
     abandon: ReturnType<typeof vi.fn>; add: ReturnType<typeof vi.fn>; addGuest: ReturnType<typeof vi.fn> };
   let mat: { connected: ReturnType<typeof signal<boolean>>; deviceId: string; connect: ReturnType<typeof vi.fn>;
     error: ReturnType<typeof signal<string | null>>; supported: boolean;
@@ -29,7 +32,8 @@ describe('testing session recovery', () => {
     retrieveAndPersist: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    session = { canManage: true,
+    user.set({ roles: ['COACH'] });
+    session = { canManage: true, canDelete: true, groups: [],
       id: 8, ownerId: 1, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
       resultType: 'TRAINING', attemptTarget: 3, status: 'ACTIVE', participants: [{
         id: 4, athleteId: 5, athleteName: 'Athlete', sequenceNumber: 1, status: 'PENDING',
@@ -48,6 +52,7 @@ describe('testing session recovery', () => {
       }),
       measurement: vi.fn(() => of(session)), capture: vi.fn(() => of(session)),
       decision: vi.fn(() => of(session)), remove: vi.fn(() => of(session)),
+      owner: vi.fn(() => of({ ...session, ownerId: 3, ownerName: 'marek' })),
       reorder: vi.fn(() => of(session)), end: vi.fn(() => of({ ...session, status: 'COMPLETED' as const })),
       participant: vi.fn((_id: number, participantId: number, status: ParticipantStatus) => {
         session = { ...session, participants: session.participants.map(p => p.id === participantId ? { ...p, status } : p) };
@@ -71,6 +76,11 @@ describe('testing session recovery', () => {
       paramMap: defer(() => of(route.snapshot.paramMap)) };
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),
+      { provide: AuthService, useValue: { currentUser: user } },
+      { provide: AccountsApiService, useValue: { getTrainers: () => of([
+        { id: 1, username: 'coach', active: true }, { id: 2, username: 'old', active: false },
+        { id: 3, username: 'marek', firstName: 'Marek', lastName: 'Trener', active: true },
+      ]) } },
       { provide: ActivatedRoute, useValue: route },
       { provide: TestingSessionsApiService, useValue: api },
       { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
@@ -593,5 +603,41 @@ describe('testing session recovery', () => {
     const view = await openWorkspace();
     expect(view.fixture.nativeElement.textContent).toContain('Możesz tylko przeglądać tę sesję');
     expect(view.fixture.nativeElement.querySelectorAll('main button:not(:disabled)')).toHaveLength(0);
+  });
+
+  it('shows the current state after a conflict with another trainer', async () => {
+    session.participants[0].attempts = [accepted()];
+    const view = await openWorkspace();
+    api.participant.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Zmieniono sesję.' } })));
+    api.get.mockReturnValue(of({ ...session, participants: [...session.participants, second()] }));
+    view.click('Zakończ zawodnika');
+    await vi.waitFor(() => expect(view.page.session()?.participants).toHaveLength(2));
+    expect(view.page.error()).toBe('Zmieniono sesję.');
+    expect(view.page.currentId).toBe(4);
+  });
+
+  it('offers only athletes of the session groups', async () => {
+    session.groups = [{ id: 1, name: 'Młodzicy' }];
+    const view = await openWorkspace();
+    const person = { firstName: 'Anna', lastName: 'Nowak', birthYear: 2008, gender: 'FEMALE' as const, active: true, canTrain: true };
+    view.page.athletes.set([{ ...person, id: 7, trainingGroupId: 1 }, { ...person, id: 9, trainingGroupId: 2 }]);
+    expect(view.page.remainingAthletes.map(athlete => athlete.id)).toEqual([7]);
+    expect(view.fixture.nativeElement.querySelector('.session-details').textContent).toContain('Młodzicy');
+  });
+
+  it('lets an administrator hand the session to another active trainer', async () => {
+    user.set({ roles: ['ADMIN'] });
+    session.canManage = false;
+    const view = await openWorkspace();
+    view.click('Zmień prowadzącego');
+    view.click('Wybierz trenera', 'dialog');
+    const options = view.fixture.nativeElement.querySelectorAll('dialog .option') as NodeListOf<HTMLButtonElement>;
+    expect([...options].map(option => option.textContent?.trim())).toEqual(['Marek Trener (marek)']);
+    options[0].click();
+    view.fixture.detectChanges();
+    view.click('Zapisz', 'dialog');
+    expect(api.owner).toHaveBeenCalledWith(8, 3);
+    expect(view.page.session()?.ownerName).toBe('marek');
+    expect(view.fixture.nativeElement.querySelector('dialog')).toBeNull();
   });
 });

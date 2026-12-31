@@ -95,6 +95,55 @@ class TestingSessionIntegrationTests {
 		assertThrows(AccessDeniedException.class, () -> create(TestingProtocol.CMJ, test, List.of(outside)));
 	}
 
+	@Test void trainersOfAllSessionGroupsCanRunItButOnlyTheOwnerDeletes() {
+		long second = TestData.insertGroup(jdbc, "Second");
+		jdbc.update("INSERT INTO user_training_group(user_id, training_group_id) VALUES (?,?),(?,?)", coach, second, other, group);
+		long inSecond = athlete("Three", second);
+		Session one = create(TestingProtocol.CMJ, test, List.of(athlete));
+		Session both = service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(), ResultType.TRAINING, 3,
+				List.of(athlete, inSecond), List.of(), List.of(group, second)));
+		assertEquals(List.of("Group", "Second"), both.groups().stream().map(SessionGroup::name).toList());
+		assertThrows(ResponseStatusException.class, () -> create(TestingProtocol.CMJ, test, List.of(inSecond)));
+		assertThrows(ResponseStatusException.class,
+				() -> service.addParticipant(one.id(), new AddParticipantRequest(inSecond, null)));
+
+		login(other, UserRole.COACH);
+		assertEquals(List.of(one.id()), service.list().stream().map(SessionSummary::id).toList());
+		assertTrue(service.list().getFirst().canManage());
+		assertFalse(service.list().getFirst().canDelete());
+		assertThrows(ResponseStatusException.class, () -> service.detail(both.id()));
+		assertThrows(AccessDeniedException.class, () -> service.create(new CreateRequest(TestingProtocol.CMJ, test,
+				LocalDate.now(), ResultType.TRAINING, 3, List.of(), List.of("Guest"), List.of(second))));
+		Session active = service.start(one.id());
+		assertEquals(List.of(one.id()), service.running().stream().map(SessionSummary::id).toList());
+		saveAccepted(active, "00000000000000aa", "\"jump_height_m\":0.3");
+		assertNotNull(service.end(one.id()).participants().getFirst().resultId());
+		assertThrows(AccessDeniedException.class, () -> service.delete(one.id()));
+		jdbc.update("DELETE FROM user_training_group WHERE user_id=?", other);
+		assertThrows(ResponseStatusException.class, () -> service.detail(one.id()));
+		login(coach, UserRole.COACH);
+		service.delete(one.id());
+	}
+
+	@Test void administratorHandsASessionWithoutGroupsToAnotherActiveTrainer() {
+		Session session = create(TestingProtocol.CMJ, test, List.of(athlete));
+		jdbc.update("DELETE FROM testing_session_groups");
+		jdbc.update("INSERT INTO user_training_group(user_id, training_group_id) VALUES (?,?)", other, group);
+		assertThrows(AccessDeniedException.class, () -> service.changeOwner(session.id(), other));
+		login(other, UserRole.COACH);
+		assertThrows(ResponseStatusException.class, () -> service.detail(session.id()));
+		login(admin, UserRole.ADMIN);
+		assertThrows(ResponseStatusException.class, () -> service.changeOwner(session.id(), admin));
+		jdbc.update("UPDATE users SET active=FALSE WHERE id=?", other);
+		assertThrows(ResponseStatusException.class, () -> service.changeOwner(session.id(), other));
+		jdbc.update("UPDATE users SET active=TRUE WHERE id=?", other);
+		assertEquals("other", service.changeOwner(session.id(), other).ownerName());
+		login(other, UserRole.COACH);
+		assertTrue(service.start(session.id()).canDelete());
+		login(coach, UserRole.COACH);
+		assertThrows(ResponseStatusException.class, () -> service.detail(session.id()));
+	}
+
 	@Test void listsAreShortAndRunningSessionsAreOnlyThoseTheCoachCanContinue() throws Exception {
 		Session draft = create(TestingProtocol.CMJ, test, List.of(athlete));
 		Session active = service.start(create(TestingProtocol.CMJ, test, List.of(athlete, athlete2)).id());
@@ -119,7 +168,7 @@ class TestingSessionIntegrationTests {
 	}
 
 	@Test void guestsAndRegisteredAthletesKeepAttemptsButOnlyRegisteredAthletesCreateResults() {
-		Session session = service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
+		Session session = service.create(request(TestingProtocol.CMJ, test, LocalDate.now(),
 				ResultType.TRAINING, 3, List.of(athlete), List.of("  Jan Guest  ", "Jan Guest")));
 		assertEquals(3, session.participants().size());
 		assertEquals("Jan Guest", session.participants().get(1).athleteName());
@@ -153,7 +202,7 @@ class TestingSessionIntegrationTests {
 	}
 
 	@Test void guestOnlySessionAndAddingGuestsPreserveAuthorizationAndLifecycle() {
-		Session draft = service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
+		Session draft = service.create(request(TestingProtocol.CMJ, test, LocalDate.now(),
 				ResultType.TRAINING, 3, List.of(), List.of("Guest")));
 		Session active = service.start(draft.id());
 		assertEquals(2, service.addParticipant(active.id(), new AddParticipantRequest(null, " Second ")).participants().size());
@@ -184,7 +233,7 @@ class TestingSessionIntegrationTests {
 		var token = mockMvc.perform(get("/api/csrf")).andExpect(status().isOk())
 				.andReturn().getResponse().getCookie("XSRF-TOKEN");
 		assertNotNull(token);
-		String base = "{\"protocol\":\"CMJ\",\"testId\":" + test
+		String base = "{\"groupIds\":[" + group + "],\"protocol\":\"CMJ\",\"testId\":" + test
 				+ ",\"date\":\"2026-12-21\",\"resultType\":\"TRAINING\",\"attemptTarget\":3,";
 		var created = mockMvc.perform(post("/api/testing-sessions").session(httpSession).cookie(token)
 				.header("X-XSRF-TOKEN", token.getValue()).contentType("application/json")
@@ -357,7 +406,7 @@ class TestingSessionIntegrationTests {
 	}
 
 	@Test void removesOnlyParticipantsWithoutMeasurementsAndKeepsTheOrder() {
-		Session session = service.start(service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
+		Session session = service.start(service.create(request(TestingProtocol.CMJ, test, LocalDate.now(),
 				ResultType.TRAINING, 3, List.of(athlete, athlete2), List.of("Guest"))).id());
 		long first = session.participants().get(0).id(), second = session.participants().get(1).id();
 		UUID cancelled = UUID.randomUUID();
@@ -530,7 +579,7 @@ class TestingSessionIntegrationTests {
 			var validator = factory.getValidator();
 			assertTrue(validator.validate(new MeasurementRequest("x".repeat(16 * 1024))).isEmpty());
 			assertEquals(1, validator.validate(new MeasurementRequest("x".repeat(16 * 1024 + 1))).size());
-			assertEquals(1, validator.validate(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
+			assertEquals(1, validator.validate(request(TestingProtocol.CMJ, test, LocalDate.now(),
 					ResultType.TRAINING, 101, List.of(athlete))).size());
 		}
 	}
@@ -579,7 +628,7 @@ class TestingSessionIntegrationTests {
 	}
 
 	@Test void rejectsCompetitionAndMismatchedOrUnassignedCodes() {
-		assertThrows(ResponseStatusException.class, () -> service.create(new CreateRequest(TestingProtocol.CMJ,
+		assertThrows(ResponseStatusException.class, () -> service.create(request(TestingProtocol.CMJ,
 				test, LocalDate.now(), ResultType.COMPETITION, 3, List.of(athlete))));
 		jdbc.update("UPDATE tests SET contact_mat_code=NULL WHERE id=?", test);
 		assertThrows(ResponseStatusException.class, () -> create(TestingProtocol.CMJ, test, List.of(athlete)));
@@ -630,8 +679,15 @@ class TestingSessionIntegrationTests {
 		service.decision(sessionId, attemptId, "ACCEPT");
 	}
 
+	private CreateRequest request(TestingProtocol protocol, long testId, LocalDate date, ResultType type, int target, List<Long> athletes) {
+		return request(protocol, testId, date, type, target, athletes, List.of());
+	}
+	private CreateRequest request(TestingProtocol protocol, long testId, LocalDate date, ResultType type, int target,
+			List<Long> athletes, List<String> guests) {
+		return new CreateRequest(protocol, testId, date, type, target, athletes, guests, List.of(group));
+	}
 	private Session create(TestingProtocol protocol, long testId, List<Long> ids) {
-		return service.create(new CreateRequest(protocol, testId, LocalDate.of(2026, 12, 21), ResultType.TRAINING, 3, ids));
+		return service.create(request(protocol, testId, LocalDate.of(2026, 12, 21), ResultType.TRAINING, 3, ids));
 	}
 	private long user(String name, String role) {
 		return TestData.insertUser(jdbc, name, "hash", role);

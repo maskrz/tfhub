@@ -5,24 +5,37 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import pl.tfhub.api.result.enums.ResultType;
 import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
+import pl.tfhub.api.testingsession.dto.TestingSessionDtos.SessionGroup;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
 
 @Repository
 public class TestingSessionRepository {
+	/** A session without groups belongs only to its owner. Takes the user ID as its only parameter. */
+	private static final String TRAINS_ALL_GROUPS = """
+			(EXISTS (SELECT 1 FROM testing_session_groups sg WHERE sg.session_id = s.id)
+			AND NOT EXISTS (
+				SELECT 1 FROM testing_session_groups sg
+				WHERE sg.session_id = s.id AND NOT EXISTS (
+					SELECT 1 FROM user_training_group ug
+					WHERE ug.training_group_id = sg.training_group_id AND ug.user_id = ?)))
+			""";
 	private final JdbcTemplate jdbc;
 
 	public TestingSessionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
 	public record SessionRow(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int target, String status, Instant createdAt, Instant completedAt) {}
-	public record SessionListRow(SessionRow session, int participantCount) {}
+	public record SessionListRow(SessionRow session, int participantCount, boolean manageable) {}
 	public record ParticipantRow(long id, long sessionId, Long athleteId, String name, int order,
 			String status, BigDecimal finalValue, Long resultId, ResultOmittedReason omittedReason) {}
 	public record AttemptRow(UUID id, long participantId, int sequence, String deviceId, String resultId,
@@ -42,13 +55,42 @@ public class TestingSessionRepository {
 				(rs, row) -> sessionRow(rs), id).stream().findFirst();
 	}
 
-	public List<SessionListRow> sessions(long userId, boolean all, boolean onlyActive) {
+	/** Sessions the coach can run: their own, and those whose groups they all train. With {@code all}, every session. */
+	public List<SessionListRow> sessions(long userId, boolean coach, boolean all, boolean onlyActive) {
 		return jdbc.query("""
-				SELECT s.*, (SELECT COUNT(*) FROM testing_participations p WHERE p.session_id = s.id) AS participant_count
-				FROM testing_sessions s
-				WHERE (? OR s.owner_id = ?) AND (NOT ? OR s.status = 'ACTIVE')
-				ORDER BY s.id DESC
-				""", (rs, row) -> new SessionListRow(sessionRow(rs), rs.getInt("participant_count")), all, userId, onlyActive);
+				SELECT * FROM (
+					SELECT s.*, (SELECT COUNT(*) FROM testing_participations p WHERE p.session_id = s.id) AS participant_count,
+						(? AND (s.owner_id = ? OR %s)) AS manageable
+					FROM testing_sessions s
+				) sessions
+				WHERE (? OR manageable) AND (NOT ? OR status = 'ACTIVE')
+				ORDER BY id DESC
+				""".formatted(TRAINS_ALL_GROUPS),
+				(rs, row) -> new SessionListRow(sessionRow(rs), rs.getInt("participant_count"), rs.getBoolean("manageable")),
+				coach, userId, userId, all, onlyActive);
+	}
+	public boolean trainsAllGroups(long sessionId, long userId) {
+		return Boolean.TRUE.equals(jdbc.queryForObject(
+				"SELECT " + TRAINS_ALL_GROUPS + " FROM testing_sessions s WHERE s.id = ?", Boolean.class, userId, sessionId));
+	}
+	public void addGroup(long sessionId, long groupId) {
+		jdbc.update("INSERT INTO testing_session_groups(session_id,training_group_id) VALUES (?,?)", sessionId, groupId);
+	}
+	/** Groups of one session, or of every session when {@code sessionId} is null. */
+	public Map<Long, List<SessionGroup>> groups(Long sessionId) {
+		Map<Long, List<SessionGroup>> groups = new HashMap<>();
+		jdbc.query("""
+				SELECT sg.session_id, g.id, g.name
+				FROM testing_session_groups sg JOIN training_groups g ON g.id = sg.training_group_id
+				WHERE CAST(? AS BIGINT) IS NULL OR sg.session_id = ?
+				ORDER BY lower(g.name), g.id
+				""", (org.springframework.jdbc.core.RowCallbackHandler) rs -> groups
+						.computeIfAbsent(rs.getLong("session_id"), ignored -> new ArrayList<>())
+						.add(new SessionGroup(rs.getLong("id"), rs.getString("name"))), sessionId, sessionId);
+		return groups;
+	}
+	public void owner(long sessionId, long ownerId, String ownerName) {
+		jdbc.update("UPDATE testing_sessions SET owner_id=?, owner_name=? WHERE id=?", ownerId, ownerName, sessionId);
 	}
 
 	public void deleteAttempts(long sessionId) {

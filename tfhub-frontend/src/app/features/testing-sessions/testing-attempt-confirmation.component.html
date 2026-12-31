@@ -5,7 +5,7 @@
   <div class="modal-content">
     <p class="training-name">{{ athleteName }}</p>
     @if (action === 'CANCEL') {
-      <p class="confirmation-message">Ta próba nie ma zapisanego pomiaru. Po anulowaniu nie będzie można go już dodać.</p>
+      <p class="confirmation-message">Ta próba nie ma zapisanego pomiaru. Po anulowaniu nie będzie można go już dodać. Jeśli sesję prowadzi teraz inny trener, nie anuluj jego próby.</p>
     } @else {
       <p class="confirmation-message">Pomiar jest już zapisany i pozostanie w sesji. Zostanie zamknięty bez potwierdzenia z maty.</p>
     }

@@ -11,6 +11,7 @@ import { UserRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestsApiService } from '../tests/tests-api.service';
+import { TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { ContactMatService } from './contact-mat.service';
 import { TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
@@ -21,7 +22,7 @@ import { TestingSessionCreatePage } from './testing-session-create.page';
 class LoginStub {}
 
 describe('testing session routing', () => {
-  const session: TestingSession = { canManage: true,
+  const session: TestingSession = { canManage: true, canDelete: true, groups: [],
     id: 8, ownerId: 1, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
     resultType: 'TRAINING', attemptTarget: 3, status: 'ACTIVE', participants: [{
       id: 4, athleteId: 5, athleteName: 'Athlete', sequenceNumber: 1, status: 'PENDING',
@@ -46,6 +47,7 @@ describe('testing session routing', () => {
       { provide: AthletesApiService, useValue: { getTrainable: () => of([]) } },
       { provide: TestsApiService, useValue: { getAll: () => of([{ id: 1, name: 'Skok', unit: 'm',
         category: 'DISTANCE', higherIsBetter: true, active: true, contactMatCode: 'CMJ' }]) } },
+      { provide: TrainingGroupsApiService, useValue: { getAssigned: () => of([{ id: 1, name: 'Grupa' }]) } },
       { provide: ContactMatService, useValue: { connected: signal(false), status: signal(null),
         error: signal(null), supported: true } },
     ] });

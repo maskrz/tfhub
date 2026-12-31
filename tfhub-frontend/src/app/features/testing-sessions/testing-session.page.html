@@ -5,11 +5,12 @@
       <div>
         <h1>{{ testName }}</h1>
         <p class="session-details">
-          {{ formatDate(s.date) }} · {{ s.protocol }}
+          {{ formatDate(s.date) }} · {{ s.protocol }}@if (s.groups.length) { · {{ groupNames(s) }} } · Prowadzi: {{ s.ownerName }}
           <span class="status-badge" [class.status-badge--completed]="s.status === 'COMPLETED'">{{ statusLabel(s.status) }}</span>
         </p>
       </div>
       <div class="heading-actions">
+        @if (isAdmin) { <button type="button" class="button button--secondary" [disabled]="busy()" (click)="ownerDialogOpen.set(true)">Zmień prowadzącego</button> }
         @if (s.canManage) {
           @if (s.status !== 'COMPLETED') {
             <span class="mat-status"><span class="status-badge" [class.status-badge--completed]="mat.connected()">{{ mat.connected() ? 'Mata połączona' : 'Mata niepołączona' }}</span></span>
@@ -40,7 +41,7 @@
     @else if (error()) { <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button> }
   } @else if (session(); as s) {
     @if (!s.canManage) {
-      <p class="muted" role="status">Możesz tylko przeglądać tę sesję. Prowadzi ją {{ s.ownerName }}.</p>
+      <p class="muted" role="status">Możesz tylko przeglądać tę sesję.</p>
     } @else if (!mat.supported && s.status !== 'COMPLETED') {
       <p class="feedback error">Ta przeglądarka nie obsługuje maty. Użyj Chrome lub Edge i adresu HTTPS.</p>
     }
@@ -210,6 +211,9 @@
 </main>
 @if (attemptToClose(); as item) {
   <app-testing-attempt-confirmation [action]="item.action" [athleteName]="item.athleteName" (closed)="attemptDialogClosed($event)" />
+}
+@if (ownerDialogOpen() && session(); as item) {
+  <app-testing-session-owner-dialog [session]="item" (closed)="ownerChanged($event)" />
 }
 @if (endSummary(); as summary) {
   <app-testing-session-end-confirmation [testName]="testName" [summary]="summary" (closed)="endDialogClosed($event)" />

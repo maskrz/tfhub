@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -8,11 +8,14 @@ import { AthletesApiService } from '../athletes/athletes-api.service';
 import { AthleteResponse } from '../athletes/athlete.model';
 import { TestsApiService } from '../tests/tests-api.service';
 import { TestResponse } from '../tests/test.model';
+import { hasRole } from '../../core/auth/auth.model';
+import { AuthService } from '../../core/auth/auth.service';
 import { ContactMatService } from './contact-mat.service';
-import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession, participantStatusLabel, sessionStatusLabel, sessionTestName } from './testing-session.model';
+import { ParticipantStatus, TestingAttempt, TestingParticipant, TestingSession, participantStatusLabel, sessionGroupNames, sessionStatusLabel, sessionTestName } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
 import { SessionEndSummary, TestingSessionEndConfirmationComponent } from './testing-session-end-confirmation.component';
 import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-attempt-confirmation.component';
+import { TestingSessionOwnerDialogComponent } from './testing-session-owner-dialog.component';
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { RowMenuComponent } from '../../shared/row-menu.component';
 import { formatDate, formatValue } from '../../shared/format';
@@ -21,7 +24,7 @@ import { formatDate, formatValue } from '../../shared/format';
 @Component({
   selector: 'app-testing-session-page',
   imports: [FormsModule, RouterLink, RowMenuComponent, SearchableSelectDropdownComponent,
-    TestingAttemptConfirmationComponent, TestingSessionEndConfirmationComponent],
+    TestingAttemptConfirmationComponent, TestingSessionEndConfirmationComponent, TestingSessionOwnerDialogComponent],
   templateUrl: './testing-session.page.html',
   styleUrl: './testing-session.page.scss',
 })
@@ -30,6 +33,7 @@ export class TestingSessionPage implements OnInit {
   private readonly athletesApi = inject(AthletesApiService);
   private readonly testsApi = inject(TestsApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = new Subject<void>();
   readonly mat = inject(ContactMatService);
@@ -41,6 +45,7 @@ export class TestingSessionPage implements OnInit {
   readonly retryRequired = signal(false);
   readonly attemptToClose = signal<{ attempt: TestingAttempt; action: AttemptAction; athleteName: string } | null>(null);
   readonly endSummary = signal<SessionEndSummary | null>(null);
+  readonly ownerDialogOpen = signal(false);
   sessionGuestName = '';
   addAthleteId = 0;
   private readonly currentParticipantId = signal<number | null>(null);
@@ -50,6 +55,7 @@ export class TestingSessionPage implements OnInit {
   readonly formatDate = formatDate;
   readonly formatValue = formatValue;
   readonly statusLabel = sessionStatusLabel;
+  readonly groupNames = sessionGroupNames;
   readonly participantStatusLabel = participantStatusLabel;
 
   constructor() {
@@ -97,6 +103,24 @@ export class TestingSessionPage implements OnInit {
       this.restore(data.session);
     });
   }
+  /** Another trainer of the group may have changed the session in the meantime. */
+  @HostListener('document:visibilitychange')
+  refresh(): void {
+    const s = this.session();
+    if (document.visibilityState !== 'visible' || !s || s.status === 'COMPLETED' || this.busy()) return;
+    this.api.get(s.id).pipe(catchError(() => EMPTY), takeUntilDestroyed(this.destroyRef)).subscribe(session => {
+      if (!this.busy() && this.session()?.id === session.id) this.replace(session);
+    });
+  }
+  private replace(session: TestingSession): void {
+    this.session.set(session);
+    if (!this.current) this.selectFirst(session);
+  }
+  get isAdmin(): boolean { return hasRole(this.auth.currentUser(), 'ADMIN'); }
+  ownerChanged(session: TestingSession | null): void {
+    this.ownerDialogOpen.set(false);
+    if (session) this.replace(session);
+  }
   retryLoad(): void { this.reload.next(); }
   get testName(): string {
     const session = this.session();
@@ -104,7 +128,9 @@ export class TestingSessionPage implements OnInit {
   }
   get remainingAthletes(): AthleteResponse[] {
     const existing = new Set(this.session()?.participants.map(p => p.athleteId) ?? []);
-    return this.athletes().filter(athlete => !existing.has(athlete.id));
+    const groups = this.session()?.groups ?? [];
+    return this.athletes().filter(athlete => !existing.has(athlete.id)
+      && (groups.length === 0 || groups.some(group => group.id === athlete.trainingGroupId)));
   }
   get remainingAthleteOptions(): { id: number; name: string }[] {
     return this.remainingAthletes.map(a => ({ id: a.id, name: `${a.firstName} ${a.lastName} (${a.birthYear})` }));
@@ -389,6 +415,8 @@ export class TestingSessionPage implements OnInit {
   private showError(error: unknown): void {
     if (error instanceof HttpErrorResponse) {
       this.error.set(error.error?.detail || 'Operacja nie powiodła się. Sprawdź uprawnienia i dane sesji.');
+      // A conflict usually means that another trainer changed the session; show its current state.
+      if (error.status === 409) setTimeout(() => this.refresh());
     } else this.error.set(error instanceof Error ? error.message : 'Operacja nie powiodła się.');
   }
 }

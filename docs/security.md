@@ -119,7 +119,7 @@ Verify token initialization, refresh, and state-changing request validation with
 | Athlete records, PZLA IDs, synchronization, competition results | Manage all | Manage | Read |
 | Trainings and training imports | Read, print, export all | Manage, including individual trainings with at least one own athlete | Read visible FREE_TEXT |
 | Test results | Read all | Manage | Read |
-| Testing sessions | Read all | Manage own sessions | – |
+| Testing sessions | Read all; change the owner | Run sessions whose groups they all train, and own sessions; delete own sessions | – |
 
 Athletes without a group are managed only by administrators, and nobody can add training data for them until they are assigned to a group. Responses contain `canManage` or `canTrain` flags for the UI; they do not replace server-side checks.
 

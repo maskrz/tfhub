@@ -13,24 +13,30 @@ export interface TestingParticipant {
   finalValue: number | null; resultId: number | null;
   resultOmittedReason?: 'NOT_TRAINED' | 'INACTIVE' | null; attempts: TestingAttempt[];
 }
+export interface SessionGroup { id: number; name: string; }
 /** A session on a list, without participants and attempts. */
 export interface TestingSessionSummary {
   id: number; ownerName: string; protocol: TestingProtocol; testId: number; date: string;
-  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; participantCount: number; canManage: boolean;
+  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; groups: SessionGroup[]; participantCount: number;
+  canManage: boolean; canDelete: boolean;
 }
 export interface TestingSession {
   id: number; ownerId: number; ownerName: string; protocol: TestingProtocol; testId: number;
   date: string; resultType: 'TRAINING' | 'COMPETITION'; attemptTarget: number;
-  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; participants: TestingParticipant[];
-  canManage: boolean;
+  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; groups: SessionGroup[]; participants: TestingParticipant[];
+  canManage: boolean; canDelete: boolean;
 }
 export interface CreateTestingSession {
   protocol: TestingProtocol; testId: number; date: string; resultType: 'TRAINING' | 'COMPETITION';
-  attemptTarget: number; athleteIds: number[]; guestNames?: string[];
+  attemptTarget: number; athleteIds: number[]; guestNames?: string[]; groupIds: number[];
 }
 
 export function sessionTestName(session: Pick<TestingSession, 'testId' | 'protocol'>, tests: TestResponse[]): string {
   return tests.find(test => test.id === session.testId)?.name ?? session.protocol;
+}
+
+export function sessionGroupNames(session: Pick<TestingSession, 'groups'>): string {
+  return session.groups.map(group => group.name).join(', ');
 }
 
 export function sessionStatusLabel(status: TestingSession['status']): string {

@@ -150,12 +150,19 @@ unchanged. See [UC-201](use-cases/UC-201-add-result.md),
 
 ## 5. Ownership and authorization
 
-- The session belongs to its creator. Only a `COACH` may create one.
-- Only its creator can manage it, while holding the `COACH` role. All `ADMIN`
-  users can view it (`canManage: false`). Other coaches cannot access another
-  coach's session. Sharing sessions within a group is left for a later redesign.
-- A coach can select only athletes from the groups they currently train.
-- Later athlete training-group changes do not revoke the creator's or an
+- A session has an owner and one or more training groups. Only a `COACH` may
+  create one, for groups they train; the creator becomes the owner.
+- The owner and every coach who currently trains **all** of its groups can open and
+  run it (`canManage`), while holding the `COACH` role. Other coaches cannot access it.
+- Only the owner can delete it (`canDelete`), because that also deletes results.
+- All `ADMIN` users can view it. They cannot run it, but can hand it over to another
+  active coach, for example when the owner has left.
+- Registered athletes must belong to one of the session's groups when they are added,
+  so a coach never sees an athlete of someone else's group.
+- Sessions created before groups were added have none. Only the owner runs them, and
+  athletes of any group the owner trains can be added.
+- A training group used by a session cannot be deleted.
+- Later athlete training-group changes do not revoke the owner's or an
   administrator's access to the session and its retained history.
 - Do not change ordinary `TestResult` authorization or add a privileged bypass
   for session results.
@@ -214,10 +221,12 @@ Migration `V26__add_testing_result_omitted_reason.sql` adds the optional reason 
 a registered participant's final value has no `TestResult`. The API returns it as
 `resultOmittedReason`.
 
+Migration `V30__share_testing_sessions_by_group.sql` adds the groups of a session.
+
 The authenticated staff API is rooted at `/api/testing-sessions`. It provides
 `GET` and `POST` on the collection, `GET /running`, `GET /{id}`, `DELETE /{id}`,
 `POST /{id}/start`, `POST /{id}/participants`,
-`PATCH /{id}/date`,
+`PATCH /{id}/date`, `PUT /{id}/owner` (administrators, `{userId}`),
 `PUT /{id}/participants/order`, `PATCH` and `DELETE /{id}/participants/{participantId}`,
 `POST /{id}/participants/{participantId}/attempts`,
 `PUT /{id}/attempts/{attemptId}/measurement`,
@@ -230,7 +239,7 @@ sessions the current coach can continue.
 Measurement submission carries `rawJson` of at most 16384 characters, checked before it is
 logged; `attemptTarget` is at most 100. Decisions are `ACCEPT` or `DISCARD`.
 An attempt intent uses a client-generated UUID and the browser's device ID.
-Session creation accepts `athleteIds` and optional `guestNames` arrays, with at
+Session creation requires `groupIds` and accepts `athleteIds` and optional `guestNames` arrays, with at
 least one participant across both. Adding a participant accepts exactly one of
 `athleteId` or `guestName`. In responses, a guest has `athleteId: null`; their
 `athleteName`, attempts and final value remain available in session history.

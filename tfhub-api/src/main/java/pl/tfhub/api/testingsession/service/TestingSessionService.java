@@ -2,15 +2,20 @@ package pl.tfhub.api.testingsession.service;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import pl.tfhub.api.user.entity.User;
 import pl.tfhub.api.user.enums.UserRole;
+import pl.tfhub.api.user.service.AccountManagementService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -35,6 +40,7 @@ public class TestingSessionService {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestingSessionService.class);
 	private static final JsonMapper LOG_JSON = JsonMapper.builder().build();
 	private final TestingSessionRepository repository;
+	private final AccountManagementService accounts;
 	private final AccessScopeService access;
 	private final AthleteService athletes;
 	private final TestService tests;
@@ -42,10 +48,11 @@ public class TestingSessionService {
 	private final ContactMatMeasurementParser parser;
 	private final TestingResultCalculator calculator;
 
-	public TestingSessionService(TestingSessionRepository repository, AccessScopeService access,
+	public TestingSessionService(TestingSessionRepository repository, AccountManagementService accounts, AccessScopeService access,
 			AthleteService athletes, TestService tests, ResultService results,
 			ContactMatMeasurementParser parser, TestingResultCalculator calculator) {
 		this.repository = repository;
+		this.accounts = accounts;
 		this.access = access;
 		this.athletes = athletes;
 		this.tests = tests;
@@ -68,11 +75,14 @@ public class TestingSessionService {
 		if (new HashSet<>(request.athleteIds()).size() != request.athleteIds().size()) {
 			throw bad("Zawodnik nie może wystąpić na liście dwa razy.");
 		}
-		List<AthleteResponse> selected = request.athleteIds().stream().map(this::eligibleAthlete).toList();
+		Set<Long> groupIds = new LinkedHashSet<>(request.groupIds());
+		groupIds.forEach(access::requireGroupAssignment);
+		List<AthleteResponse> selected = request.athleteIds().stream().map(athleteId -> eligibleAthlete(athleteId, groupIds)).toList();
 		List<String> guests = request.guestNames().stream().map(this::guestName).toList();
 		var user = access.currentUser();
 		long id = repository.create(user.id(), user.username(), request.protocol(), request.testId(), request.date(),
 				request.resultType(), request.attemptTarget());
+		groupIds.forEach(groupId -> repository.addGroup(id, groupId));
 		for (int i = 0; i < selected.size(); i++) {
 			AthleteResponse athlete = selected.get(i);
 			repository.addParticipant(id, athlete.id(), athlete.firstName() + " " + athlete.lastName(), i + 1);
@@ -101,7 +111,8 @@ public class TestingSessionService {
 
 	@Transactional
 	public void delete(long id) {
-		manageable(id);
+		// Deleting also removes results, so it stays with the owner.
+		if (!canDelete(manageable(id))) throw new AccessDeniedException("Only the session's owner can delete it");
 		List<Long> resultIds = repository.participants(id).stream()
 				.map(ParticipantRow::resultId).filter(java.util.Objects::nonNull).toList();
 		for (Long resultId : resultIds) {
@@ -124,6 +135,19 @@ public class TestingSessionService {
 		return response(readable(id));
 	}
 
+	/** An administrator hands the session over, for example when its owner left. */
+	@Transactional
+	public Session changeOwner(long id, long userId) {
+		access.requireAdmin();
+		repository.session(id, true).orElseThrow(TestingSessionService::notFound);
+		User owner = accounts.getAccountEntity(userId);
+		if (!owner.isActive() || !owner.getRoles().contains(UserRole.COACH)) {
+			throw bad("Nowy prowadzący musi mieć aktywne konto trenera.");
+		}
+		repository.owner(id, owner.getId(), owner.getUsername());
+		return response(readable(id));
+	}
+
 	@Transactional
 	public Session changeDate(long id, java.time.LocalDate date) {
 		SessionRow session = manageable(id);
@@ -141,7 +165,8 @@ public class TestingSessionService {
 		List<ParticipantRow> current = repository.participants(id);
 		if (request.athleteId() != null) {
 			if (current.stream().anyMatch(p -> request.athleteId().equals(p.athleteId()))) throw conflict("Zawodnik jest już w tej sesji.");
-			AthleteResponse athlete = eligibleAthlete(request.athleteId());
+			AthleteResponse athlete = eligibleAthlete(request.athleteId(),
+					groups(id).stream().map(SessionGroup::id).collect(Collectors.toSet()));
 			repository.addParticipant(id, athlete.id(), athlete.firstName() + " " + athlete.lastName(), current.size() + 1);
 		} else {
 			repository.addParticipant(id, null, guestName(request.guestName()), current.size() + 1);
@@ -315,10 +340,14 @@ public class TestingSessionService {
 	}
 
 	private List<SessionSummary> summaries(boolean all, boolean onlyActive) {
-		return repository.sessions(access.currentUser().id(), all, onlyActive).stream()
+		var user = access.currentUser();
+		boolean coach = user.hasRole(UserRole.COACH);
+		Map<Long, List<SessionGroup>> groups = repository.groups(null);
+		return repository.sessions(user.id(), coach, all, onlyActive).stream()
 				.map(item -> new SessionSummary(item.session().id(), item.session().ownerName(), item.session().protocol(),
 						item.session().testId(), item.session().date(), item.session().status(),
-						item.participantCount(), canManage(item.session())))
+						groups.getOrDefault(item.session().id(), List.of()), item.participantCount(), item.manageable(),
+						canDelete(item.session())))
 				.toList();
 	}
 	private SessionRow readable(long id) {
@@ -328,16 +357,24 @@ public class TestingSessionService {
 	private SessionRow manageable(long id) {
 		access.requireCoach();
 		SessionRow row = requireVisible(repository.session(id, true).orElseThrow(TestingSessionService::notFound));
-		if (!canManage(row)) throw new AccessDeniedException("Only the session's creator can change it");
+		if (!canManage(row)) throw new AccessDeniedException("Only the session's trainers can change it");
 		return row;
 	}
 	private SessionRow requireVisible(SessionRow row) {
 		if (!access.isAdmin() && !canManage(row)) throw notFound();
 		return row;
 	}
+	/** The owner, and coaches who train every group of the session. */
 	private boolean canManage(SessionRow row) {
 		var user = access.currentUser();
+		return user.hasRole(UserRole.COACH) && (row.ownerId() == user.id() || repository.trainsAllGroups(row.id(), user.id()));
+	}
+	private boolean canDelete(SessionRow row) {
+		var user = access.currentUser();
 		return user.hasRole(UserRole.COACH) && row.ownerId() == user.id();
+	}
+	private List<SessionGroup> groups(long sessionId) {
+		return repository.groups(sessionId).getOrDefault(sessionId, List.of());
 	}
 	private ParticipantRow participant(long sessionId, long participantId) {
 		return repository.participants(sessionId).stream().filter(p -> p.id() == participantId)
@@ -348,10 +385,14 @@ public class TestingSessionService {
 		participant(sessionId, attempt.participantId());
 		return attempt;
 	}
-	private AthleteResponse eligibleAthlete(long id) {
+	/** Athletes must belong to the session's groups, so every trainer who can open it may see them. */
+	private AthleteResponse eligibleAthlete(long id, Set<Long> groupIds) {
 		access.requireAthleteWriteAccess(id);
 		AthleteResponse athlete = athletes.getAthlete(id);
 		if (!athlete.active()) throw conflict("Zawodnik jest nieaktywny.");
+		if (!groupIds.isEmpty() && !groupIds.contains(athlete.trainingGroupId())) {
+			throw bad("Zawodnik nie należy do grupy tej sesji.");
+		}
 		return athlete;
 	}
 	private String guestName(String name) {
@@ -391,7 +432,8 @@ public class TestingSessionService {
 					visibleResultId, p.omittedReason(), attempts));
 		}
 		return new Session(row.id(), row.ownerId(), row.ownerName(), row.protocol(), row.testId(), row.date(),
-				row.resultType(), row.target(), row.status(), row.createdAt(), row.completedAt(), participants, canManage(row));
+				row.resultType(), row.target(), row.status(), row.createdAt(), row.completedAt(), groups(row.id()),
+				participants, canManage(row), canDelete(row));
 	}
 	private static ResponseStatusException bad(String detail) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, detail); }
 	private static ResponseStatusException conflict(String detail) { return new ResponseStatusException(HttpStatus.CONFLICT, detail); }

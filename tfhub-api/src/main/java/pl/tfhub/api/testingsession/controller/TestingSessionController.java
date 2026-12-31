@@ -30,6 +30,9 @@ public class TestingSessionController {
 	@PatchMapping("/{id}/date") public Session date(@PathVariable long id, @Valid @RequestBody DateRequest request) {
 		return service.changeDate(id, request.date());
 	}
+	@PutMapping("/{id}/owner") public Session owner(@PathVariable long id, @Valid @RequestBody OwnerRequest request) {
+		return service.changeOwner(id, request.userId());
+	}
 	@PostMapping("/{id}/participants") public Session add(@PathVariable long id, @Valid @RequestBody AddParticipantRequest request) {
 		return service.addParticipant(id, request);
 	}

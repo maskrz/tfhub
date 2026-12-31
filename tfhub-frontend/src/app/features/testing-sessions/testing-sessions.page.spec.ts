@@ -16,7 +16,7 @@ describe('TestingSessionsPage', () => {
 
   beforeEach(() => {
     session = { id: 8, ownerName: 'Coach', protocol: 'CMJ', testId: 1, date: '2026-12-21',
-      status: 'ACTIVE', participantCount: 1, canManage: true };
+      status: 'ACTIVE', participantCount: 1, canManage: true, canDelete: true, groups: [] };
     api = { list: vi.fn(() => of([session])), delete: vi.fn(() => of(undefined)) };
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),

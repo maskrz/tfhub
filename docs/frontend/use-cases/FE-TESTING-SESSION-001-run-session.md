@@ -9,11 +9,12 @@ The rules are in [Testing Sessions with Contact Mat](../../backend/testing-sessi
 | Page | Who | Content |
 | --- | --- | --- |
 | `/testing-sessions` | ADMIN, COACH | List with search, filters and sorting. **Dodaj sesję** only for COACH. |
-| `/testing-sessions/new` | COACH | Date, test, people. `?from=<id>` starts with the people of another session and names those who can no longer be added. |
+| `/testing-sessions/new` | COACH | Date, test, groups, people. `?from=<id>` starts with the people of another session and names those who can no longer be added. |
 | `/testing-sessions/:id` | ADMIN, COACH | Running a session, or its results. |
 
 ## Creating
 
+- The groups come first: only their athletes can be chosen, and **Zaznacz całą grupę** selects all of them. A coach of one group has it chosen already.
 - **Rozpocznij** saves and starts the session. **Zapisz na później** leaves it in preparation.
 - If starting fails after saving, the saved session opens and can be started there.
 - Leaving with unsaved changes asks for confirmation.
@@ -26,6 +27,10 @@ The rules are in [Testing Sessions with Contact Mat](../../backend/testing-sessi
 4. **Następny zawodnik** finishes the person and selects the next one. Without an accepted attempt the button is **Pomiń zawodnika**.
 5. The queue below selects anyone. Its menu contains **Przesuń wyżej**, **Przesuń niżej**, **Pomiń** or **Przywróć do kolejki**, and **Usuń z sesji** for people without attempts.
 6. **Zakończ sesję** shows what will be saved before the coach confirms.
+
+Another trainer of the same groups can continue the session. After a conflict, and when the page becomes visible again, its current state is loaded.
+
+Administrators have **Zmień prowadzącego**, which gives the session to another active trainer.
 
 An ended session shows only the results table and **Nowa sesja z tymi zawodnikami**. People who cannot manage the session see the queue and the results without actions.
 

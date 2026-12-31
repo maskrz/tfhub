@@ -48,14 +48,14 @@
         <tbody>
           @for (item of visibleSessions(); track item.id) {
             <tr>
-              <td data-label="Test"><a class="session-link" [routerLink]="['/testing-sessions', item.id]"><strong>{{ sessionTestName(item) }}</strong></a><span class="session-protocol">{{ item.protocol }}</span></td>
+              <td data-label="Test"><a class="session-link" [routerLink]="['/testing-sessions', item.id]"><strong>{{ sessionTestName(item) }}</strong></a><span class="session-protocol">{{ item.protocol }}@if (item.groups.length) { · {{ groupNames(item) }} }</span></td>
               <td data-label="Data">{{ formatDate(item.date) }}</td>
               <td data-label="Trener">{{ item.ownerName }}</td>
               <td data-label="Liczba uczestników">{{ item.participantCount }}</td>
               <td data-label="Status"><span class="status-badge" [class.status-badge--completed]="item.status === 'COMPLETED'">{{ statusLabel(item.status) }}</span></td>
               <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
                 <a class="button button--secondary" [routerLink]="['/testing-sessions', item.id]" [attr.aria-label]="'Otwórz sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)">Otwórz</a>
-                @if (item.canManage) {
+                @if (item.canDelete) {
                 <button class="icon-button delete-session-button" type="button" title="Usuń" [attr.aria-label]="'Usuń sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
                   <app-trash-icon />
                 </button>
