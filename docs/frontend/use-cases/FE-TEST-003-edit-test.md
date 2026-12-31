@@ -80,7 +80,7 @@ Business Rules
 
 Activation and deactivation are performed by the separate status action in each Test Management table row, not through this form.
 
-The form contains name, unit, category, higher-is-better and optional "Kod testu specyficznego". The active status remains unchanged by the update request.
+The form contains name, category, unit, higher-is-better and optional "Protokół maty". Changing the category fills in its unit. The active status remains unchanged by the update request.
 
 Existing backend rules concerning changes to tests with associated results must be respected.
 

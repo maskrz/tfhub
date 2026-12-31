@@ -35,15 +35,15 @@ The administrator opens "Testy" in the main navigation and selects the "Definicj
    - Subtitle: "Zarządzaj testami sportowymi"
    - Search input with a search icon
    - Category filter with "Wszystkie kategorie", "Czas", "Dystans", and "Prędkość"
-   - Toggle: "Pokaż nieaktywne"
+   - Status filter with "Wszystkie statusy", "Aktywne" and "Nieaktywne"; category and status are behind "Filtry (n)"
    - Test table
 5. The table displays the tests matching the current search and filter criteria.
-6. Each row displays the test name, Polish category label, and the actions:
+6. Each row displays the test name, Polish category label, unit, whether a higher or lower result is better, the mat protocol, and the actions:
    - "Edytuj"
    - A status switch showing "Aktywny" or "Nieaktywny"
 7. The user can enter text in the search field to narrow down the locally stored tests by name.
-8. The user can enable "Pokaż nieaktywne" to include inactive tests; this filtering is local.
-9. The user can disable the toggle to return to displaying active tests only; this filtering is local.
+8. The user can choose "Wszystkie statusy" to include inactive tests, or "Nieaktywne" to see only them; this filtering is local.
+9. The user can choose "Aktywne" to return to displaying active tests only; this filtering is local.
 10. The user can filter locally by category; category filtering works together with search and active status.
 11. The user can sort by name or category by selecting the respective table header. Selecting the active header reverses its direction; selecting the other header sorts it ascending.
 12. The user can select "Edytuj" to open the shared modal in EDIT mode (FE-TEST-003).
@@ -52,7 +52,7 @@ The administrator opens "Testy" in the main navigation and selects the "Definicj
 ## 6. Business and UI rules
 
 - Only active tests are displayed by default.
-- Inactive tests are displayed only when "Pokaż nieaktywne" is enabled.
+- Inactive tests are displayed only when the status filter is "Wszystkie statusy" or "Nieaktywne".
 - Search and inactive-test filtering must work together.
 - Category filtering works with search and inactive-test filtering.
 - Name and category headers sort locally, with name ascending as the default.
@@ -60,7 +60,7 @@ The administrator opens "Testy" in the main navigation and selects the "Definicj
 - Search must not change the active/inactive filter state.
 - Inactive tests must have a subtle light-red row background.
 - Active tests use the standard table background.
-- The table displays the test name, Polish category label and its actions; no category or status subtitle is shown below the name.
+- The table displays the test name, Polish category label, unit, better direction, mat protocol and actions; no category or status subtitle is shown below the name.
 - Each row has exactly two controls: the status switch followed by the secondary "Edytuj" button.
 - The status switch communicates the current state visually, through its visible "Aktywny"/"Nieaktywny" label, and through accessible switch state.
 - Status changes are independent of the create/edit form and change no test definition fields.
@@ -112,8 +112,8 @@ Follow the authentication and session-handling rules in `docs/security.md` and t
 - [x] The view is rendered inside the shared application shell.
 - [x] The list is retrieved using the existing backend API.
 - [x] Only active tests are displayed by default.
-- [x] Enabling "Pokaż nieaktywne" includes inactive tests.
-- [x] Disabling the toggle hides inactive tests again.
+- [x] Choosing "Wszystkie statusy" includes inactive tests.
+- [x] Choosing "Aktywne" hides inactive tests again.
 - [x] Search filters tests by name.
 - [x] Search and inactive filtering work together.
 - [x] Category filtering works with search and inactive filtering.
@@ -130,9 +130,9 @@ Follow the authentication and session-handling rules in `docs/security.md` and t
 ## 11. Implementation notes
 
 - The backend does not expose a collection `GET /api/tests`. The page uses the existing `POST /api/tests/search` endpoint once with an empty `TestSearchRequest`; the backend returns all tests, active and inactive, when no effective criteria are supplied.
-- The complete response is stored separately in frontend state. The visible list is derived locally from that data and the current search text and inactive toggle.
-- Name matching is case-insensitive and trims leading and trailing whitespace. The default status filter displays only active tests; enabling "Pokaż nieaktywne" includes both statuses.
-- Typing, clearing the search, and changing the inactive toggle do not trigger additional API requests.
+- The complete response is stored separately in frontend state. The visible list is derived locally from that data and the current search text, category and status.
+- Name matching is case-insensitive and trims leading and trailing whitespace. The default status filter displays only active tests; "Wszystkie statusy" includes both.
+- Typing, clearing the search, and changing the filters do not trigger additional API requests.
 - Responses use the existing `TestResponse` fields. The active status is retained for local filtering, row styling and the status switch state. Categories display localized labels in the table and filter.
 - The Angular HttpClient XSRF configuration uses the documented `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header. Authentication itself remains planned; HTTP 401 and 403 errors are displayed as session/access errors without implementing a separate authentication flow here.
 - Status changes use `PATCH /api/tests/{id}/status` with `ChangeTestStatusRequest`; the returned `TestResponse` replaces the item in the local collection.

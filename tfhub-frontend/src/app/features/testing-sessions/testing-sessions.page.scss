@@ -4,12 +4,6 @@
 }
 .page-heading h1 { color: #141c2b; font-size: var(--heading-page-size); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; margin: 0 0 .4rem; }
 .page-heading { margin-bottom: var(--space-3); min-height: 2.9rem; }
-.list-filters { align-items: end; display: grid; gap: 1rem; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 1.7rem; }
-.list-filters > .filter-field { min-width: 0; }
-.search-filter { grid-column: span 2; }
-.search-field { gap: .8rem; }
-.search-field svg { fill: none; flex: 0 0 1.5rem; height: 1.5rem; stroke: #536078; stroke-linecap: round; stroke-width: 1.8; width: 1.5rem; }
-.search-field input { background: transparent; border: 0; font: inherit; height: 100%; min-width: 0; outline: 0; padding: 0; width: 100%; }
 .feedback { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); color: #526078; margin: 0; padding: 2rem; }
 .feedback.success { background: #edf8f0; border-color: #b8dfc3; color: #236b3a; margin-bottom: 1rem; }
 .session-list { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); overflow-x: auto; }
@@ -67,15 +61,9 @@ th, td { border-bottom: 1px solid var(--surface-border); padding: .8rem; vertica
 .attempt { display: block; margin: .25rem 0; }
 .athlete-link { background: none; border: 0; color: var(--brand-primary); cursor: pointer; font: inherit; font-weight: 600; padding: .25rem; text-align: left; }
 .error { color: var(--button-danger); }
-@media (max-width: 1000px) {
-  .list-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .search-filter { grid-column: 1 / -1; }
-}
 @media (max-width: 760px) {
   .page-heading { margin-bottom: var(--space-3); }
   .new-session { justify-content: center; width: 100%; }
-  .list-filters { gap: .75rem; grid-template-columns: minmax(0, 1fr); }
-  .search-filter { grid-column: 1; }
   .session-list { background: transparent; border: 0; border-radius: 0; overflow: visible; }
   .session-list table, .session-list tbody { display: block; min-width: 0; }
   .session-list thead { display: none; }

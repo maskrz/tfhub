@@ -210,6 +210,10 @@ button, input { font: inherit; }
   font-weight: 600;
 }
 
+/* A from-to pair of fields in app-filter-bar. */
+.filter-range { display: flex; gap: .6rem; min-width: 0; }
+.filter-range .filter-field { flex: 1; min-width: 0; }
+
 .button {
   align-items: center;
   border: 1px solid transparent;

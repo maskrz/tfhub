@@ -17,11 +17,21 @@ import { hasRole } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 import { formatDate, formatValue } from '../../shared/format';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
 
+/** Results of one test on one day. */
+interface ResultGroup {
+  key: string;
+  date: string;
+  testName: string;
+  results: ResultRow[];
+}
+
 @Component({
   imports: [
+    FilterBarComponent,
     TestTabsComponent,
     TrashIconComponent,
     RouterLink,
@@ -65,25 +75,44 @@ export class ResultsPage implements OnInit {
     const fromDate = this.fromDate();
     const toDate = this.toDate();
     const type = this.selectedType();
-    const direction = this.sortDirection() === 'asc' ? 1 : -1;
 
-    return this.allResults()
-      .filter((result) => {
-        if (athleteId && result.athleteId !== Number(athleteId)) return false;
-        if (testId && result.testId !== Number(testId)) return false;
-        if (fromDate && result.resultDate < fromDate) return false;
-        if (toDate && result.resultDate > toDate) return false;
-        if (type && result.type !== type) return false;
+    return this.allResults().filter((result) => {
+      if (athleteId && result.athleteId !== Number(athleteId)) return false;
+      if (testId && result.testId !== Number(testId)) return false;
+      if (fromDate && result.resultDate < fromDate) return false;
+      if (toDate && result.resultDate > toDate) return false;
+      if (type && result.type !== type) return false;
 
-        const searchableText = `${result.athleteName} ${result.testName}`.toLocaleLowerCase('pl-PL');
-        return terms.every((term) => searchableText.includes(term));
-      })
-      .sort((left, right) => {
-        const dateComparison = left.resultDate.localeCompare(right.resultDate);
-        if (dateComparison !== 0) return dateComparison * direction;
-        return (left.id - right.id) * direction;
-      });
+      const searchableText = `${result.athleteName} ${result.testName}`.toLocaleLowerCase('pl-PL');
+      return terms.every((term) => searchableText.includes(term));
+    });
   });
+  /** Days in the chosen order, tests of one day by name, and the best result of a test first. */
+  readonly resultGroups = computed(() => {
+    const groups = new Map<string, ResultGroup>();
+    for (const result of this.visibleResults()) {
+      const key = `${result.resultDate}-${result.testId}`;
+      const group = groups.get(key);
+      if (group) group.results.push(result);
+      else groups.set(key, { key, date: result.resultDate, testName: result.testName, results: [result] });
+    }
+    const higherIsBetter = new Map(this.tests().map((test) => [test.id, test.higherIsBetter]));
+    for (const { results } of groups.values()) {
+      // Coaches do not receive inactive tests; for those only a time is better when lower.
+      const direction = (higherIsBetter.get(results[0].testId) ?? results[0].unit !== 's') ? -1 : 1;
+      results.sort((left, right) => (left.value - right.value) * direction
+        || left.athleteName.localeCompare(right.athleteName, 'pl')
+        || right.id - left.id);
+    }
+    const dateDirection = this.sortDirection() === 'asc' ? 1 : -1;
+    return [...groups.values()].sort((left, right) =>
+      left.date.localeCompare(right.date) * dateDirection
+      || left.testName.localeCompare(right.testName, 'pl', { numeric: true }));
+  });
+  readonly canEditVisible = computed(() => this.visibleResults().some((result) => result.canEdit));
+  readonly activeFilterCount = computed(() => [
+    this.selectedAthleteId(), this.selectedTestId(), this.fromDate() || this.toDate(), this.selectedType(),
+  ].filter(Boolean).length);
 
   private readonly api = inject(ResultsApiService);
   private readonly athletesApi = inject(AthletesApiService);
@@ -94,13 +123,6 @@ export class ResultsPage implements OnInit {
 
   ngOnInit(): void {
     this.loadResults();
-  }
-
-  onSearchInput(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      this.query.set(input.value);
-    }
   }
 
   onAthleteChange(event: Event): void {
@@ -162,11 +184,7 @@ export class ResultsPage implements OnInit {
   hasActiveFilters(): boolean {
     return Boolean(
       this.query().trim() ||
-      this.selectedAthleteId() ||
-      this.selectedTestId() ||
-      this.fromDate() ||
-      this.toDate() ||
-      this.selectedType() ||
+      this.activeFilterCount() > 0 ||
       this.selectedGroupIds().length > 0,
     );
   }
@@ -237,7 +255,7 @@ export class ResultsPage implements OnInit {
     const rows = this.joinResults(response.results, this.athletes()).filter((row) => this.inSelectedGroups(row));
     this.allResults.update((current) => [...current, ...rows]);
     this.isMultipleCreateFormOpen.set(false);
-    this.successMessage.set(this.multipleResultsSuccessMessage(response.createdCount));
+    this.successMessage.set(`Dodano ${this.resultCountLabel(response.createdCount)}.`);
   }
 
   private inSelectedGroups(result: ResultResponse): boolean {
@@ -247,7 +265,7 @@ export class ResultsPage implements OnInit {
     return groupId != null && groupIds.includes(groupId);
   }
 
-  private multipleResultsSuccessMessage(count: number): string {
+  resultCountLabel(count: number): string {
     const lastTwoDigits = count % 100;
     const lastDigit = count % 10;
     let noun = 'wyników';
@@ -256,7 +274,7 @@ export class ResultsPage implements OnInit {
     } else if (lastTwoDigits < 12 || lastTwoDigits > 14) {
       if (lastDigit >= 2 && lastDigit <= 4) noun = 'wyniki';
     }
-    return `Dodano ${count} ${noun}.`;
+    return `${count} ${noun}`;
   }
 
   private loadResults(): void {

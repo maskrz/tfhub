@@ -21,16 +21,6 @@ h1 {
   line-height: 1.05;
   margin: 0;
 }
-.filters {
-  align-items: end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0 0 1.5rem;
-}
-.username-filter { flex: 1 1 17rem; }
-.filter-field { display: grid; flex: 0 1 14rem; gap: .35rem; min-width: 10rem; }
-.filter-field > span { color: #59667e; font-size: .85rem; font-weight: 600; }
 .feedback {
   background: #fff;
   border: 1px solid #d8deea;
@@ -78,9 +68,6 @@ td strong { font-size: 1rem; font-weight: 650; }
 .action-cell .button { font-size: .86rem; min-height: 2.75rem; padding: .4rem .7rem; }
 
 @media (max-width: 850px) {
-  .filters { align-items: stretch; }
-  .filter-field { flex: 1 1 12rem; }
-  .username-filter { flex-basis: 100%; }
   .table-surface { background: transparent; border: 0; border-radius: 0; overflow: visible; }
   table, tbody { display: block; }
   thead { clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; }

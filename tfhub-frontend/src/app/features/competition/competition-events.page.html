@@ -4,27 +4,9 @@
     <button type="button" class="button button--primary" (click)="openCreate()">Dodaj konkurencję</button>
   </div>
 
-  <div class="filters">
-    <label class="filter-field search-filter">
-      <span>Szukaj konkurencji</span>
-      <span class="search-field field-control-shell">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8"></circle>
-          <path d="m16 16 5 5"></path>
-        </svg>
-        <input class="field-control__search" type="search" aria-label="Szukaj konkurencji"
-          placeholder="Szukaj konkurencji..." [value]="query()" (input)="onSearchInput($event)" />
-      </span>
-    </label>
-    <div class="filter-field inactive-filter">
-      <span id="inactive-filter-label">Pokaż nieaktywne</span>
-      <label class="inactive-toggle">
-        <input type="checkbox" aria-labelledby="inactive-filter-label"
-          [checked]="showInactive()" (change)="onInactiveToggle($event)" />
-        <span class="switch" aria-hidden="true"></span>
-      </label>
-    </div>
-  </div>
+  <app-filter-bar searchLabel="Szukaj konkurencji" [(query)]="query" [activeCount]="statusFilter() === 'true' ? 0 : 1">
+    <app-status-filter [(value)]="statusFilter" />
+  </app-filter-bar>
 
   @if (statusError(); as message) {
     <p class="feedback error status-error" role="alert">{{ message }}</p>

@@ -21,9 +21,10 @@
     <p class="feedback success" role="status" aria-live="polite">{{ message }}</p>
   }
 
-  <div class="filters" aria-label="Filtry wyników">
+  <app-filter-bar searchLabel="Szukaj zawodnika lub testu" [(query)]="query"
+    [activeCount]="activeFilterCount()" [groupActive]="selectedGroupIds().length > 0">
     @if (groups().length > 0) {
-      <div class="filter-field group-filter">
+      <div filterGroup class="filter-field">
         <span>Grupy treningowe</span>
         <app-multi-select-dropdown
           [options]="groups()"
@@ -35,24 +36,6 @@
         />
       </div>
     }
-
-    <label class="filter-field search-filter">
-      <span>Szukaj</span>
-      <span class="search-field field-control-shell">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8"></circle>
-          <path d="m16 16 5 5"></path>
-        </svg>
-        <input
-          class="field-control__search"
-          type="search"
-          aria-label="Szukaj zawodnika lub testu"
-          placeholder="Szukaj zawodnika lub testu..."
-          [value]="query()"
-          (input)="onSearchInput($event)"
-        />
-      </span>
-    </label>
 
     <label class="filter-field">
       <span>Zawodnik</span>
@@ -76,7 +59,7 @@
       </select>
     </label>
 
-    <div class="date-filter" role="group" aria-label="Filtruj według daty">
+    <div class="filter-range" role="group" aria-label="Filtruj według daty">
       <label class="filter-field">
         <span>Od</span>
         <input class="field-control" type="date" aria-label="Data od" [value]="fromDate()" (input)="onDateChange($event, 'from')" />
@@ -95,7 +78,7 @@
         <option value="COMPETITION">Zawody</option>
       </select>
     </label>
-  </div>
+  </app-filter-bar>
 
   @if (loading()) {
     <p class="feedback" role="status">Ładowanie wyników...</p>
@@ -113,57 +96,58 @@
       </p>
     </div>
   } @else {
+    <button type="button" class="sort-button" (click)="toggleDateSort()">
+      {{ sortDirection() === 'desc' ? 'Od najnowszych' : 'Od najstarszych' }}
+      <span class="sort-indicator" aria-hidden="true">{{ sortDirection() === 'desc' ? '↓' : '↑' }}</span>
+    </button>
     <div class="table-surface">
       <table>
         <thead>
           <tr>
-            <th scope="col" [attr.aria-sort]="sortDirection() === 'desc' ? 'descending' : 'ascending'">
-              <button type="button" class="sort-button" (click)="toggleDateSort()">
-                Data
-                <span class="sort-indicator active" aria-hidden="true">{{ sortDirection() === 'desc' ? '↓' : '↑' }}</span>
-              </button>
-            </th>
             <th scope="col">Zawodnik</th>
-            <th scope="col">Test</th>
             <th scope="col">Wynik</th>
             <th scope="col">Rodzaj</th>
-            <th scope="col" aria-label="Akcja"></th>
+            @if (canEditVisible()) { <th scope="col" aria-label="Akcje"></th> }
           </tr>
         </thead>
-        <tbody>
-          @for (result of visibleResults(); track result.id) {
-            <tr>
-              <td data-label="Data">{{ formatDate(result.resultDate) }}</td>
-              <td data-label="Zawodnik">
-                <a class="athlete-profile-link" [routerLink]="['/athletes', result.athleteId]">
-                  <strong>{{ result.athleteName }}</strong>
-                </a>
-              </td>
-              <td data-label="Test">{{ result.testName }}</td>
-              <td data-label="Wynik">{{ formatValue(result.value, result.unit) }} {{ result.unit }}</td>
-              <td data-label="Rodzaj">{{ resultTypeLabel(result.type) }}</td>
-              <td data-label="Akcje" class="action-cell">
-                @if (result.canEdit) {
-                <button
-                  type="button"
-                  class="button button--secondary"
-                  [attr.aria-label]="'Edytuj wynik: ' + result.athleteName + ', ' + result.testName"
-                  (click)="openEditForm(result)"
-                >
-                  Edytuj
-                </button>
-                <button
-                  type="button"
-                  class="icon-button"
-                  title="Usuń"
-                  [attr.aria-label]="'Usuń wynik: ' + result.athleteName + ', ' + result.testName"
-                  (click)="openDeleteConfirmation(result)"
-                ><app-trash-icon /></button>
-                }
-              </td>
+        @for (group of resultGroups(); track group.key) {
+          <tbody>
+            <tr class="group-row">
+              <th scope="rowgroup" [attr.colspan]="canEditVisible() ? 4 : 3">
+                <span class="group-heading">
+                  <span>{{ formatDate(group.date) }}</span>
+                  <strong>{{ group.testName }}</strong>
+                  <span class="group-count">{{ resultCountLabel(group.results.length) }}</span>
+                </span>
+              </th>
             </tr>
-          }
-        </tbody>
+            @for (result of group.results; track result.id) {
+              <tr class="result-row">
+                <td class="athlete-cell">
+                  <a class="athlete-profile-link" [routerLink]="['/athletes', result.athleteId]">
+                    <strong>{{ result.athleteName }}</strong>
+                  </a>
+                </td>
+                <td class="value-cell">{{ formatValue(result.value, result.unit) }} {{ result.unit }}</td>
+                <td class="type-cell">{{ resultTypeLabel(result.type) }}</td>
+                @if (canEditVisible()) {
+                  <td class="action-cell">
+                    @if (result.canEdit) {
+                      <div class="row-actions">
+                        <button type="button" class="button button--secondary"
+                          [attr.aria-label]="'Edytuj wynik: ' + result.athleteName + ', ' + result.testName"
+                          (click)="openEditForm(result)">Edytuj</button>
+                        <button type="button" class="icon-button" title="Usuń"
+                          [attr.aria-label]="'Usuń wynik: ' + result.athleteName + ', ' + result.testName"
+                          (click)="openDeleteConfirmation(result)"><app-trash-icon /></button>
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        }
       </table>
     </div>
   }

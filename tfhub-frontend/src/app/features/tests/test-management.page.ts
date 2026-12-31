@@ -6,9 +6,11 @@ import { TestCategory, TestResponse } from './test.model';
 import { TestsApiService } from './tests-api.service';
 import { TestFormModalComponent } from './test-form-modal.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
+import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
 
 @Component({
-  imports: [TestFormModalComponent, TestTabsComponent],
+  imports: [FilterBarComponent, StatusFilterComponent, TestFormModalComponent, TestTabsComponent],
   selector: 'app-test-management-page',
   styleUrl: './test-management.page.scss',
   templateUrl: './test-management.page.html',
@@ -18,7 +20,7 @@ export class TestManagementPage implements OnInit {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly query = signal('');
-  readonly showInactive = signal(false);
+  readonly statusFilter = signal<ActiveFilter>('true');
   readonly selectedCategory = signal<TestCategory | ''>('');
   readonly sortColumn = signal<'name' | 'category'>('name');
   readonly sortDirection = signal<'asc' | 'desc'>('asc');
@@ -27,13 +29,15 @@ export class TestManagementPage implements OnInit {
   readonly isFormOpen = signal(false);
   readonly statusUpdatingId = signal<number | null>(null);
   readonly statusError = signal<string | null>(null);
+  readonly activeFilterCount = computed(() =>
+    [this.selectedCategory(), this.statusFilter() !== 'true'].filter(Boolean).length);
   readonly visibleTests = computed(() => {
     const query = this.query().trim().toLowerCase();
     const category = this.selectedCategory();
     const direction = this.sortDirection() === 'asc' ? 1 : -1;
     return this.allTests().filter(
       (test) =>
-        (this.showInactive() || test.active) &&
+        matchesActiveFilter(this.statusFilter(), test.active) &&
         (!query || test.name.toLowerCase().includes(query)) &&
         (!category || test.category === category),
     ).sort((left, right) => {
@@ -52,20 +56,6 @@ export class TestManagementPage implements OnInit {
 
   ngOnInit(): void {
     this.loadTests();
-  }
-
-  onSearchInput(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      this.query.set(input.value);
-    }
-  }
-
-  onInactiveToggle(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      this.showInactive.set(input.checked);
-    }
   }
 
   onCategoryChange(event: Event): void {
@@ -154,7 +144,7 @@ export class TestManagementPage implements OnInit {
   }
 
   get hasSearchQuery(): boolean {
-    return this.query().trim().length > 0;
+    return this.query().trim().length > 0 || this.activeFilterCount() > 0;
   }
 
   private loadTests(): void {

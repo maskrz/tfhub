@@ -86,6 +86,12 @@ export class TestFormComponent {
     return this.serverFieldErrors()[field] ?? null;
   }
 
+  /** A category has only one unit, so choosing it fills the unit in. */
+  fillUnit(): void {
+    const category = this.form.controls.category.value;
+    if (this.isTestCategory(category)) this.form.controls.unit.setValue(categoryUnits[category]);
+  }
+
   submit(): void {
     this.errorMessage.set(null);
     this.serverFieldErrors.set({});

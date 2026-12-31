@@ -295,7 +295,7 @@ The **Wyniki zawodów** section is initially collapsed and can be expanded or co
 
 Provide immediate, combinable filters for discipline and season (year together with indoor/outdoor classification). Include results with missing season metadata as explicit options. Populate filter choices from the athlete's loaded results and provide a clear-filters action and a distinct empty-filtered-results message.
 
-The ADMIN competition-event catalog is accessible from the “Zarządzanie” menu. Its list follows the test-management layout, with local name search, an inactive filter, sorting, a status switch and an edit action.
+The ADMIN competition-event catalog is accessible from the “Zarządzanie” menu. Its list follows the test-management layout, with local name search, a status filter, sorting, a status switch and an edit action.
 
 ADMIN and coaches of the athlete's group can create, edit, or delete competition results and trigger PZLA synchronization. They enter an optional digits-only PZLA athlete ID in the athlete edit form. Replacing an existing ID requires confirmation, because it deletes the results imported so far; adding or clearing the ID deletes nothing. Editing or deleting a result with source PZLA shows a warning that the next synchronization covering its season undoes the change. Provide **Aktualny sezon** and **Pełna dostępna historia** synchronization modes, latest-attempt status/error, and last successful synchronization timestamp. ATHLETE can read only their own competition results; COACH reads only results for athletes in assigned groups.
 

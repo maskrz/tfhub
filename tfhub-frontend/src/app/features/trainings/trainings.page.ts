@@ -6,6 +6,7 @@ import { EMPTY, Subscription, catchError, finalize, take } from 'rxjs';
 import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/multi-select-dropdown.component';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { RowMenuComponent } from '../../shared/row-menu.component';
 import { formatDate } from '../../shared/format';
 import { TrainingListItem, TrainingStatus, TrainingType } from './training.model';
@@ -33,6 +34,7 @@ function currentMonthKey(): string {
 
 @Component({
   imports: [
+    FilterBarComponent,
     MultiSelectDropdownComponent,
     TrainingCalendarComponent,
     RouterLink,
@@ -146,6 +148,10 @@ export class TrainingsPage implements OnInit {
         return leftValue.localeCompare(rightValue, 'pl', { sensitivity: 'base', numeric: true }) * direction;
       });
   });
+  /** The calendar does not use the date range. */
+  readonly activeFilterCount = computed(() => [
+    this.view() === 'list' && (this.trainingDateFrom() || this.trainingDateTo()), this.statusFilter(), this.trainingTypeFilter(),
+  ].filter(Boolean).length);
   readonly selectableTrainings = computed(() =>
     this.loading() || this.errorMessage() ? [] : this.visibleTrainings(),
   );
@@ -229,13 +235,6 @@ export class TrainingsPage implements OnInit {
       return 'Zaznaczono zbyt dużo treningów. Eksport może objąć najwyżej 100 treningów i 1 MiB danych.';
     }
     return 'Nie udało się wyeksportować zaznaczonych treningów.';
-  }
-
-  onSearchInput(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      this.query.set(input.value);
-    }
   }
 
   onGroupIdsChange(groupIds: number[]): void {

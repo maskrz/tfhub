@@ -33,29 +33,10 @@
       (click)="setView('calendar')">Kalendarz</button>
   </div>
 
-  <div class="filters">
-    @if (view() === 'list') {
-      <label class="filter-field search-filter">
-        <span>Szukaj treningu</span>
-        <span class="search-field field-control-shell">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="6.8"></circle>
-            <path d="m16 16 5 5"></path>
-          </svg>
-          <input
-            class="field-control__search"
-            type="search"
-            aria-label="Szukaj treningu"
-            placeholder="Szukaj treningu..."
-            [value]="query()"
-            (input)="onSearchInput($event)"
-          />
-        </span>
-      </label>
-    }
-
+  <app-filter-bar [searchLabel]="view() === 'list' ? 'Szukaj treningu' : undefined" [(query)]="query"
+    [activeCount]="activeFilterCount()" [groupActive]="selectedGroupIds().length > 0">
     @if (hasStaffView) {
-    <div class="filter-field group-filter">
+    <div filterGroup class="filter-field">
       <span>Grupa treningowa</span>
       <app-multi-select-dropdown
         [options]="groupOptions()"
@@ -69,7 +50,7 @@
     }
 
     @if (view() === 'list') {
-      <div class="date-range">
+      <div class="filter-range" role="group" aria-label="Filtruj według daty">
         <label class="filter-field">
           <span>Od</span>
           <input
@@ -93,7 +74,7 @@
       </div>
     }
 
-    <label class="filter-field status-filter">
+    <label class="filter-field">
       <span>Status</span>
       <select
         class="field-control select-with-arrow"
@@ -108,7 +89,7 @@
     </label>
 
     @if (hasStaffView) {
-    <label class="filter-field type-filter">
+    <label class="filter-field">
       <span>Rodzaj treningu</span>
       <select
         class="field-control select-with-arrow"
@@ -122,7 +103,7 @@
       </select>
     </label>
     }
-  </div>
+  </app-filter-bar>
 
   @if (view() === 'list') {
   @if (importsLoading() && imports().length === 0) {

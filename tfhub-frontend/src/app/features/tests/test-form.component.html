@@ -23,6 +23,26 @@
   </div>
 
   <div class="field">
+    <label for="test-category">Kategoria <span aria-hidden="true">*</span></label>
+    <select
+      id="test-category"
+      class="field-control select-with-arrow"
+      formControlName="category"
+      (change)="fillUnit()"
+      [attr.aria-invalid]="fieldError('category') ? 'true' : null"
+      aria-describedby="test-category-error"
+    >
+      <option value="" disabled>Wybierz kategorię</option>
+      <option value="TIME">Czas</option>
+      <option value="DISTANCE">Dystans</option>
+      <option value="SPEED">Prędkość</option>
+    </select>
+    @if (fieldError('category'); as message) {
+      <span class="field-error" id="test-category-error">{{ message }}</span>
+    }
+  </div>
+
+  <div class="field">
     <label for="test-unit">Jednostka <span aria-hidden="true">*</span></label>
     <select
       id="test-unit"
@@ -38,25 +58,6 @@
     </select>
     @if (fieldError('unit'); as message) {
       <span class="field-error" id="test-unit-error">{{ message }}</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="test-category">Kategoria <span aria-hidden="true">*</span></label>
-    <select
-      id="test-category"
-      class="field-control select-with-arrow"
-      formControlName="category"
-      [attr.aria-invalid]="fieldError('category') ? 'true' : null"
-      aria-describedby="test-category-error"
-    >
-      <option value="" disabled>Wybierz kategorię</option>
-      <option value="TIME">Czas</option>
-      <option value="DISTANCE">Dystans</option>
-      <option value="SPEED">Prędkość</option>
-    </select>
-    @if (fieldError('category'); as message) {
-      <span class="field-error" id="test-category-error">{{ message }}</span>
     }
   </div>
 

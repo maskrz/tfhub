@@ -12,9 +12,11 @@ import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/mu
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { CompetitionApiService } from '../competition/competition-api.service';
 import { CompetitionSyncMode, CompetitionSyncStatus, GroupCompetitionSyncResponse } from '../competition/competition.model';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
+import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
 
 @Component({
-  imports: [AthleteFormModalComponent, MultiSelectDropdownComponent, RouterLink],
+  imports: [FilterBarComponent, StatusFilterComponent, AthleteFormModalComponent, MultiSelectDropdownComponent, RouterLink],
   selector: 'app-athletes-page',
   styleUrl: './athletes.page.scss',
   templateUrl: './athletes.page.html',
@@ -24,7 +26,7 @@ export class AthletesPage implements OnInit {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly query = signal('');
-  readonly showInactive = signal(false);
+  readonly statusFilter = signal<ActiveFilter>('true');
   readonly selectedGender = signal<Gender | ''>('');
   readonly selectedGroupIds = signal<number[]>([]);
   readonly groups = signal<TrainingGroup[]>([]);
@@ -45,6 +47,9 @@ export class AthletesPage implements OnInit {
   readonly groupSyncError = signal<string | null>(null);
   readonly groupSyncStatuses = signal<CompetitionSyncStatus[]>([]);
   readonly groupSyncSkipped = signal<GroupCompetitionSyncResponse['skipped']>([]);
+  readonly activeFilterCount = computed(() => [
+    this.selectedGender(), this.birthYearFrom() || this.birthYearTo(), this.statusFilter() !== 'true',
+  ].filter(Boolean).length);
   readonly visibleAthletes = computed(() => {
     const terms = this.query().trim().toLowerCase().split(/\s+/).filter(Boolean);
     const gender = this.selectedGender();
@@ -54,7 +59,7 @@ export class AthletesPage implements OnInit {
     const direction = this.sortDirection() === 'asc' ? 1 : -1;
 
     return this.allAthletes().filter((athlete) => {
-      if (!this.showInactive() && !athlete.active) return false;
+      if (!matchesActiveFilter(this.statusFilter(), athlete.active)) return false;
       if (gender && athlete.gender !== gender) return false;
       if (selectedGroupIds.length > 0) {
         const groupMatches = athlete.trainingGroupId === null || athlete.trainingGroupId === undefined
@@ -105,20 +110,6 @@ export class AthletesPage implements OnInit {
   ngOnInit(): void {
     this.loadAthletes();
     this.loadGroups();
-  }
-
-  onSearchInput(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      this.query.set(input.value);
-    }
-  }
-
-  onInactiveToggle(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      this.showInactive.set(input.checked);
-    }
   }
 
   onGenderChange(event: Event): void {

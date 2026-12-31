@@ -32,16 +32,16 @@ Page heading:
 
 The main element should be a table displaying results.
 
-### Table columns
+### Grouping and columns
 
-Use this exact order:
+Results are grouped by date and test. Each group has a heading with the date, the test name and the number of results, and rows with:
 
-1. **Data** – result date.
-2. **Zawodnik** – athlete's first and last name.
-3. **Test** – test name.
-4. **Wynik** – numeric value followed by its unit.
-5. **Rodzaj** – result type.
-6. **Akcje** – Edit and Delete actions.
+1. **Zawodnik** – athlete's first and last name.
+2. **Wynik** – numeric value followed by its unit.
+3. **Rodzaj** – result type.
+4. **Akcje** – Edit and Delete actions; the column is left out when the user cannot edit any visible result.
+
+Inside a group the best result is first. Whether higher is better comes from the test definition; coaches do not receive inactive tests, so for those a lower value is better only when the unit is seconds. Equal results are ordered by athlete name.
 
 Display numeric values consistently, respecting the precision returned by the backend. Use Polish locale formatting where appropriate.
 
@@ -49,7 +49,7 @@ Translate result types:
 - `TRAINING` → `Trening`
 - `COMPETITION` → `Zawody`
 
-The default sorting should be by date, newest first.
+The default order is by date, newest first, and tests of one day by name. **Od najnowszych / Od najstarszych** above the list reverses the dates. There is no sorting by athlete across all results.
 
 Historical results must remain visible even if the associated athlete or test is currently inactive. Do not filter them out based on current active status.
 
@@ -188,9 +188,9 @@ The Results view is available at `/results`, as the first tab of **Testy** in th
 
 The result response contains the test name and unit, because coaches receive only active tests from the test search. Athlete names are joined by ID in the frontend. Filter options come from the two search endpoints; tests that appear only in results are added as inactive. Results are not removed when the athlete or test is inactive.
 
-Search across athlete and test names, athlete and test selection, inclusive date bounds, result type, and date sorting are all applied locally. Date sorting defaults to newest first, with descending result ID as the tie-breaker. Changing any filter, clearing filters, or changing sort direction does not make additional API requests.
+Search across athlete and test names, athlete and test selection, inclusive date bounds, result type, and date sorting are all applied locally. Date sorting defaults to newest first. Changing any filter, clearing filters, or changing sort direction does not make additional API requests.
 
-The table displays the date, athlete, test, numeric value with the test unit, translated result type, and actions. Date-only values are formatted in the Polish locale; numeric values use Polish formatting with up to three fraction digits. On small screens, rows are presented as cards.
+The search and the group filter are always visible on a computer; the other filters are behind "Filtry (n)". A phone shows only the search. The table displays a heading with the date and test of each group, and the athlete, numeric value with the test unit, translated result type, and actions in its rows. Date-only values are formatted in the Polish locale; numeric values use Polish formatting with up to three fraction digits. On small screens, each group is one card.
 
 The actions column has a visually blank header, matching the Tests and Athletes tables; its header retains an accessible name.
 

@@ -182,6 +182,7 @@ describe('TrainingsPage', () => {
     expect(api.getCalendarMonth).toHaveBeenCalledWith('2026-11');
     expect(fixture.nativeElement.querySelector('input[type="search"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Data treningu od"]')).toBeNull();
+    expect(page.activeFilterCount()).toBe(2);
     expect(page.selectedGroupIds()).toEqual([1]);
     expect(page.statusFilter()).toBe('COMPLETED');
     expect(page.trainingTypeFilter()).toBe('FREE_TEXT');
@@ -192,6 +193,7 @@ describe('TrainingsPage', () => {
     expect((fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement).value).toBe('Sprint');
     expect(page.query()).toBe('Sprint');
     expect(page.trainingDateFrom()).toBe('2026-11-01');
+    expect(page.activeFilterCount()).toBe(3);
     expect(page.selectedGroupIds()).toEqual([1]);
     expect(api.getCalendarMonth).toHaveBeenCalledOnce();
   });

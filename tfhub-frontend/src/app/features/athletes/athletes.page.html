@@ -16,25 +16,8 @@
     <p class="feedback success" role="status" aria-live="polite">{{ message }}</p>
   }
 
-  <div class="filters">
-    <label class="filter-field search-filter">
-      <span>Szukaj zawodnika</span>
-      <span class="search-field field-control-shell">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8"></circle>
-          <path d="m16 16 5 5"></path>
-        </svg>
-        <input
-          class="field-control__search"
-          type="search"
-          aria-label="Szukaj zawodnika"
-          placeholder="Szukaj zawodnika..."
-          [value]="query()"
-          (input)="onSearchInput($event)"
-        />
-      </span>
-    </label>
-
+  <app-filter-bar searchLabel="Szukaj zawodnika" [(query)]="query" [activeCount]="activeFilterCount()"
+    [groupActive]="selectedGroupIds().length > 0">
     <label class="filter-field gender-filter">
       <span>Płeć</span>
       <select
@@ -50,7 +33,7 @@
     </label>
 
     @if (groupOptions().length > 0) {
-      <div class="filter-field group-filter">
+      <div filterGroup class="filter-field">
         <span>Grupa treningowa</span>
         <app-multi-select-dropdown
           [options]="groupOptions()"
@@ -63,7 +46,7 @@
       </div>
     }
 
-    <div class="birth-year-filter" role="group" aria-label="Filtruj według roku urodzenia">
+    <div class="filter-range" role="group" aria-label="Filtruj według roku urodzenia">
       <label class="filter-field">
         <span>Od roku</span>
         <input
@@ -92,23 +75,12 @@
       </label>
     </div>
 
-    @if (groupsError(); as message) {
-      <p class="feedback error" role="alert">{{ message }}</p>
-    }
+    <app-status-filter activeLabel="Aktywni" inactiveLabel="Nieaktywni" [(value)]="statusFilter" />
+  </app-filter-bar>
 
-    <div class="filter-field inactive-filter">
-      <span id="inactive-filter-label">Pokaż nieaktywnych</span>
-      <label class="inactive-toggle">
-        <input
-          type="checkbox"
-          aria-labelledby="inactive-filter-label"
-          [checked]="showInactive()"
-          (change)="onInactiveToggle($event)"
-        />
-        <span class="switch" aria-hidden="true"></span>
-      </label>
-    </div>
-  </div>
+  @if (groupsError(); as message) {
+    <p class="feedback error status-error" role="alert">{{ message }}</p>
+  }
 
   <section class="group-sync-panel" aria-labelledby="group-sync-heading">
     <div>

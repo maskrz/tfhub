@@ -9,9 +9,10 @@ import { MultiSelectDropdownComponent, MultiSelectOption } from '../../shared/mu
 import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
 import { GroupTrainer, ManagedTrainingGroup, TrainingGroupsApiService } from './training-groups-api.service';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
 
 @Component({
-  imports: [ReactiveFormsModule, TrashIconComponent, ModalDialogDirective, MultiSelectDropdownComponent],
+  imports: [FilterBarComponent, ReactiveFormsModule, TrashIconComponent, ModalDialogDirective, MultiSelectDropdownComponent],
   selector: 'app-training-groups-page',
   templateUrl: './training-groups.page.html',
   styleUrl: './training-groups.page.scss',
@@ -114,10 +115,6 @@ export class TrainingGroupsPage implements OnInit {
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((trainers) => this.trainers.set(trainers));
-  }
-
-  onSearch(event: Event): void {
-    if (event.target instanceof HTMLInputElement) this.query.set(event.target.value);
   }
 
   openForm(group: ManagedTrainingGroup | null): void {

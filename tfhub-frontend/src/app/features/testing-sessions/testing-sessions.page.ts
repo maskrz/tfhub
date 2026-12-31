@@ -19,12 +19,13 @@ import { AttemptAction, TestingAttemptConfirmationComponent } from './testing-at
 import { SearchableSelectDropdownComponent } from '../../shared/searchable-select-dropdown.component';
 import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown.component';
 import { formatDate, formatValue } from '../../shared/format';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
 import { TrashIconComponent } from '../../shared/trash-icon.component';
 import { TestTabsComponent } from '../../shared/test-tabs.component';
 
 @Component({
   selector: 'app-testing-sessions-page',
-  imports: [TestTabsComponent, TrashIconComponent, FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
+  imports: [FilterBarComponent, TestTabsComponent, TrashIconComponent, FormsModule, TestingSessionDeleteConfirmationComponent, TestingAttemptConfirmationComponent,
     TestingSessionEndConfirmationComponent,
     SearchableSelectDropdownComponent, MultiSelectDropdownComponent],
   templateUrl: './testing-sessions.page.html',
@@ -58,6 +59,8 @@ export class TestingSessionsPage implements OnInit {
   readonly dateTo = signal('');
   readonly sortColumn = signal<'test' | 'date' | 'participants'>('date');
   readonly sortDirection = signal<'asc' | 'desc'>('desc');
+  readonly activeFilterCount = computed(() =>
+    [this.dateFrom() || this.dateTo(), this.statusFilter()].filter(Boolean).length);
   readonly visibleSessions = computed(() => {
     const terms = this.query().trim().toLocaleLowerCase('pl').split(/\s+/).filter(Boolean);
     const status = this.statusFilter(), from = this.dateFrom(), to = this.dateTo();

@@ -38,6 +38,16 @@ describe('TestFormComponent', () => {
     expect(api.createTest).toHaveBeenCalledOnce();
   });
 
+  it('fills in the unit of the chosen category', () => {
+    const fixture = TestBed.createComponent(TestFormComponent);
+    fixture.componentRef.setInput('mode', 'CREATE');
+    fixture.detectChanges();
+    const category = fixture.nativeElement.querySelector('#test-category') as HTMLSelectElement;
+    category.value = 'SPEED';
+    category.dispatchEvent(new Event('change'));
+    expect(fixture.componentInstance.form.controls.unit.value).toBe('m/s');
+  });
+
   it('allows renaming an older test with a mismatched unit', () => {
     const form = create('EDIT', older);
     form.form.patchValue({ name: 'Nowa nazwa' });

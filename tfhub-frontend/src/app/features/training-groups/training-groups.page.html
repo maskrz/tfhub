@@ -3,13 +3,7 @@
     <h1 id="page-title">Grupy treningowe</h1>
     <button type="button" class="button button--primary" (click)="openForm(null)">Dodaj grupę</button>
   </div>
-  <div class="filters">
-    <label class="filter-field search-filter">
-      <span>Szukaj grupy lub trenera</span>
-      <input class="field-control" type="search" placeholder="Szukaj grupy lub trenera..."
-        [value]="query()" (input)="onSearch($event)" />
-    </label>
-  </div>
+  <app-filter-bar searchLabel="Szukaj grupy lub trenera" [(query)]="query" />
   @if (successMessage(); as message) {
     <p class="feedback success" role="status">{{ message }}</p>
   }
@@ -30,8 +24,8 @@
           @for (group of visibleGroups(); track group.id) {
             <tr>
               <td><strong>{{ group.name }}</strong></td>
-              <td>{{ mainTrainer(group) }}</td>
-              <td>{{ otherTrainers(group) }}</td>
+              <td data-label="Trener główny">{{ mainTrainer(group) }}</td>
+              <td data-label="Pozostali trenerzy">{{ otherTrainers(group) }}</td>
               <td class="action-cell">
                 <button type="button" class="button button--secondary" (click)="openForm(group)">Edytuj</button>
                 <button type="button" class="icon-button" title="Usuń" [attr.aria-label]="'Usuń grupę: ' + group.name"

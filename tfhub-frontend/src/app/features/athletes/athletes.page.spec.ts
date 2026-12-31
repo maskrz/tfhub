@@ -99,9 +99,9 @@ describe('AthletesPage', () => {
   }
 
   function showInactive(): void {
-    const input = fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement;
-    input.checked = true;
-    input.dispatchEvent(new Event('change'));
+    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
@@ -164,12 +164,9 @@ describe('AthletesPage', () => {
     expect(api.getAll).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj zawodnika');
     expect(fixture.nativeElement.querySelector('.gender-filter > span')?.textContent).toBe('Płeć');
-    expect(fixture.nativeElement.querySelector('.birth-year-filter .filter-field:first-child > span')?.textContent).toBe('Od roku');
-    expect(fixture.nativeElement.querySelector('.birth-year-filter .filter-field:last-child > span')?.textContent).toBe('Do roku');
-    expect(fixture.nativeElement.querySelector('.inactive-filter > span')?.textContent).toBe('Pokaż nieaktywnych');
-    expect(
-      (fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement).getAttribute('aria-labelledby'),
-    ).toBe('inactive-filter-label');
+    expect(fixture.nativeElement.querySelector('.filter-range .filter-field:first-child > span')?.textContent).toBe('Od roku');
+    expect(fixture.nativeElement.querySelector('.filter-range .filter-field:last-child > span')?.textContent).toBe('Do roku');
+    expect((fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement).value).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Jan Kowalski');
     expect(fixture.nativeElement.textContent).not.toContain('Anna Nowak');
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
@@ -203,7 +200,7 @@ describe('AthletesPage', () => {
     expect(api.getAll).toHaveBeenCalledTimes(1);
   });
 
-  it('includes inactive athletes when the toggle is enabled without another request', async () => {
+  it('includes inactive athletes when all statuses are chosen without another request', async () => {
     await createPage();
     showInactive();
 
@@ -230,9 +227,9 @@ describe('AthletesPage', () => {
     setSearch('ANNA NOW');
     expect(fixture.nativeElement.textContent).toContain('Anna Nowak');
 
-    const toggle = fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement;
-    toggle.checked = false;
-    toggle.dispatchEvent(new Event('change'));
+    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = 'true';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Nie znaleziono zawodników');
@@ -559,7 +556,7 @@ describe('AthletesPage', () => {
     fixture.detectChanges();
 
     expect(rowNames()).toEqual(['Jan Kowalski']);
-    expect(fixture.componentInstance.showInactive()).toBe(true);
+    expect(fixture.componentInstance.statusFilter()).toBe('');
     expect(fixture.componentInstance.sortColumn()).toBe('birthYear');
     expect(fixture.componentInstance.sortDirection()).toBe('desc');
     expect(api.getAll).toHaveBeenCalledTimes(1);
@@ -816,7 +813,7 @@ describe('AthletesPage', () => {
     expect(rowNames()).toEqual([]);
     expect(fixture.nativeElement.textContent).toContain('Nie znaleziono zawodników');
     expect(fixture.componentInstance.query()).toBe('Kow');
-    expect(fixture.componentInstance.showInactive()).toBe(true);
+    expect(fixture.componentInstance.statusFilter()).toBe('');
     expect(fixture.componentInstance.sortColumn()).toBe('birthYear');
     expect(api.getAll).toHaveBeenCalledTimes(1);
   });

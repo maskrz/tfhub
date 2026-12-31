@@ -17,21 +17,15 @@
     @else if (error()) { <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button> }
   } @else if (!session() && !creating) {
     @if (deletionMessage(); as message) { <p class="feedback success" role="status">{{ message }}</p> }
-    <div class="list-filters">
-      <label class="filter-field search-filter">
-        <span>Szukaj sesji</span>
-        <span class="search-field field-control-shell">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
-          <input class="field-control__search" type="search" aria-label="Szukaj sesji" placeholder="Szukaj sesji..."
-            [ngModel]="query()" (ngModelChange)="query.set($event)">
-        </span>
-      </label>
+    <app-filter-bar searchLabel="Szukaj sesji" [(query)]="query" [activeCount]="activeFilterCount()">
+      <div class="filter-range" role="group" aria-label="Filtruj według daty">
       <label class="filter-field"><span>Od</span>
         <input class="field-control" type="date" aria-label="Data sesji od" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)">
       </label>
       <label class="filter-field"><span>Do</span>
         <input class="field-control" type="date" aria-label="Data sesji do" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)">
       </label>
+      </div>
       <label class="filter-field"><span>Status</span>
         <select class="field-control select-with-arrow" aria-label="Filtruj według statusu"
           [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
@@ -39,7 +33,7 @@
           <option value="ACTIVE">Aktywne</option><option value="COMPLETED">Zakończone</option>
         </select>
       </label>
-    </div>
+    </app-filter-bar>
     @if (!loaded() && busy()) {
       <p class="feedback" role="status">Ładowanie sesji z matą...</p>
     } @else if (!loaded() && error()) {

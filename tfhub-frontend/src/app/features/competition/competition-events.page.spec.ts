@@ -36,9 +36,9 @@ describe('CompetitionEventsPage', () => {
     expect(root.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(root.querySelector('tbody')?.textContent).not.toContain('Rzut dyskiem');
     expect(root.querySelectorAll('thead th')).toHaveLength(2);
-    const inactive = root.querySelector('.inactive-toggle input') as HTMLInputElement;
-    inactive.checked = true;
-    inactive.dispatchEvent(new Event('change'));
+    const status = root.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(root.querySelectorAll('tbody tr')).toHaveLength(3);
     expect(root.querySelector('tr.inactive-row')?.textContent).toContain('Rzut dyskiem');

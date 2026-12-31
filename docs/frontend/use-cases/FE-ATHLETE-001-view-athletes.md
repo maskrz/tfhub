@@ -23,7 +23,7 @@ The user selects "Zawodnicy" from the main application navigation.
     - Gender filter
     - Training-group multi-select filter
     - Birth-year range filters
-    - "Pokaż nieaktywnych" toggle
+    - Status filter: "Wszystkie statusy", "Aktywni" (default), "Nieaktywni"; gender, birth years and status are behind "Filtry (n)", and on a phone the group too
     - Athletes table
 5. The table displays each athlete's current training group, or "Bez grupy" for an unassigned athlete.
 6. By default, only active athletes are displayed.
@@ -32,7 +32,7 @@ The user selects "Zawodnicy" from the main application navigation.
 9. The user can filter by one or more accessible training groups; an empty selection means all accessible groups.
 10. Administrators can additionally filter for athletes without an assigned group.
 11. The user can filter using an inclusive birth-year range with optional lower and upper bounds.
-12. The user can enable "Pokaż nieaktywnych" to include inactive athletes.
+12. The user can choose "Wszystkie statusy" to include inactive athletes, or "Nieaktywni" to see only them.
 13. Search, gender, group, birth-year range, and active-status filtering work together.
 14. The user can sort by athlete name, birth year, or gender using the table headers.
 15. The "Dodaj zawodnika" action opens FE-ATHLETE-002.
@@ -56,7 +56,7 @@ The name, birth-year, and gender headers are sortable. The initial order is athl
 - Leading and trailing whitespace is ignored.
 - The gender dropdown supports all athletes, men, or women.
 - Birth year can be constrained by optional "Od" and "Do" inclusive bounds.
-- Search, gender, birth-year range, and inactive filtering are combined.
+- Search, gender, birth-year range, and status filtering are combined.
 - Group filtering supports multiple groups and is combined with all other filters. Administrators can include unassigned athletes; coaches only see groups assigned to them. Users holding both roles see all groups.
 - Sorting is local and can be used with every filter. Name sorting compares surname first and first name as a tie-breaker.
 - Default view displays active athletes only.
@@ -66,7 +66,7 @@ The name, birth-year, and gender headers are sortable. The initial order is athl
 
 Prefer local filtering after the initial API request if the existing API supports retrieving all athletes, including inactive ones.
 
-Do not issue additional API requests for every search input change or filter toggle.
+Do not issue additional API requests for every search input change or filter change.
 
 Inspect the actual backend API contract before implementation. Do not assume endpoint paths or parameter names.
 

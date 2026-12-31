@@ -11,9 +11,11 @@ import { AccountsApiService } from './accounts-api.service';
 import { AccountFormModalComponent } from './account-form-modal.component';
 import { AccountFormMode } from './account-form.component';
 import { ResetAccountPasswordModalComponent } from './reset-account-password-modal.component';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
+import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
 
 @Component({
-  imports: [AccountFormModalComponent, ResetAccountPasswordModalComponent],
+  imports: [FilterBarComponent, StatusFilterComponent, AccountFormModalComponent, ResetAccountPasswordModalComponent],
   selector: 'app-accounts-page',
   templateUrl: './accounts.page.html',
   styleUrl: './accounts.page.scss',
@@ -26,12 +28,13 @@ export class AccountsPage implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly usernameFilter = signal('');
   readonly roleFilter = signal<UserRole | ''>('');
-  readonly activeFilter = signal<'' | 'true' | 'false'>('');
+  readonly activeFilter = signal<ActiveFilter>('');
   readonly formOpen = signal(false);
   readonly formMode = signal<AccountFormMode>('CREATE');
   readonly selectedAccount = signal<AccountResponse | null>(null);
   readonly resetAccount = signal<AccountResponse | null>(null);
   readonly statusUpdatingId = signal<number | null>(null);
+  readonly activeFilterCount = computed(() => [this.roleFilter(), this.activeFilter()].filter(Boolean).length);
   readonly visibleAccounts = computed(() => {
     const username = this.usernameFilter().trim().toLocaleLowerCase('pl');
     const role = this.roleFilter();
@@ -41,7 +44,7 @@ export class AccountsPage implements OnInit {
       if (username && !`${account.username} ${account.firstName ?? ''} ${account.lastName ?? ''}`
         .toLocaleLowerCase('pl').includes(username)) return false;
       if (role && !account.roles.includes(role)) return false;
-      if (active && account.active !== (active === 'true')) return false;
+      if (!matchesActiveFilter(active, account.active)) return false;
       return true;
     });
   });
@@ -56,26 +59,12 @@ export class AccountsPage implements OnInit {
     this.loadAccounts();
   }
 
-  onUsernameInput(event: Event): void {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) this.usernameFilter.set(input.value);
-  }
-
   onRoleChange(event: Event): void {
     const select = event.target;
     if (!(select instanceof HTMLSelectElement)) return;
     const value = select.value;
     if (value === '' || value === 'ADMIN' || value === 'COACH' || value === 'ATHLETE') {
       this.roleFilter.set(value);
-    }
-  }
-
-  onStatusChange(event: Event): void {
-    const select = event.target;
-    if (!(select instanceof HTMLSelectElement)) return;
-    const value = select.value;
-    if (value === '' || value === 'true' || value === 'false') {
-      this.activeFilter.set(value);
     }
   }
 

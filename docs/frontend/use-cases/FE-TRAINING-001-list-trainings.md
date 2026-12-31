@@ -55,7 +55,7 @@ Retrieve active import summaries separately from `GET /api/training-imports`. Sh
 
 - Provide search and filtering only where appropriate for the available training data and consistent with existing TFHUB list views.
 - Reuse the same interaction patterns, controls, visual styling, and behavior as existing search and filtering controls.
-- Do not introduce a new filtering UX or custom control style.
+- The search and the group filter are visible on a computer; the date range, status and type are behind "Filtry (n)". A phone shows only the search.
 - Do not implement filtering that requires unsupported backend functionality. If filtering is performed locally, it must operate on the data actually loaded by the endpoint.
 - Follow existing list sorting conventions where applicable.
 - Show `Bez daty` for undated plans. Undated sessions appear before dated sessions in both date-sort directions and are excluded while any date-range filter is active.

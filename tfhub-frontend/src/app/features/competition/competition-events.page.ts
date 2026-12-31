@@ -5,9 +5,11 @@ import { CompetitionApiService } from './competition-api.service';
 import { CompetitionEvent } from './competition.model';
 import { CompetitionEventFormComponent } from './competition-event-form.component';
 import { ModalDialogDirective } from '../../shared/modal-dialog.directive';
+import { FilterBarComponent } from '../../shared/filter-bar.component';
+import { ActiveFilter, StatusFilterComponent, matchesActiveFilter } from '../../shared/status-filter.component';
 
 @Component({
-  imports: [CompetitionEventFormComponent, ModalDialogDirective],
+  imports: [FilterBarComponent, StatusFilterComponent, CompetitionEventFormComponent, ModalDialogDirective],
   selector: 'app-competition-events-page',
   templateUrl: './competition-events.page.html',
   styleUrl: './competition-events.page.scss',
@@ -21,13 +23,13 @@ export class CompetitionEventsPage implements OnInit {
   readonly selectedEvent = signal<CompetitionEvent | null>(null);
   readonly updatingId = signal<number | null>(null);
   readonly query = signal('');
-  readonly showInactive = signal(false);
+  readonly statusFilter = signal<ActiveFilter>('true');
   readonly sortDirection = signal<'asc' | 'desc'>('asc');
   readonly visibleEvents = computed(() => {
     const query = this.query().trim().toLocaleLowerCase('pl');
     const direction = this.sortDirection() === 'asc' ? 1 : -1;
     return this.events()
-      .filter((event) => (this.showInactive() || event.active)
+      .filter((event) => matchesActiveFilter(this.statusFilter(), event.active)
         && (!query || event.name.toLocaleLowerCase('pl').includes(query)))
       .sort((left, right) => left.name.localeCompare(right.name, 'pl', { sensitivity: 'base', numeric: true }) * direction);
   });
@@ -37,14 +39,6 @@ export class CompetitionEventsPage implements OnInit {
 
   ngOnInit(): void {
     this.load();
-  }
-
-  onSearchInput(event: Event): void {
-    if (event.target instanceof HTMLInputElement) this.query.set(event.target.value);
-  }
-
-  onInactiveToggle(event: Event): void {
-    if (event.target instanceof HTMLInputElement) this.showInactive.set(event.target.checked);
   }
 
   sortByName(): void {

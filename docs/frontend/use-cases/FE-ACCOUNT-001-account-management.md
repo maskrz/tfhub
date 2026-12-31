@@ -41,7 +41,7 @@ Display the following information:
 Provide filters for:
 - Username.
 - Role: ADMIN, COACH, ATHLETE.
-- Status: active, inactive.
+- Status: active, inactive. Role and status are behind "Filtry (n)"; all statuses are shown by default.
 
 Requirements:
 - Display account data returned by the backend.

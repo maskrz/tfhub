@@ -98,9 +98,9 @@ describe('TestManagementPage', () => {
   }
 
   function showInactiveForTest(): void {
-    const toggle = fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement;
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event('change'));
+    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
@@ -131,6 +131,13 @@ describe('TestManagementPage', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Kod maty');
   });
 
+  it('shows the unit, the better direction and the mat protocol', async () => {
+    await createPage(() => of([activeTest, { ...speedTest, contactMatCode: 'DJ' }]));
+    const cells = Array.from(fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>, (row) =>
+      Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim()).slice(2, 5));
+    expect(cells).toEqual([['s', 'Niższy', '—'], ['m/s', 'Wyższy', 'DJ']]);
+  });
+
   it('loads the complete list once and displays only active tests by default', async () => {
     await createPage();
 
@@ -142,9 +149,9 @@ describe('TestManagementPage', () => {
   it('filters inactive tests locally without an additional request', async () => {
     await createPage();
 
-    const toggle = fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement;
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event('change'));
+    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(api.getAll).toHaveBeenCalledTimes(1);
@@ -168,9 +175,9 @@ describe('TestManagementPage', () => {
 
   it('sorts by name ascending by default and toggles to descending', async () => {
     await createPage(() => of([speedTest, inactiveTest, activeTest]));
-    const toggle = fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement;
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event('change'));
+    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(visibleTestNames()).toEqual(['Bieg na 40 m', 'Skok w dal', 'Sprint']);
@@ -236,7 +243,7 @@ describe('TestManagementPage', () => {
     expect(api.getAll).toHaveBeenCalledTimes(1);
   });
 
-  it('combines category filter, name search and inactive toggle without requests', async () => {
+  it('combines category filter, name search and status without requests', async () => {
     await createPage(() => of([speedTest, inactiveTest, activeTest]));
     const categoryFilter = 'select[aria-label="Filtruj według kategorii"]';
     setSelect(categoryFilter, 'DISTANCE');
@@ -283,11 +290,8 @@ describe('TestManagementPage', () => {
     expect(editButton.querySelector('svg')).toBeNull();
     expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj testu');
     expect(fixture.nativeElement.querySelector('.category-filter > span')?.textContent).toBe('Kategoria');
-    expect(fixture.nativeElement.querySelector('.inactive-filter > span')?.textContent).toBe('Pokaż nieaktywne');
     expect(statusToggle.getAttribute('aria-checked')).toBe('true');
-    expect(
-      (fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement).getAttribute('aria-labelledby'),
-    ).toBe('inactive-filter-label');
+    expect((fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement).value).toBe('true');
 
     openCreate();
     expect(
@@ -502,9 +506,9 @@ describe('TestManagementPage', () => {
 
   it('activates an inactive test with the matching action label', async () => {
     await createPage();
-    const toggle = fixture.nativeElement.querySelector('.inactive-toggle input') as HTMLInputElement;
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event('change'));
+    const status = fixture.nativeElement.querySelector('[aria-label="Filtruj według statusu"]') as HTMLSelectElement;
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     const buttons = Array.from(

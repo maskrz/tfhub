@@ -107,10 +107,10 @@ describe('ResultsPage', () => {
     fixture.detectChanges();
   }
 
+  /** Each result with the date and test of its group. */
   function rowTexts(): string[] {
-    return Array.from(fixture.nativeElement.querySelectorAll('tbody tr'), (row) =>
-      (row as HTMLElement).textContent?.replace(/\s+/g, ' ').trim() ?? '',
-    );
+    return Array.from(fixture.nativeElement.querySelectorAll('.result-row') as NodeListOf<HTMLElement>, (row) =>
+      `${row.closest('tbody')?.querySelector('.group-row')?.textContent} ${row.textContent}`.replace(/\s+/g, ' ').trim());
   }
 
   function expectSingleLoad(): void {
@@ -125,14 +125,14 @@ describe('ResultsPage', () => {
   }
 
   function openEditForm(rowIndex: number): void {
-    const button = fixture.nativeElement.querySelectorAll('tbody tr')[rowIndex]
+    const button = fixture.nativeElement.querySelectorAll('.result-row')[rowIndex]
       .querySelector('.action-cell button') as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
   }
 
   function openDeleteConfirmation(rowIndex: number): void {
-    const button = fixture.nativeElement.querySelectorAll('tbody tr')[rowIndex]
+    const button = fixture.nativeElement.querySelectorAll('.result-row')[rowIndex]
       .querySelectorAll('.action-cell button')[1] as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
@@ -198,9 +198,9 @@ describe('ResultsPage', () => {
     expect(rowTexts()[1]).toContain('Anna Nowak');
     expect(rowTexts()[1]).toContain('Skok w dal');
     expect(rowTexts()[2]).toContain('01.01.2025');
-    expect(fixture.nativeElement.querySelector('thead th')?.getAttribute('aria-sort')).toBe('descending');
+    expect(fixture.nativeElement.querySelector('.sort-button')?.textContent).toContain('Od najnowszych');
     expect(fixture.nativeElement.querySelector('thead th:last-child')?.textContent?.trim()).toBe('');
-    expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj');
+    expect(fixture.nativeElement.querySelector('.search-filter > span:first-child')?.textContent).toBe('Szukaj zawodnika lub testu');
   });
 
   it('toggles date sorting locally without additional API requests', async () => {
@@ -209,10 +209,26 @@ describe('ResultsPage', () => {
     fixture.detectChanges();
 
     expect(rowTexts()[0]).toContain('01.01.2025');
-    expect(rowTexts()[1]).toContain('Anna Nowak');
-    expect(rowTexts()[2]).toContain('Jan Kowalski');
-    expect(fixture.nativeElement.querySelector('thead th')?.getAttribute('aria-sort')).toBe('ascending');
+    expect(rowTexts()[1]).toContain('Jan Kowalski');
+    expect(rowTexts()[2]).toContain('Anna Nowak');
+    expect(fixture.nativeElement.querySelector('.sort-button')?.textContent).toContain('Od najstarszych');
     expectSingleLoad();
+  });
+
+  it('groups results by date and test, with the best result of each test first', async () => {
+    const row = (id: number, athleteId: number, test: TestResponse, value: number): ResultResponse => ({
+      id, athleteId, testId: test.id, resultDate: '2025-05-01', value, type: 'TRAINING', testName: test.name, unit: test.unit,
+    });
+    // The coach receives only the active test, so the direction of the other one comes from its unit.
+    await createPage(() => of([row(1, 1, tests[1], 4.5), row(2, 2, tests[1], 4.8), row(3, 1, tests[0], 6.2),
+      row(4, 2, tests[0], 6.1), results[2]]), undefined, () => of(tests.slice(0, 1)));
+
+    const headings = Array.from(fixture.nativeElement.querySelectorAll('.group-heading') as NodeListOf<HTMLElement>,
+      (heading) => Array.from(heading.children, (part) => part.textContent));
+    expect(headings).toEqual([['01.05.2025', 'Bieg na 40 m', '2 wyniki'], ['01.05.2025', 'Skok w dal', '2 wyniki'],
+      ['01.01.2025', 'Skok w dal', '1 wynik']]);
+    expect(fixture.componentInstance.resultGroups().map((group) => group.results.map((result) => result.id)))
+      .toEqual([[4, 3], [2, 1], [1]]);
   });
 
   it('searches both athlete and test names locally', async () => {
@@ -1055,7 +1071,8 @@ describe('ResultsPage', () => {
     await createPage(undefined, () => of(readOnly), undefined, undefined, undefined, undefined, undefined, ['ADMIN']);
     const host = fixture.nativeElement as HTMLElement;
     expect(rowTexts().length).toBeGreaterThan(0);
-    expect(host.querySelector('.action-cell button')).toBeNull();
+    expect(host.querySelector('.action-cell')).toBeNull();
+    expect(host.querySelectorAll('thead th')).toHaveLength(3);
     expect(host.textContent).not.toContain('Dodaj wynik');
     expect(host.querySelector('[aria-controls="results-group-options"]')).not.toBeNull();
   });

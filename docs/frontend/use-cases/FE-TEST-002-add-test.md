@@ -82,7 +82,7 @@ Adding a test does not navigate to a separate page.
 
 The form is displayed in a modal dialog.
 
-The form contains name, unit, category, higher-is-better and optional "Kod testu specyficznego".
+The form contains name, category, unit, higher-is-better and optional "Protokół maty". Choosing a category fills in its unit.
 
 The backend creates new tests as active; active status is not a create-form field.
 

@@ -22,7 +22,7 @@ The user clicks **Edytuj** in an athlete's row on the Athletes view.
 6. On success:
    - Close the modal.
    - Replace the matching athlete in the local collection with the returned `AthleteResponse`.
-   - Preserve search, gender and birth-year filters, inactive toggle, and sort state.
+   - Preserve search, gender and birth-year filters, status filter, and sort state.
    - Display an accessible success message.
 
 ## Fields and business rules
