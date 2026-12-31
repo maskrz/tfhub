@@ -56,7 +56,7 @@ describe('AthleteTrainingHistoryComponent', () => {
     expect(component.activeFilterCount()).toBe(1);
     component.fromDate.set('2027-01-01');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Brak treningów dla wybranego zakresu dat.');
+    expect(fixture.nativeElement.textContent).toContain('Brak treningów dla wybranych filtrów.');
 
     component.clearDates();
     fixture.detectChanges();
@@ -104,7 +104,7 @@ describe('AthleteTrainingHistoryComponent', () => {
     expect(component.resultLabel({ ...recorded, measuredResult: 60.12 })).toBe('1:00,12');
   });
 
-  it('filters repeated distances without renumbering and preserves rows when none are selected', () => {
+  it('shows only trainings with a selected distance, without renumbering their segments', () => {
     component.load();
     fixture.detectChanges();
     expect(component.selectedDistances()).toEqual([200, 300]);
@@ -114,12 +114,21 @@ describe('AthleteTrainingHistoryComponent', () => {
     fixture.detectChanges();
     expect(component.visibleSegments(component.history()[0]).map((segment) => segment.sequenceNumber)).toEqual([1, 3]);
     expect(fixture.nativeElement.textContent).toContain('3/4');
+    expect(component.visibleHistory().map((training) => training.trainingId)).toEqual([2]);
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+    component.toDate.set('2026-11-05');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Brak treningów dla wybranych filtrów.');
+    component.clearDates();
     component.toggleAll();
     expect(component.selectedDistances()).toEqual([200, 300]);
     component.toggleAll();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
-    expect(fixture.nativeElement.querySelectorAll('.segment').length).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Wybierz co najmniej jeden dystans.');
+    expect(fixture.nativeElement.querySelector('table')).toBeNull();
+    component.toggleAll();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
   });
 
   it('retains previous data and selections on error, then resets distances after success', () => {

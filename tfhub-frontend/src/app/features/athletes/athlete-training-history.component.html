@@ -49,7 +49,7 @@
   }
   @if (loaded() && !filterError()) {
     @if (visibleHistory().length === 0) {
-      <p class="feedback" role="status">{{ history().length === 0 ? 'Brak ukończonych treningów biegowych.' : 'Brak treningów dla wybranego zakresu dat.' }}</p>
+      <p class="feedback" role="status">{{ history().length === 0 ? 'Brak ukończonych treningów biegowych.' : 'Brak treningów dla wybranych filtrów.' }}</p>
     } @else {
       <p class="legend">X – ukończono bez wyniku, – – nie ukończono, K – kolce. Puste pole czasu oznacza oczekiwanie na uzupełnienie.</p>
       <div class="history-table">

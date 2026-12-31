@@ -27,10 +27,12 @@ export class AthleteTrainingHistoryComponent implements OnChanges {
   readonly history = signal<AthleteTrainingHistory[]>([]);
   readonly selectedDistances = signal<number[]>([]);
   readonly filterError = computed(() => this.fromDate() && this.toDate() && this.fromDate() > this.toDate()
-    ? 'Data początkowa nie może być późniejsza niż data końcowa.' : null);
+    ? 'Data początkowa nie może być późniejsza niż data końcowa.'
+    : this.distances().length > 0 && this.selectedDistances().length === 0 ? 'Wybierz co najmniej jeden dystans.' : null);
   readonly visibleHistory = computed(() => this.history().filter((training) =>
     (!this.fromDate() || training.trainingDate >= this.fromDate())
-    && (!this.toDate() || training.trainingDate <= this.toDate())));
+    && (!this.toDate() || training.trainingDate <= this.toDate())
+    && (this.distances().length === 0 || this.allSelected() || this.visibleSegments(training).length > 0)));
   readonly activeFilterCount = computed(() =>
     [this.fromDate() || this.toDate(), this.distances().length > 0 && !this.allSelected()].filter(Boolean).length);
   readonly distances = computed(() => [...new Set(

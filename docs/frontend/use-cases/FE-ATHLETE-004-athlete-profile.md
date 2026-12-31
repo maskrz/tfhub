@@ -46,9 +46,10 @@ Quick ranges end on the current local date, include both boundaries and clamp th
 start to the last day of the target month. Show an error for a reversed range.
 
 Display a distance multi-select derived from all returned segments, initially
-selecting all distances. Selecting or clearing distances filters only the
-displayed segment cells; all session dates remain visible and segment sequence
-numbers and total counts never change. Reset the selection after each successful
+selecting all distances. Show only sessions with at least one segment of a
+selected distance, and in them only the segments of the selected distances.
+Segment sequence numbers and total counts never change. When no distance is
+selected, ask for at least one instead of showing the list. Reset the selection after each successful
 request, not after a failed request.
 
 Show sessions newest first and their ordered segments with distance,
