@@ -4,7 +4,7 @@
 
 This document describes the target deployment architecture for TFHub.
 
-The initial deployment target is a Raspberry Pi 5 (8 GB RAM). TFHub runs as a Docker Compose stack and is initially reachable only from a browser on the Pi at `http://localhost:8081` (or the configured loopback port). Cloudflare Tunnel, public DNS, and external access are not configured by this deployment.
+The initial deployment target is a Raspberry Pi 5 (8 GB RAM). TFHub runs as a Docker Compose stack. It is reachable on the Pi at `http://localhost:8081` (or the configured loopback port) and from the internet through a Cloudflare Tunnel. The tunnel is set up on the Pi, not by this repository.
 
 This document describes the implemented Compose architecture and the Raspberry Pi operating procedure. It does not claim that deployment has been tested on the target Pi.
 
@@ -25,10 +25,16 @@ Keep the deployment simple. Do not introduce Kubernetes, Redis, a separate datab
 
 ## 3. High-level architecture
 
-The current local request path is:
+The request path is:
 
 ```text
-Pi-local browser
+Browser
+    | HTTPS
+    v
+Cloudflare
+    | tunnel
+    v
+cloudflared (a service on the Pi, outside Docker)
     |
     | HTTP on 127.0.0.1:8081 (configurable)
     v
@@ -45,16 +51,16 @@ PostgreSQL container                 Google Drive via rclone crypt
 Docker network membership limits which services can communicate:
 
 ```text
-edge-network:     web (cloudflared may be added later)
+edge-network:     web
 backend-network:  web, api
 database-network: api, db
 ```
 
-The current service paths are `host loopback → web`, `web → api`, and `api → db`. Because `web` is not on `database-network`, it cannot reach PostgreSQL through Docker network membership. The backend and database networks are internal Docker networks. A future `cloudflared` service can be attached only to `edge-network`, where it can reach `web` but not `api` or `db`.
+The current service paths are `host loopback → web`, `web → api`, and `api → db`. Because `web` is not on `database-network`, it cannot reach PostgreSQL through Docker network membership. The backend and database networks are internal Docker networks. `cloudflared` reaches only the loopback port of `web`.
 
 Responsibilities:
 
-- **Cloudflare** and **cloudflared** are future optional ingress components; neither is configured now.
+- **Cloudflare** and **cloudflared** provide access from the internet. `cloudflared` runs as a system service on the Pi.
 - **Nginx** serves the built Angular application and reverse-proxies `/api` requests to the Spring Boot API. The browser uses a same-origin API, so CORS configuration should not be needed.
 - **Spring Boot** runs the backend and enforces application authentication and authorization rules. Cloudflare is not a replacement for application-level security.
 - **PostgreSQL** stores application data and is reachable only by the backend over a private Docker network.
@@ -79,12 +85,12 @@ Attach only the following services to each network:
 
 | Network | Members |
 |---|---|
-| `edge-network` | `web` (attach a future `cloudflared` service here) |
+| `edge-network` | `web` |
 | `backend-network` | `web`, `api` |
 | `database-network` | `api`, `db` |
 | `backup-egress-network` | `api` |
 
-The current membership permits `web → api`, `api → db`, and outbound backup traffic from `api`; PostgreSQL and the backend publish no host ports. The API's additional non-internal network is required for Google Drive uploads and is not shared with the web or database services. If a tunnel is added later, attach it only to `edge-network`. Do not attach a service to an additional network unless a concrete requirement justifies it.
+The current membership permits `web → api`, `api → db`, and outbound backup traffic from `api`; PostgreSQL and the backend publish no host ports. The API's additional non-internal network is required for Google Drive uploads and is not shared with the web or database services. Do not attach a service to an additional network unless a concrete requirement justifies it.
 
 Only Nginx publishes a port, bound to host loopback. `backend-network` and `database-network` are internal.
 
@@ -98,7 +104,7 @@ Both volumes are persistent application data. Do not remove them as part of rout
 
 ## 5. Public access and Cloudflare Tunnel
 
-Cloudflare Tunnel is not configured in the initial deployment. For a future public deployment, TFHub may be exposed through a Cloudflare Tunnel using a hostname configured in Cloudflare DNS.
+TFHub is exposed through a Cloudflare Tunnel. `cloudflared` runs as a `systemd` service on the Pi and forwards the public hostname to the loopback port of `web`. Its configuration is kept on the Pi only; the hostname is not written here because this repository is public.
 
 Requirements:
 
@@ -106,9 +112,15 @@ Requirements:
 - No public IP address, inbound port forwarding, or directly exposed Raspberry Pi service is required.
 - The public hostname is routed through the tunnel to the Nginx service.
 - The tunnel credentials/token are supplied at runtime and must not be committed to Git.
-- The tunnel should start automatically with the Compose stack and reconnect after temporary network interruptions.
+- The tunnel starts with the Pi and reconnects after temporary network interruptions.
 
-A stable named hostname requires a domain configured in Cloudflare. Domain registration is a separate prerequisite; it is not assumed to have been completed.
+### Real visitor address
+
+Requests from `cloudflared` reach Nginx from the gateway of `edge-network`, the same address for every visitor. Login limits need the real one (`docs/security.md`, section 9). When the `web` container starts, `docker/40-real-visitor-address.sh` finds the gateway and lets only that address name the visitor in Cloudflare's `CF-Connecting-IP` header. Nginx then uses the visitor's address in its log and passes it to the API. Do not trust a whole network range: other clients could then forge their address.
+
+If `cloudflared` is ever moved into a container or behind another proxy, its address changes and this script must change with it.
+
+To check it, open the application from a phone without Wi-Fi and run `docker compose -p tfhub-prod logs web --since 5m`. Lines of the phone must start with its public address, not with `172.`.
 
 If the Raspberry Pi loses internet connectivity, TFHub will be unavailable remotely until connectivity is restored. Wi-Fi is acceptable for the initial deployment, but connection stability and upload bandwidth should be checked in practice.
 
@@ -192,7 +204,7 @@ Key requirements:
 - Actuator may be used only for local or internal checks, never routed through Nginx or Cloudflare;
 - secrets are provided at runtime and are not committed.
 
-The future public request/proxy chain is:
+The public request/proxy chain is:
 
 ```text
 Browser -> Cloudflare -> cloudflared -> Nginx -> Spring Boot
@@ -390,7 +402,7 @@ At minimum, distinguish:
 - Configure production values in the untracked `.env.production`.
 - The database uses `tfhub-prod-postgres-data`.
 - Nginx binds to `127.0.0.1:8081` by default; change `TFHUB_HTTP_PORT` to choose another host port.
-- No public tunnel or external access is configured.
+- `cloudflared` on the Pi forwards the public hostname to that port.
 
 ## 14. Raspberry Pi deployment and operations
 
@@ -484,15 +496,13 @@ docker compose --env-file .env.production -f docker-compose.prod.yml start api
 
 Verify the archive and database dump belong to the same backup date. Extracting into a non-empty image volume preserves unrelated older files; use a clean, separately verified target volume for an exact rollback.
 
-### Troubleshooting and future tunnel
+### Troubleshooting
 
 - If `web` cannot bind its port, set another free loopback port in `TFHUB_HTTP_PORT` and recreate the `web` service.
 - If `api` is unhealthy, inspect `logs api db`; verify the application credentials and that the database volume was initialized successfully.
 - If PostgreSQL credentials were changed after initialization, update the role in the database as well; editing `.env.production` alone does not rotate it.
 - Check free space with `df -h /` and Docker usage with `docker system df`. The SD card holds both database and import-image data; copy backups off-device.
-- The Compose project does not configure Cloudflare Tunnel. In a future controlled change, attach `cloudflared` only to `edge-network` and route it to `web:80`; do not publish the backend or database. Review Nginx's trusted forwarded-header values for the actual tunnel path before enabling remote access.
-- Until then, Nginx passes on the address that connects to it. Through the tunnel this would be `cloudflared` for everyone, so 20 failed logins could block all users. When adding the tunnel, give `cloudflared` a fixed address on `edge-network` and trust only that address in the Nginx `server` block: `set_real_ip_from <cloudflared address>;` and `real_ip_header CF-Connecting-IP;`. Do not trust a whole network range: other clients could then forge their address. Check it by failing a login from two different networks.
-- Once the public hostname uses HTTPS, also add `add_header Strict-Transport-Security "max-age=31536000" always;` to `location /` in `nginx.conf`.
+- If the application works on the Pi but not from the internet, check `systemctl status cloudflared`.
 
 ## 15. Deployment verification boundaries
 
@@ -503,8 +513,7 @@ The following items require deployment testing on the target Pi and have not bee
 - Verify that the production Compose stack starts correctly after a host reboot.
 - Verify that Nginx routing, Angular client-side routes, and `/api` proxying work locally.
 - Verify that the Docker network memberships allow only the intended service paths and that PostgreSQL and the API have no published host ports.
-- Configure and verify Cloudflare Tunnel separately before any remote access.
-- Verify the trusted proxy/header configuration and real client IP handling for login rate limiting.
+- Verify after a deployment that Nginx logs real visitor addresses (section 5).
 - Verify that production secrets are not present in the repository, image layers, or logs.
 - Verify that PostgreSQL data survives container recreation and that backups can be restored.
 - Verify that TFHub does not conflict with or interrupt HomeCenter.

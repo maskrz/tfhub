@@ -11,12 +11,6 @@ Ideas that were left for later during the project review and the UI work (Decemb
 | 4.2 | Record which PZLA ID each result came from | If a wrong ID is cleared and the right one is added later, the other person's results stay. Needs one database column. Declined in December 2026. | M |
 | 4.3 | A rule for a trainer removing all of their own athletes from an individual training | The trainer then loses access to that training. | S |
 
-## 5. Public access
-
-| # | Improvement | Why | Size |
-| --- | --- | --- | --- |
-| 5.1 | Cloudflare Tunnel for access from outside | The application is reachable only on the Raspberry Pi itself. Nginx must then pass on the visitor's real address; otherwise 20 failed logins could block everyone (`docs/deployment/architecture.md`). | M |
-
 ## 6. Code
 
 These change nothing for users, so do them when working in the same place.

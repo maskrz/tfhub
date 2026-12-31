@@ -139,7 +139,7 @@ The backend must enforce these rules regardless of Angular route or component vi
 
 Apply simple server-side, in-memory rate limiting to login: within 15 minutes, allow no more than 5 failed attempts for one account from one source IP, and no more than 20 from one source IP for all accounts together. Reaching a limit starts a 15-minute cooldown. A successful login clears only the counter of that account at that address. Do not permanently lock the account.
 
-The limits need the real client address. If a proxy hides it, all users share the address limit; see the Cloudflare Tunnel steps in [`docs/deployment/architecture.md`](deployment/architecture.md).
+The limits need the real client address. Nginx takes it from Cloudflare, and only from the tunnel; see "Real visitor address" in [`docs/deployment/architecture.md`](deployment/architecture.md). Without this, all users would share the address limit.
 
 Use generic login error messages and do not rely on Angular controls or client-side throttling. Log relevant authentication failures without logging submitted credentials or secrets.
 
@@ -169,7 +169,7 @@ Do not enable permissive CORS as a substitute for authentication, CSRF protectio
 - Ensure there is no unintended public route directly to the origin, Spring Boot, PostgreSQL, or other internal services. Expose only the intended ingress path.
 - The origin and tunnel configuration must preserve secure scheme and host information needed by the application without trusting arbitrary proxy sources.
 
-Nginx sends a content security policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` with the frontend. Scripts may come only from the application's own files, so do not add inline scripts; critical-CSS inlining is turned off in `angular.json` for this reason. Spring Security sets its own headers for `/api`. Add HSTS when the public HTTPS hostname is configured.
+Nginx sends a content security policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` with the frontend. Scripts may come only from the application's own files, so do not add inline scripts; critical-CSS inlining is turned off in `angular.json` for this reason. Spring Security sets its own headers for `/api`. HSTS is not sent: browsers already allow only HTTPS for the top-level domain in use (`.app`). Add it if the application moves to another domain.
 
 Keep the proxy configuration simple and verify it during deployment.
 

@@ -11,6 +11,7 @@ RUN npm run build -- --configuration production --define "APP_VERSION='${APP_VER
 FROM nginx:stable-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 docker/40-real-visitor-address.sh /docker-entrypoint.d/
 COPY --from=build /app/dist/tfhub-frontend/browser/ /usr/share/nginx/html/
 RUN nginx -t
 
