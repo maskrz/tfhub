@@ -1,272 +1,73 @@
 <main class="testing">
   <div class="page-heading">
-    <div>
-      @if (workspace || session()) { <button class="back-link" type="button" [disabled]="busy()" (click)="back()">← Wróć do sesji z matą</button> }
-      <h1>{{ workspace || session() ? 'Sesja z matą' : 'Testy' }}</h1>
-    </div>
-    @if (!workspace && !session() && !creating && canCreate) {
-      <button class="button button--primary new-session" type="button" [disabled]="busy() || !loaded()" (click)="creating = true; date = localDate()">Dodaj sesję</button>
-    }
+    <h1>Testy</h1>
+    @if (canCreate) { <a class="button button--primary new-session" routerLink="/testing-sessions/new">Dodaj sesję</a> }
   </div>
-  @if (!workspace && !session()) { <app-test-tabs /> }
+  <app-test-tabs />
   @if (error(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
-  @if (mat.error(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
-
-  @if (workspace && !session()) {
-    @if (busy()) { <p class="feedback" role="status">Ładowanie sesji z matą...</p> }
-    @else if (error()) { <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button> }
-  } @else if (!session() && !creating) {
-    @if (deletionMessage(); as message) { <p class="feedback success" role="status">{{ message }}</p> }
-    <app-filter-bar searchLabel="Szukaj sesji" [(query)]="query" [activeCount]="activeFilterCount()">
-      <div class="filter-range" role="group" aria-label="Filtruj według daty">
-      <label class="filter-field"><span>Od</span>
-        <input class="field-control" type="date" aria-label="Data sesji od" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)">
-      </label>
-      <label class="filter-field"><span>Do</span>
-        <input class="field-control" type="date" aria-label="Data sesji do" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)">
-      </label>
-      </div>
-      <label class="filter-field"><span>Status</span>
-        <select class="field-control select-with-arrow" aria-label="Filtruj według statusu"
-          [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-          <option value="">Wszystkie statusy</option><option value="DRAFT">Przygotowanie</option>
-          <option value="ACTIVE">Aktywne</option><option value="COMPLETED">Zakończone</option>
-        </select>
-      </label>
-    </app-filter-bar>
-    @if (!loaded() && busy()) {
-      <p class="feedback" role="status">Ładowanie sesji z matą...</p>
-    } @else if (!loaded() && error()) {
-      <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button>
-    } @else if (loaded() && visibleSessions().length === 0) {
-      <p class="feedback" role="status">{{ sessions().length ? 'Nie znaleziono sesji pasujących do filtrów.' : 'Brak sesji z matą do wyświetlenia.' }}</p>
-    } @else if (loaded()) {
-      <div class="session-list" role="region" aria-label="Lista sesji z matą" tabindex="0">
-        <table>
-          <thead><tr>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'test' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('test')">Test <span [class.active]="sortColumn() === 'test'" aria-hidden="true">{{ sortColumn() === 'test' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
-            </th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'date' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('date')">Data <span [class.active]="sortColumn() === 'date'" aria-hidden="true">{{ sortColumn() === 'date' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
-            </th>
-            <th scope="col">Trener</th>
-            <th scope="col" [attr.aria-sort]="sortColumn() === 'participants' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" class="sort-button" (click)="sortBy('participants')">Liczba uczestników <span [class.active]="sortColumn() === 'participants'" aria-hidden="true">{{ sortColumn() === 'participants' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
-            </th>
-            <th scope="col">Status</th><th scope="col" aria-label="Akcje"></th>
-          </tr></thead>
-          <tbody>
-            @for (item of visibleSessions(); track item.id) {
-              <tr>
-                <td data-label="Test"><button type="button" class="session-link" [disabled]="busy()" (click)="open(item)"><strong>{{ sessionTestName(item) }}</strong></button><span class="session-protocol">{{ item.protocol }}</span></td>
-                <td data-label="Data">{{ formatDate(item.date) }}</td>
-                <td data-label="Trener">{{ item.ownerName }}</td>
-                <td data-label="Liczba uczestników">{{ item.participantCount }}</td>
-                <td data-label="Status"><span class="status-badge" [class.status-badge--completed]="item.status === 'COMPLETED'">{{ statusLabel(item.status) }}</span></td>
-                <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
-                  <button class="button button--secondary" type="button" [disabled]="busy()" [attr.aria-label]="'Otwórz sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="open(item)">Otwórz</button>
-                  @if (item.canManage) {
-                  <button class="icon-button delete-session-button" type="button" title="Usuń" [disabled]="busy()" [attr.aria-label]="'Usuń sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
-                    <app-trash-icon />
-                  </button>
-                  }
-                </div></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  } @else if (creating && !session()) {
-    <section class="card">
-      <h2>Dodaj sesję</h2>
-      <div class="configuration">
-        <label class="filter-field"><span>Data sesji</span><input class="field-control" type="date" [(ngModel)]="date"></label>
-        <label class="filter-field"><span>Test</span><select class="field-control select-with-arrow" [(ngModel)]="testId">
-          <option [ngValue]="0">Wybierz test</option>
-          @for (test of filteredTests; track test.id) { <option [ngValue]="test.id">{{ test.name }} ({{ test.contactMatCode }})</option> }
-        </select></label>
-      </div>
-      @if (!filteredTests.length) { <p>Brak aktywnych testów z kodem maty. Administrator może przypisać kod w definicjach testów.</p> }
-      <h3>Zawodnicy</h3>
-      <div class="filter-field">
-        <span>Zawodnicy z bazy</span>
-        <app-multi-select-dropdown [options]="athleteOptions" [selectedIds]="selected"
-          label="Zawodnicy z bazy" controlId="create-athlete-options" emptySummary="Wybierz zawodników"
-          [searchable]="true" searchLabel="Szukaj zawodnika" (selectedIdsChange)="selected = $event" />
-      </div>
-      <div class="add-athlete">
-        <label class="filter-field"><span>Osoba spoza bazy</span>
-          <input class="field-control" type="text" maxlength="201" [(ngModel)]="newGuestName" placeholder="Imię i nazwisko">
-        </label>
-        <button type="button" class="button button--secondary" [disabled]="!newGuestName.trim() || busy()" (click)="addGuestToDraft()">Dodaj osobę</button>
-      </div>
-      @for (name of guestNames; track $index; let index = $index) {
-        <div class="order-row"><span>{{ name }} <small>(gość)</small></span>
-          <button type="button" class="button button--secondary" [attr.aria-label]="'Usuń osobę: ' + name" (click)="removeGuestFromDraft(index)">Usuń</button>
-        </div>
-      }
-      <p class="muted">Wyniki gości pozostaną w sesji i nie zostaną dodane do wyników zawodników.</p>
-      <div class="actions">
-        <button class="button button--secondary" type="button" (click)="creating = false">Anuluj</button>
-        <button class="button button--primary" type="button" [disabled]="busy() || !testId || (!selected.length && !guestNames.length) || !date" (click)="create()">Dodaj sesję</button>
-      </div>
-    </section>
-  } @else if (session(); as s) {
-    <section class="card">
-      <div class="section-heading">
-        <h2>{{ testName }}</h2>
-        <span class="badge">{{ s.status === 'ACTIVE' ? 'Aktywna' : s.status === 'DRAFT' ? 'Przygotowanie' : 'Zakończona' }}</span>
-      </div>
-      <div class="configuration">
-        <label class="filter-field"><span>Data sesji</span>
-          <input #dateInput class="field-control" type="date" [value]="s.date" [disabled]="busy() || !s.canManage || s.status === 'COMPLETED'"
-            (change)="changeDate(dateInput)">
-        </label>
-        <div><span class="muted">Protokół maty</span><p><strong>{{ s.protocol }}</strong></p></div>
-      </div>
-      @if (!s.canManage) {
-        <p class="muted" role="status">Możesz tylko przeglądać tę sesję. Prowadzi ją {{ s.ownerName }}.</p>
-      } @else {
-      <div class="connection">
-        <div class="connection-status"><strong>Mata</strong> <span class="badge" [class.badge--connected]="mat.connected()">{{ mat.connected() ? 'Połączona' : 'Rozłączona' }}</span></div>
-        @if (s.status !== 'COMPLETED') {
-          @if (!mat.connected()) {
-            <button type="button" class="button button--secondary" [disabled]="busy() || !mat.supported" (click)="connect()">Połącz matę</button>
-          } @else {
-            <button type="button" class="button button--secondary" [disabled]="busy()" (click)="disconnect()">Odłącz matę</button>
+  @if (deletionMessage(); as message) { <p class="feedback success" role="status">{{ message }}</p> }
+  <app-filter-bar searchLabel="Szukaj sesji" [(query)]="query" [activeCount]="activeFilterCount()">
+    <div class="filter-range" role="group" aria-label="Filtruj według daty">
+    <label class="filter-field"><span>Od</span>
+      <input class="field-control" type="date" aria-label="Data sesji od" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)">
+    </label>
+    <label class="filter-field"><span>Do</span>
+      <input class="field-control" type="date" aria-label="Data sesji do" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)">
+    </label>
+    </div>
+    <label class="filter-field"><span>Status</span>
+      <select class="field-control select-with-arrow" aria-label="Filtruj według statusu"
+        [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="">Wszystkie statusy</option><option value="DRAFT">Przygotowanie</option>
+        <option value="ACTIVE">Aktywne</option><option value="COMPLETED">Zakończone</option>
+      </select>
+    </label>
+  </app-filter-bar>
+  @if (loading()) {
+    <p class="feedback" role="status">Ładowanie sesji z matą...</p>
+  } @else if (!loaded() && error()) {
+    <button class="button button--primary" type="button" (click)="load()">Spróbuj ponownie</button>
+  } @else if (loaded() && visibleSessions().length === 0) {
+    <p class="feedback" role="status">{{ sessions().length ? 'Nie znaleziono sesji pasujących do filtrów.' : 'Brak sesji z matą do wyświetlenia.' }}</p>
+  } @else if (loaded()) {
+    <div class="session-list" role="region" aria-label="Lista sesji z matą" tabindex="0">
+      <table>
+        <thead><tr>
+          <th scope="col" [attr.aria-sort]="sortColumn() === 'test' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <button type="button" class="sort-button" (click)="sortBy('test')">Test <span [class.active]="sortColumn() === 'test'" aria-hidden="true">{{ sortColumn() === 'test' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
+          </th>
+          <th scope="col" [attr.aria-sort]="sortColumn() === 'date' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <button type="button" class="sort-button" (click)="sortBy('date')">Data <span [class.active]="sortColumn() === 'date'" aria-hidden="true">{{ sortColumn() === 'date' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
+          </th>
+          <th scope="col">Trener</th>
+          <th scope="col" [attr.aria-sort]="sortColumn() === 'participants' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <button type="button" class="sort-button" (click)="sortBy('participants')">Liczba uczestników <span [class.active]="sortColumn() === 'participants'" aria-hidden="true">{{ sortColumn() === 'participants' ? (sortDirection() === 'asc' ? '↑' : '↓') : '↕' }}</span></button>
+          </th>
+          <th scope="col">Status</th><th scope="col" aria-label="Akcje"></th>
+        </tr></thead>
+        <tbody>
+          @for (item of visibleSessions(); track item.id) {
+            <tr>
+              <td data-label="Test"><a class="session-link" [routerLink]="['/testing-sessions', item.id]"><strong>{{ sessionTestName(item) }}</strong></a><span class="session-protocol">{{ item.protocol }}</span></td>
+              <td data-label="Data">{{ formatDate(item.date) }}</td>
+              <td data-label="Trener">{{ item.ownerName }}</td>
+              <td data-label="Liczba uczestników">{{ item.participantCount }}</td>
+              <td data-label="Status"><span class="status-badge" [class.status-badge--completed]="item.status === 'COMPLETED'">{{ statusLabel(item.status) }}</span></td>
+              <td data-label="Akcje" class="session-actions"><div class="session-action-buttons">
+                <a class="button button--secondary" [routerLink]="['/testing-sessions', item.id]" [attr.aria-label]="'Otwórz sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)">Otwórz</a>
+                @if (item.canManage) {
+                <button class="icon-button delete-session-button" type="button" title="Usuń" [attr.aria-label]="'Usuń sesję: ' + sessionTestName(item) + ', ' + formatDate(item.date)" (click)="deletionMessage.set(null); sessionToDelete.set(item)">
+                  <app-trash-icon />
+                </button>
+                }
+              </div></td>
+            </tr>
           }
-        }
-      </div>
-      @if (!mat.supported && s.status !== 'COMPLETED') { <p class="error">Web Bluetooth wymaga obsługiwanej przeglądarki i HTTPS.</p> }
-      @if (s.status === 'DRAFT') {
-        <button type="button" class="button button--primary" [disabled]="busy()" (click)="startSession()">Rozpocznij sesję</button>
-      }
-      }
-
-      @if (current; as p) {
-        @if (s.canManage && s.status === 'ACTIVE') {
-          <div class="measurement">
-            <h3>{{ p.athleteName }}</h3>
-            <p class="muted">Próba {{ accepted(p) + 1 }}</p>
-            <p>{{ instruction }}</p>
-            @if (measurementState === 'prepare') {
-              <button type="button" class="measurement-circle measurement-circle--prepare" [disabled]="!canStart" (click)="startAttempt()">
-                <span aria-hidden="true">✋</span><strong>Gotowy?</strong><small>Gotowy do próby<br>Kliknij, gdy zawodnik zajmie pozycję.</small>
-              </button>
-              @if (!mat.connected()) { <p>Połącz matę, aby rozpocząć próbę.</p> }
-              @if (unresolvedOwner && unresolvedOwner?.id !== p.id) { <p>Najpierw rozstrzygnij próbę: {{ unresolvedOwner?.athleteName }}.</p> }
-              @if (p.status !== 'PENDING') {
-                <p>Zawodnik jest pominięty lub zakończony.</p>
-                <button class="button button--secondary" type="button" [disabled]="busy() || !!unresolved" (click)="changeStatus(p, 'PENDING')">Przywróć zawodnika</button>
-              }
-            } @else if (measurementState === 'armed') {
-              <div class="measurement-circle measurement-circle--valid" role="status"><span aria-hidden="true">✓</span><strong>Można skakać</strong><small>Mata gotowa. Oczekiwanie na próbę.</small></div>
-              <p>Pomiar w toku. Aby anulować próbę, najpierw odłącz matę.</p>
-            } @else if (measurementState === 'processing') {
-              <div class="measurement-circle" [class.measurement-circle--prepare]="measurementColor() === 'prepare'"
-                [class.measurement-circle--valid]="measurementColor() === 'valid'" [class.measurement-circle--invalid]="measurementColor() === 'invalid'"
-                role="status"><span aria-hidden="true">…</span><strong>Przetwarzanie</strong><small>Oczekiwanie na wynik lub zapisywanie próby.</small></div>
-            } @else if (currentAttempt; as attempt) {
-              <div class="measurement-circle" [class.measurement-circle--valid]="attempt.acceptable" [class.measurement-circle--invalid]="!attempt.acceptable" role="status">
-                <span aria-hidden="true">{{ attempt.acceptable ? '✓✓' : '×' }}</span>
-                <strong>{{ attempt.acceptable ? 'Prawidłowy wynik' : 'Wynik nieprawidłowy' }}</strong>
-                @if (primaryMetric(attempt); as metric) { <span>{{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</span> }
-              </div>
-              @if (!attempt.acceptable) { <p>Pomiar: nieprawidłowy lub niepełny.</p> }
-              @for (metric of metrics(attempt); track metric.label) { <p>{{ metric.label }}: {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</p> }
-              <div class="actions">
-                <button class="button button--primary" type="button" [disabled]="busy() || !attempt.acceptable" (click)="decide(attempt, 'ACCEPT')">Akceptuj</button>
-                <button class="button button--secondary" type="button" [disabled]="busy()" (click)="decide(attempt, 'DISCARD')">Odrzuć</button>
-              </div>
-            }
-            @if (retryRequired() && mat.connected()) {
-              <button class="button button--secondary" type="button" [disabled]="busy()" (click)="retry()">Spróbuj ponownie</button>
-            }
-            @if (matNeedsRestart) {
-              <p role="status">Mata ma pomiar, który nie należy do otwartej próby. Wyłącz ją i włącz ponownie, a potem połącz.</p>
-            }
-            @if (closeAction; as action) {
-              <button class="button button--secondary" type="button" [disabled]="busy()" (click)="askToCloseAttempt(action)">
-                {{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar bez maty' }}
-              </button>
-            }
-          </div>
-        }
-      }
-      <section class="participants" aria-labelledby="participants-heading">
-        <h3 id="participants-heading">Zawodnicy</h3>
-        <div class="athlete-list" aria-label="Wybór uczestnika">
-          @for (p of s.participants; track p.id) {
-            <button type="button" class="athlete-card" [class.athlete-card--selected]="currentId === p.id"
-              [attr.aria-pressed]="currentId === p.id" (click)="selectParticipant(p)">
-              <strong>{{ p.athleteName }} @if (p.athleteId === null) { <small>(gość)</small> }</strong>
-              <span>{{ accepted(p) }}</span>
-              <small>Zaakceptowane próby</small>
-            </button>
-          }
-        </div>
-        @if (s.canManage && s.status !== 'COMPLETED') {
-          <div class="participant-additions">
-            @if (remainingAthletes.length) {
-              <div class="add-athlete">
-                <div class="filter-field"><span>Dodaj zawodnika z bazy</span>
-                  <app-searchable-select-dropdown [options]="remainingAthleteOptions" [selectedId]="addAthleteId || null"
-                    label="Dodaj zawodnika z bazy" controlId="add-session-athlete-options" placeholder="Wybierz zawodnika"
-                    (selectedIdChange)="addAthleteId = $event" />
-                </div>
-                <button type="button" class="button button--secondary" [disabled]="busy() || !addAthleteId" (click)="addAthlete()">Dodaj</button>
-              </div>
-            }
-            <div class="add-athlete">
-              <label class="filter-field"><span>Dodaj osobę spoza bazy</span>
-                <input class="field-control" type="text" maxlength="201" [(ngModel)]="sessionGuestName" placeholder="Imię i nazwisko">
-              </label>
-              <button type="button" class="button button--secondary" [disabled]="busy() || !sessionGuestName.trim()" (click)="addGuest()">Dodaj osobę</button>
-            </div>
-          </div>
-          <p class="muted">Wyniki gości pozostaną tylko w tej sesji.</p>
-        }
-      </section>
-    </section>
-
-    <section class="card">
-      <h2>Wyniki sesji</h2>
-      <div class="table-scroll" role="region" aria-label="Wyniki sesji" tabindex="0">
-        <table>
-          <thead><tr><th scope="col">Zawodnik</th><th scope="col">Próby</th><th scope="col">Najlepszy wynik</th><th scope="col">Zaakceptowane próby</th></tr></thead>
-          <tbody>
-            @for (p of s.participants; track p.id) {
-              <tr><th scope="row"><button class="athlete-link" type="button" (click)="selectParticipant(p)">{{ p.athleteName }}</button>@if (p.athleteId === null) { <small>(gość)</small> }</th>
-                <td>
-                  @for (attempt of p.attempts; track attempt.id) {
-                    <span class="attempt">
-                      @if (primaryMetric(attempt); as metric) { {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }} } @else { — }
-                      ({{ attempt.abandoned ? 'anulowana' : attempt.decision === 'ACCEPT' ? 'zaakceptowana' : attempt.decision === 'DISCARD' ? 'odrzucona' : 'oczekuje' }})
-                    </span>
-                  } @empty { — }
-                </td>
-                <td>{{ best(p) }} @if (best(p) !== '—') { {{ resultUnit }} } @if (p.athleteId !== null && p.finalValue !== null && !p.resultId) { <small>({{ missingResultText(p) }})</small> }</td>
-                <td>{{ accepted(p) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (s.canManage && s.status === 'ACTIVE') {
-        <div class="actions"><button type="button" class="button button--primary" [disabled]="busy() || !!unresolved" (click)="end()">Zakończ sesję</button></div>
-      }
-    </section>
+        </tbody>
+      </table>
+    </div>
   }
 </main>
-@if (attemptToClose(); as item) {
-  <app-testing-attempt-confirmation [action]="item.action" [athleteName]="item.athleteName" (closed)="attemptDialogClosed($event)" />
-}
-@if (endConfirmationOpen() && session(); as item) {
-  <app-testing-session-end-confirmation [testName]="sessionTestName(item)" [waiting]="waitingCount(item)"
-    (closed)="endDialogClosed($event)" />
-}
 @if (sessionToDelete(); as item) {
   <app-testing-session-delete-confirmation
     [session]="item" [testName]="sessionTestName(item)" [date]="formatDate(item.date)"

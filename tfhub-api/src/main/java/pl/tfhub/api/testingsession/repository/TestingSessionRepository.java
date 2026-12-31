@@ -58,6 +58,11 @@ public class TestingSessionRepository {
 	public void deleteParticipants(long sessionId) {
 		jdbc.update("DELETE FROM testing_participations WHERE session_id=?", sessionId);
 	}
+	/** Attempts must be deleted with the participant; the service allows only cancelled ones. */
+	public void deleteParticipant(long participantId) {
+		jdbc.update("DELETE FROM testing_attempts WHERE participation_id=?", participantId);
+		jdbc.update("DELETE FROM testing_participations WHERE id=?", participantId);
+	}
 	public void deleteSession(long sessionId) {
 		jdbc.update("DELETE FROM testing_sessions WHERE id=?", sessionId);
 	}

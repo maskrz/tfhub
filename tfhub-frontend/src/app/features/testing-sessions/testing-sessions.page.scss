@@ -1,9 +1,6 @@
 .testing { margin: 0 auto; max-width: var(--page-width); padding: var(--space-8) clamp(var(--page-gutter-mobile), 3vw, var(--page-gutter-desktop)) var(--space-12); }
-.page-heading, .section-heading, .connection, .actions, .add-athlete {
-  align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between;
-}
-.page-heading h1 { color: #141c2b; font-size: var(--heading-page-size); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; margin: 0 0 .4rem; }
-.page-heading { margin-bottom: var(--space-3); min-height: 2.9rem; }
+.page-heading { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-bottom: var(--space-3); min-height: 2.9rem; }
+h1 { color: #141c2b; font-size: var(--heading-page-size); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; margin: 0 0 .4rem; }
 .feedback { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); color: #526078; margin: 0; padding: 2rem; }
 .feedback.success { background: #edf8f0; border-color: #b8dfc3; color: #236b3a; margin-bottom: 1rem; }
 .session-list { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); overflow-x: auto; }
@@ -15,49 +12,15 @@
 .sort-button { align-items: center; background: transparent; border: 0; color: inherit; cursor: pointer; display: inline-flex; font: inherit; gap: .45rem; padding: 0; }
 .sort-button span { color: #929baa; font-size: .9rem; }
 .sort-button span.active { color: var(--brand-primary); font-weight: 700; }
-.session-link { background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; text-align: left; }
 .session-link:hover { color: var(--brand-primary); text-decoration: underline; }
-.session-link:disabled { cursor: not-allowed; opacity: var(--button-disabled-opacity); }
-.sort-button:focus-visible, .session-link:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
+.sort-button:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
 .session-protocol { color: #59667e; display: block; font-size: .82rem; margin-top: .3rem; }
-.back-link { background: none; border: 0; color: var(--brand-primary); cursor: pointer; font: inherit; font-weight: 600; padding: 0 0 .4rem; }
-.back-link:hover:not(:disabled) { text-decoration: underline; }
-.back-link:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
 .session-actions { white-space: nowrap; }
 .session-action-buttons { align-items: center; display: flex; gap: .5rem; }
-.card { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: var(--card-radius); margin: 1rem 0; padding: 1.5rem; }
-.card h2 { font-size: var(--heading-section-size); margin-top: 0; }
-.configuration { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin: 1rem 0; }
-.connection { border-block: 1px solid var(--surface-border); padding: 1rem 0; }
-.connection-status { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; }
-.badge { background: #eef0f4; border-radius: 2rem; color: var(--text-primary); display: inline-block; font-size: .85rem; padding: .3rem .65rem; }
-.badge--connected { background: #e2f3e8; color: #17653a; }
-.muted, small { color: var(--text-muted); }
-.athlete-list { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
-.athlete-card { background: white; border: 1px solid var(--surface-border); border-radius: .75rem; color: var(--text-primary); cursor: pointer; display: grid; gap: .35rem; min-height: 6rem; padding: 1rem; text-align: left; }
-.athlete-card--selected { background: var(--brand-tint); border: 2px solid var(--brand-primary); }
-.athlete-card:focus-visible, .athlete-link:focus-visible, .measurement-circle:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 3px; }
-.participant-additions { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-.add-athlete { align-items: end; justify-content: start; margin-top: 1rem; }
-.add-athlete > .filter-field { flex: 1 1 14rem; max-width: 24rem; min-width: min(100%, 13rem); }
-.add-athlete > .button { min-height: var(--field-height); }
-.order-row { align-items: center; display: flex; justify-content: space-between; gap: .75rem; padding: .5rem 0; }
-.actions { justify-content: center; margin-top: 1rem; }
-.measurement { border-top: 1px solid var(--surface-border); margin-top: 1.5rem; padding-top: 1rem; text-align: center; }
-.measurement-circle { align-items: center; border: 0; border-radius: 50%; color: white; display: inline-flex; flex-direction: column; font: inherit; gap: .45rem; height: 13rem; justify-content: center; margin: .75rem auto; padding: 1.4rem; width: 13rem; }
-.measurement-circle strong { font-size: 1.3rem; }
-.measurement-circle small { color: white; line-height: 1.35; }
-.measurement-circle > span:first-child { font-size: 1.6rem; }
-.measurement-circle--prepare { background: #a64e05; }
-button.measurement-circle--prepare { cursor: pointer; }
-.measurement-circle--prepare:disabled { cursor: not-allowed; opacity: .6; }
-.measurement-circle--valid { background: #217648; }
-.measurement-circle--invalid { background: var(--button-danger); }
-.table-scroll { overflow-x: auto; }
+.session-link { color: inherit; text-decoration: none; }
+.session-link:focus-visible { outline: 3px solid var(--button-focus); outline-offset: 2px; }
 table { border-collapse: collapse; min-width: 38rem; text-align: left; width: 100%; }
-th, td { border-bottom: 1px solid var(--surface-border); padding: .8rem; vertical-align: top; }
-.attempt { display: block; margin: .25rem 0; }
-.athlete-link { background: none; border: 0; color: var(--brand-primary); cursor: pointer; font: inherit; font-weight: 600; padding: .25rem; text-align: left; }
+th, td { vertical-align: top; }
 .error { color: var(--button-danger); }
 @media (max-width: 1000px) {
   .page-heading { margin-bottom: var(--space-3); }

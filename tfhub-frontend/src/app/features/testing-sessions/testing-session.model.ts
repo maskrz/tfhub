@@ -1,3 +1,5 @@
+import { TestResponse } from '../tests/test.model';
+
 export type TestingProtocol = 'CMJ' | 'DJ' | 'POGO';
 export type ParticipantStatus = 'PENDING' | 'SKIPPED' | 'FINISHED';
 export interface TestingAttempt {
@@ -25,4 +27,16 @@ export interface TestingSession {
 export interface CreateTestingSession {
   protocol: TestingProtocol; testId: number; date: string; resultType: 'TRAINING' | 'COMPETITION';
   attemptTarget: number; athleteIds: number[]; guestNames?: string[];
+}
+
+export function sessionTestName(session: Pick<TestingSession, 'testId' | 'protocol'>, tests: TestResponse[]): string {
+  return tests.find(test => test.id === session.testId)?.name ?? session.protocol;
+}
+
+export function sessionStatusLabel(status: TestingSession['status']): string {
+  return status === 'DRAFT' ? 'Przygotowanie' : status === 'ACTIVE' ? 'Aktywna' : 'Zakończona';
+}
+
+export function participantStatusLabel(status: ParticipantStatus): string {
+  return status === 'PENDING' ? 'Oczekuje' : status === 'FINISHED' ? 'Zakończono' : 'Pominięto';
 }

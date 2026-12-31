@@ -40,6 +40,10 @@ public class TestingSessionController {
 			@PathVariable long participantId, @Valid @RequestBody StatusRequest request) {
 		return service.participantStatus(id, participantId, request.status());
 	}
+	@DeleteMapping("/{id}/participants/{participantId}") public Session remove(@PathVariable long id,
+			@PathVariable long participantId) {
+		return service.removeParticipant(id, participantId);
+	}
 	@PostMapping("/{id}/participants/{participantId}/attempts") public Session capture(@PathVariable long id,
 			@PathVariable long participantId, @Valid @RequestBody CaptureRequest request) {
 		return service.capture(id, participantId, request);

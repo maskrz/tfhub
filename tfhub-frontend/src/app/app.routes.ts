@@ -75,8 +75,15 @@ export const routes: Routes = [
     title: 'Wyniki testów',
   },
   {
+    path: 'testing-sessions/new',
+    loadComponent: () => import('./features/testing-sessions/testing-session-create.page').then((module) => module.TestingSessionCreatePage),
+    canActivate: [coachGuard],
+    canDeactivate: [unsavedChangesGuard],
+    title: 'Dodaj sesję z matą',
+  },
+  {
     path: 'testing-sessions/:id',
-    loadComponent: () => import('./features/testing-sessions/testing-sessions.page').then((module) => module.TestingSessionsPage),
+    loadComponent: () => import('./features/testing-sessions/testing-session.page').then((module) => module.TestingSessionPage),
     canActivate: [staffGuard],
     title: 'Sesja z matą',
   },

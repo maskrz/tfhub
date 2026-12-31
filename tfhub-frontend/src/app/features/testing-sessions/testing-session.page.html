@@ -1,0 +1,216 @@
+<main class="testing">
+  <a class="back-link" routerLink="/testing-sessions">← Wróć do sesji z matą</a>
+  @if (session(); as s) {
+    <div class="page-heading">
+      <div>
+        <h1>{{ testName }}</h1>
+        <p class="session-details">
+          {{ formatDate(s.date) }} · {{ s.protocol }}
+          <span class="status-badge" [class.status-badge--completed]="s.status === 'COMPLETED'">{{ statusLabel(s.status) }}</span>
+        </p>
+      </div>
+      <div class="heading-actions">
+        @if (s.canManage) {
+          @if (s.status !== 'COMPLETED') {
+            <span class="mat-status"><span class="status-badge" [class.status-badge--completed]="mat.connected()">{{ mat.connected() ? 'Mata połączona' : 'Mata niepołączona' }}</span></span>
+            @if (mat.connected()) {
+              <button type="button" class="button button--secondary" [disabled]="busy()" (click)="disconnect()">Odłącz matę</button>
+            } @else if (unresolved) {
+              <button type="button" class="button button--secondary" [disabled]="busy() || !mat.supported" (click)="connect()">Połącz matę</button>
+            }
+          }
+          @if (s.status === 'DRAFT') {
+            <button type="button" class="button button--primary" [disabled]="busy()" (click)="startSession()">Rozpocznij sesję</button>
+          } @else if (s.status === 'ACTIVE') {
+            <button type="button" class="button button--secondary" [disabled]="busy() || !!unresolved" (click)="end()">Zakończ sesję</button>
+          } @else {
+            <a class="button button--secondary" routerLink="/testing-sessions/new" [queryParams]="{ from: s.id }">Nowa sesja z tymi zawodnikami</a>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <h1>Sesja z matą</h1>
+  }
+  @if (error(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
+  @if (mat.error(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
+
+  @if (!session()) {
+    @if (busy()) { <p class="feedback" role="status">Ładowanie sesji z matą...</p> }
+    @else if (error()) { <button class="button button--primary" type="button" (click)="retryLoad()">Spróbuj ponownie</button> }
+  } @else if (session(); as s) {
+    @if (!s.canManage) {
+      <p class="muted" role="status">Możesz tylko przeglądać tę sesję. Prowadzi ją {{ s.ownerName }}.</p>
+    } @else if (!mat.supported && s.status !== 'COMPLETED') {
+      <p class="feedback error">Ta przeglądarka nie obsługuje maty. Użyj Chrome lub Edge i adresu HTTPS.</p>
+    }
+
+    @if (s.canManage && s.status === 'ACTIVE') {
+      @if (current; as p) {
+        <section class="card measurement" aria-labelledby="current-heading">
+          <h2 id="current-heading">{{ p.athleteName }}</h2>
+          <p class="muted">Próby: {{ accepted(p) }} · Najlepszy wynik: {{ best(p) }} @if (best(p) !== '—') { {{ resultUnit }} }</p>
+          @if (measurementState === 'prepare') {
+            @if (p.status !== 'PENDING') {
+              <p>{{ p.status === 'FINISHED' ? 'Próby tej osoby są zakończone.' : 'Ta osoba została pominięta.' }}</p>
+              <button class="button button--secondary" type="button" [disabled]="busy() || !!unresolved" (click)="changeStatus(p, 'PENDING')">Przywróć do kolejki</button>
+            } @else if (!mat.connected()) {
+              <button type="button" class="button button--primary connect-button" [disabled]="busy() || !mat.supported" (click)="connect()">Połącz matę</button>
+            } @else {
+            <button type="button" class="measurement-circle measurement-circle--prepare" [disabled]="!canStart" (click)="startAttempt()">
+              <span aria-hidden="true">✋</span><strong>Gotowy?</strong><small>Gotowy do próby<br>Kliknij, gdy zawodnik zajmie pozycję.</small>
+            </button>
+            }
+            @if (unresolvedOwner && unresolvedOwner?.id !== p.id) { <p>Najpierw rozstrzygnij próbę: {{ unresolvedOwner?.athleteName }}.</p> }
+          } @else if (measurementState === 'armed') {
+            <div class="measurement-circle measurement-circle--valid" role="status"><span aria-hidden="true">✓</span><strong>Można skakać</strong><small>Mata gotowa. Oczekiwanie na próbę.</small></div>
+            <p>Pomiar w toku. Aby anulować próbę, najpierw odłącz matę.</p>
+          } @else if (measurementState === 'processing') {
+            <div class="measurement-circle" [class.measurement-circle--prepare]="measurementColor() === 'prepare'"
+              [class.measurement-circle--valid]="measurementColor() === 'valid'" [class.measurement-circle--invalid]="measurementColor() === 'invalid'"
+              role="status"><span aria-hidden="true">…</span><strong>Przetwarzanie</strong><small>Oczekiwanie na wynik lub zapisywanie próby.</small></div>
+          } @else if (currentAttempt; as attempt) {
+            <div class="measurement-circle" [class.measurement-circle--valid]="attempt.acceptable" [class.measurement-circle--invalid]="!attempt.acceptable" role="status">
+              <span aria-hidden="true">{{ attempt.acceptable ? '✓✓' : '×' }}</span>
+              <strong>{{ attempt.acceptable ? 'Prawidłowy wynik' : 'Wynik nieprawidłowy' }}</strong>
+              @if (primaryMetric(attempt); as metric) { <span>{{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</span> }
+            </div>
+            @if (!attempt.acceptable) { <p>Pomiar: nieprawidłowy lub niepełny.</p> }
+            @for (metric of metrics(attempt); track metric.label) { <p>{{ metric.label }}: {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</p> }
+            <div class="actions">
+              <button class="button button--primary" type="button" [disabled]="busy() || !attempt.acceptable" (click)="decide(attempt, 'ACCEPT')">Akceptuj</button>
+              <button class="button button--secondary" type="button" [disabled]="busy()" (click)="decide(attempt, 'DISCARD')">Odrzuć</button>
+            </div>
+          }
+          @if (retryRequired() && mat.connected()) {
+            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="retry()">Spróbuj ponownie</button>
+          }
+          @if (matNeedsRestart) {
+            <p role="status">Mata ma pomiar, który nie należy do otwartej próby. Wyłącz ją i włącz ponownie, a potem połącz.</p>
+          }
+          @if (closeAction; as action) {
+            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="askToCloseAttempt(action)">
+              {{ action === 'CANCEL' ? 'Anuluj próbę' : 'Zamknij pomiar bez maty' }}
+            </button>
+          }
+          @if (p.attempts.length) {
+            <ul class="attempts" aria-label="Próby zawodnika">
+              @for (attempt of p.attempts; track attempt.id) {
+                <li>
+                  <span>
+                    {{ attempt.sequenceNumber }}. @if (primaryMetric(attempt); as metric) { <strong>{{ formatValue(metric.value, metric.unit) }} {{ metric.unit }}</strong> } @else { — }
+                    <span class="muted">{{ attemptLabel(attempt) }}</span>
+                  </span>
+                  @if (attempt.decision && attempt.acceptable) {
+                    <button type="button" class="button button--secondary" [disabled]="busy()"
+                      [attr.aria-label]="(attempt.decision === 'ACCEPT' ? 'Odrzuć' : 'Przywróć') + ' próbę ' + attempt.sequenceNumber" (click)="changeDecision(attempt)">
+                      {{ attempt.decision === 'ACCEPT' ? 'Odrzuć' : 'Przywróć' }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (p.status === 'PENDING') {
+            <button type="button" class="button next-button" [class.button--primary]="accepted(p) > 0" [class.button--secondary]="accepted(p) === 0"
+              [disabled]="busy() || !!unresolved" (click)="finishCurrent()">
+              {{ accepted(p) === 0 ? 'Pomiń zawodnika' : nextParticipant ? 'Następny zawodnik' : 'Zakończ zawodnika' }}
+            </button>
+            @if (nextParticipant; as next) { <p class="muted">Następna osoba: {{ next.athleteName }}</p> }
+          } @else if (waitingCount === 0) {
+            <p role="status">Nikt już nie czeka. Możesz zakończyć sesję.</p>
+          }
+        </section>
+      }
+    }
+
+    @if (s.status !== 'COMPLETED') {
+      <section class="card" aria-labelledby="participants-heading">
+        <h2 id="participants-heading">Kolejka</h2>
+        <ol class="queue">
+          @for (p of s.participants; track p.id; let index = $index, first = $first, last = $last) {
+            <li [class.queue-row--selected]="s.status === 'ACTIVE' && s.canManage && currentId === p.id" class="queue-row">
+              <button type="button" class="queue-person" [disabled]="s.status !== 'ACTIVE' || !s.canManage"
+                [attr.aria-pressed]="s.status === 'ACTIVE' && s.canManage ? currentId === p.id : null" (click)="selectParticipant(p)">
+                <strong>{{ p.athleteName }} @if (p.athleteId === null) { <small>(gość)</small> }</strong>
+                @if (s.status === 'ACTIVE') {
+                  <span class="muted">{{ participantStatusLabel(p.status) }} · Próby: {{ accepted(p) }} @if (best(p) !== '—') { · {{ best(p) }} {{ resultUnit }} }</span>
+                }
+              </button>
+              @if (s.canManage) {
+                <app-row-menu [label]="'Więcej akcji: ' + p.athleteName">
+                  @if (!first) { <button type="button" class="row-menu-item" [disabled]="busy()" (click)="move(index, -1)">Przesuń wyżej</button> }
+                  @if (!last) { <button type="button" class="row-menu-item" [disabled]="busy()" (click)="move(index, 1)">Przesuń niżej</button> }
+                  @if (s.status === 'ACTIVE' && p.status === 'PENDING') {
+                    <button type="button" class="row-menu-item" [disabled]="busy()" (click)="changeStatus(p, 'SKIPPED')">Pomiń</button>
+                  } @else if (s.status === 'ACTIVE') {
+                    <button type="button" class="row-menu-item" [disabled]="busy()" (click)="changeStatus(p, 'PENDING')">Przywróć do kolejki</button>
+                  }
+                  @if (canRemove(p)) {
+                    <button type="button" class="row-menu-item row-menu-item--danger" [disabled]="busy()" (click)="remove(p)">Usuń z sesji</button>
+                  }
+                </app-row-menu>
+              }
+            </li>
+          }
+        </ol>
+        @if (s.canManage) {
+      <div class="participant-additions">
+        @if (remainingAthletes.length) {
+          <div class="add-athlete">
+            <div class="filter-field"><span>Dodaj zawodnika z bazy</span>
+              <app-searchable-select-dropdown [options]="remainingAthleteOptions" [selectedId]="addAthleteId || null"
+                label="Dodaj zawodnika z bazy" controlId="add-session-athlete-options" placeholder="Wybierz zawodnika"
+                (selectedIdChange)="addAthleteId = $event" />
+            </div>
+            <button type="button" class="button button--secondary" [disabled]="busy() || !addAthleteId" (click)="addAthlete()">Dodaj</button>
+          </div>
+        }
+        <div class="add-athlete">
+          <label class="filter-field"><span>Dodaj osobę spoza bazy</span>
+            <input class="field-control" type="text" maxlength="201" [(ngModel)]="sessionGuestName" placeholder="Imię i nazwisko">
+          </label>
+          <button type="button" class="button button--secondary" [disabled]="busy() || !sessionGuestName.trim()" (click)="addGuest()">Dodaj osobę</button>
+        </div>
+      </div>
+          <p class="muted">Wyniki gości pozostaną tylko w tej sesji.</p>
+          <label class="filter-field session-date"><span>Data sesji</span>
+            <input #dateInput class="field-control" type="date" [value]="s.date" [disabled]="busy()" (change)="changeDate(dateInput)">
+          </label>
+        }
+      </section>
+    }
+
+    @if (s.status === 'COMPLETED' || !s.canManage) {
+    <section class="card">
+      <h2>Wyniki sesji</h2>
+      <div class="table-scroll" role="region" aria-label="Wyniki sesji" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Zawodnik</th><th scope="col">Najlepszy wynik</th><th scope="col">Próby</th></tr></thead>
+          <tbody>
+            @for (p of s.participants; track p.id) {
+              <tr><th scope="row">{{ p.athleteName }}@if (p.athleteId === null) { <small>(gość)</small> }</th>
+                <td>{{ best(p) }} @if (best(p) !== '—') { {{ resultUnit }} } @if (p.athleteId !== null && p.finalValue !== null && !p.resultId) { <small>({{ missingResultText(p) }})</small> }</td>
+                <td>
+                  @for (attempt of p.attempts; track attempt.id) {
+                    <span class="attempt">
+                      @if (primaryMetric(attempt); as metric) { {{ formatValue(metric.value, metric.unit) }} {{ metric.unit }} } @else { — }
+                      ({{ attemptLabel(attempt) }})
+                    </span>
+                  } @empty { — }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    }
+  }
+</main>
+@if (attemptToClose(); as item) {
+  <app-testing-attempt-confirmation [action]="item.action" [athleteName]="item.athleteName" (closed)="attemptDialogClosed($event)" />
+}
+@if (endSummary(); as summary) {
+  <app-testing-session-end-confirmation [testName]="testName" [summary]="summary" (closed)="endDialogClosed($event)" />
+}

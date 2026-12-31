@@ -12,7 +12,8 @@ are distinct from training sessions and from login sessions.
 A coach conducts a group testing session using an external ESP32 contact mat.
 Each testing session has exactly one protocol: **CMJ**, **Drop Jump**, or
 **Repeated Jumps (Pogo)**. A coach who wants to use multiple protocols creates
-separate sessions.
+separate sessions. **Nowa sesja z tymi zawodnikami** on an ended session copies
+its people to a new one; the mat stays connected.
 
 The mat measures independently and communicates directly with the Angular
 browser application using Web Bluetooth. Angular submits measurements to the
@@ -42,9 +43,10 @@ guests. The creation and add-athlete selectors are searchable;
 participants can also be added during a draft or active session. Guest names
 are required, at most 201 characters, and stored as session-specific names,
 not athlete records. Two guests may have the same name and remain distinct
-participants. The coach chooses how many attempts each participant performs.
-The test's Contact Mat code determines the protocol. The coach then starts the session. Starting a
-session must not arm the mat or start a measurement.
+participants. There is no planned number of attempts: the coach decides when
+someone is done. The test's Contact Mat code determines the protocol. The coach
+starts the session at once or saves it for later. Starting a session must not
+arm the mat or start a measurement.
 
 During the active session, the coach explicitly prepares every measurement
 with the **Gotowy do próby** button. TFHub waits for a device status confirming
@@ -52,16 +54,23 @@ that the test is armed; a successful Bluetooth write alone is not confirmation.
 The screen shows the athlete, protocol, progress and an instruction. Once the
 device reports a retained result, TFHub automatically retrieves and saves it,
 then acknowledges it to the device. The coach does not operate GET or ACK.
-The coach can add athletes and switch between them at any time using participant tiles.
+The coach can add athletes and switch between them at any time in the queue.
+The same athlete stays selected after each attempt. **Następny zawodnik** marks
+them `FINISHED` and selects the next `PENDING` person; without an accepted attempt
+the button is **Pomiń zawodnika** and marks them `SKIPPED`. The queue menu reorders,
+skips, restores or removes people. Only someone without attempts, apart from
+cancelled ones, can be removed, and a session keeps at least one participant.
 The existing device supports only one unresolved measurement at a time; it
 must be decided and reconciled before another is started. The interface displays
 accepted attempt counts without a target; the existing target field remains in
 stored sessions for API compatibility.
 
-The active view shows the current athlete, mat connection status, protocol,
-attempt progress, recorded results and upcoming queue. After the coach ends the
-session, a summary shows athletes and their results, including incomplete
-testing.
+The active view shows the test and date, mat connection status, the current
+athlete with their attempts and best result, and the queue. Before ending, a
+dialog lists the results to be saved, who has no accepted attempt and who is not
+marked as finished. After the end, a summary shows athletes and their results,
+including incomplete testing. An ended session cannot be reopened; results are
+corrected in **Wyniki**.
 
 ## 3. Attempts and measurements
 
@@ -75,7 +84,8 @@ After receiving a measurement, the coach makes one of two decisions:
   history but does not count as accepted or contribute to the final result
   or session statistics.
 
-There is no separate repeat decision or state. After discarding, the coach
+A decision can be changed until the session ends; an invalid measurement can
+never be accepted. There is no separate repeat decision or state. After discarding, the coach
 explicitly decides whether to perform another attempt or finish the athlete.
 Progress counts accepted attempts, not physical measurement events.
 
@@ -208,7 +218,7 @@ The authenticated staff API is rooted at `/api/testing-sessions`. It provides
 `GET` and `POST` on the collection, `GET /running`, `GET /{id}`, `DELETE /{id}`,
 `POST /{id}/start`, `POST /{id}/participants`,
 `PATCH /{id}/date`,
-`PUT /{id}/participants/order`, `PATCH /{id}/participants/{participantId}`,
+`PUT /{id}/participants/order`, `PATCH` and `DELETE /{id}/participants/{participantId}`,
 `POST /{id}/participants/{participantId}/attempts`,
 `PUT /{id}/attempts/{attemptId}/measurement`,
 `POST /{id}/attempts/{attemptId}/acknowledge`,

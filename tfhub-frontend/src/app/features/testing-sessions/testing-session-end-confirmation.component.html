@@ -5,10 +5,21 @@
   <div class="modal-content">
     <p class="training-name">{{ testName }}</p>
     <p class="confirmation-message">
-      Zaakceptowane pomiary zostaną zapisane jako wyniki. Zakończonej sesji nie można wznowić.
+      Zakończonej sesji nie można wznowić ani poprawić w niej prób.
     </p>
-    @if (waiting > 0) {
-      <p class="confirmation-message">Zawodnicy, którzy jeszcze nie skończyli: {{ waiting }}.</p>
+    @if (summary.results.length) {
+      <p class="confirmation-message">Wyniki do zapisania:</p>
+      <ul class="end-results">
+        @for (result of summary.results; track result.id) {
+          <li>{{ result.name }}: <strong>{{ result.value }}</strong> @if (result.guest) { (gość, tylko w tej sesji) }</li>
+        }
+      </ul>
+    }
+    @if (summary.withoutResult.length) {
+      <p class="confirmation-message">Bez zaakceptowanej próby: {{ summary.withoutResult.join(', ') }}.</p>
+    }
+    @if (summary.unfinished.length) {
+      <p class="confirmation-message">Nieoznaczeni jako zakończeni: {{ summary.unfinished.join(', ') }}.</p>
     }
   </div>
   <footer class="modal-footer">

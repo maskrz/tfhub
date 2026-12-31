@@ -14,7 +14,8 @@ import { TestsApiService } from '../tests/tests-api.service';
 import { ContactMatService } from './contact-mat.service';
 import { TestingSession } from './testing-session.model';
 import { TestingSessionsApiService } from './testing-sessions-api.service';
-import { TestingSessionsPage } from './testing-sessions.page';
+import { TestingSessionPage } from './testing-session.page';
+import { TestingSessionCreatePage } from './testing-session-create.page';
 
 @Component({ template: 'Login' })
 class LoginStub {}
@@ -55,41 +56,36 @@ describe('testing session routing', () => {
   it('navigates between the list and workspaces, including reused routes and browser history', async () => {
     const harness = await RouterTestingHarness.create('/testing-sessions');
     TestBed.inject(Router).setUpLocationChangeListener();
-    let page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
-    expect(page.session()).toBeNull();
     expect(get).not.toHaveBeenCalled();
-    page.open(session);
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
-    page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    const page = await harness.navigateByUrl('/testing-sessions/8', TestingSessionPage);
     expect(page.session()?.id).toBe(8);
 
-    await harness.navigateByUrl('/testing-sessions/9', TestingSessionsPage);
+    await harness.navigateByUrl('/testing-sessions/9', TestingSessionPage);
     expect(page.session()?.id).toBe(9);
     TestBed.inject(Location).back();
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
     expect(page.session()?.id).toBe(8);
     TestBed.inject(Location).back();
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions'));
-    expect((harness.routeDebugElement!.componentInstance as TestingSessionsPage).session()).toBeNull();
   });
 
   it('opens a newly created session at its workspace URL', async () => {
-    const harness = await RouterTestingHarness.create('/testing-sessions');
-    const page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    const harness = await RouterTestingHarness.create('/testing-sessions/new');
+    const page = harness.routeDebugElement!.componentInstance as TestingSessionCreatePage;
     page.testId = 1;
     page.guestNames = ['Gość'];
-    page.create();
+    void page.save(false);
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/testing-sessions/8'));
-    expect((harness.routeDebugElement!.componentInstance as TestingSessionsPage).session()?.id).toBe(8);
+    expect((harness.routeDebugElement!.componentInstance as TestingSessionPage).session()?.id).toBe(8);
   });
 
   it('cancels a previous workspace load when the session URL changes', async () => {
     const first = new Subject<TestingSession>();
     get.mockReturnValueOnce(first.asObservable());
     const harness = await RouterTestingHarness.create('/testing-sessions/8');
-    const page = harness.routeDebugElement!.componentInstance as TestingSessionsPage;
+    const page = harness.routeDebugElement!.componentInstance as TestingSessionPage;
     expect(page.busy()).toBe(true);
-    await harness.navigateByUrl('/testing-sessions/9', TestingSessionsPage);
+    await harness.navigateByUrl('/testing-sessions/9', TestingSessionPage);
     expect(page.session()?.id).toBe(9);
     first.next(session);
     first.complete();

@@ -63,9 +63,10 @@ Administratorzy zarządzają grupami w menu „Administracja”, w widoku opisan
 
 ## Sesje z matą kontaktową
 
-Widok sesji testowej umożliwia wybór testu i zawodników, połączenie maty,
-swobodne przełączanie zawodników oraz akceptację lub odrzucenie zapisanych
-prób. Administrator przypisuje kody maty w definicjach testów.
+Lista (`/testing-sessions`), dodawanie (`/testing-sessions/new`) i prowadzenie sesji
+(`/testing-sessions/:id`) to osobne strony. Prowadzenie sesji opisuje
+[FE-TESTING-SESSION-001](FE-TESTING-SESSION-001-run-session.md).
+Administrator przypisuje kody maty w definicjach testów.
 Przebieg oraz ograniczenia opisuje [projekt sesji testowych](../../backend/testing-sessions-design.md).
 
 ## Konta, statystyki i pozostałe widoki

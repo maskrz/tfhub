@@ -300,7 +300,6 @@ class TestingSessionIntegrationTests {
 		service.acknowledge(session.id(), first);
 		service.acknowledge(session.id(), first);
 		service.decision(session.id(), first, "ACCEPT");
-		assertThrows(ResponseStatusException.class, () -> service.decision(session.id(), first, "DISCARD"));
 		UUID discarded = UUID.randomUUID();
 		service.capture(session.id(), p, new CaptureRequest(discarded, "mat"));
 		service.measurement(session.id(), discarded, raw("0000000000000002", "CMJ", "VALID", "\"jump_height_m\":0.9"));
@@ -337,6 +336,45 @@ class TestingSessionIntegrationTests {
 		UUID otherAttempt = UUID.randomUUID();
 		service.capture(session.id(), participantId, new CaptureRequest(otherAttempt, "mat"));
 		assertThrows(ResponseStatusException.class, () -> service.measurement(session.id(), otherAttempt, payload));
+	}
+
+	@Test void decisionCanBeChangedUntilTheSessionEnds() {
+		Session session = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id());
+		long participantId = session.participants().getFirst().id();
+		UUID low = UUID.randomUUID(), high = UUID.randomUUID(), invalid = UUID.randomUUID();
+		saveAccepted(session.id(), participantId, low, raw("0000000000000001", "CMJ", "VALID", "\"jump_height_m\":0.3"));
+		saveAccepted(session.id(), participantId, high, raw("0000000000000002", "CMJ", "VALID", "\"jump_height_m\":0.5"));
+		service.capture(session.id(), participantId, new CaptureRequest(invalid, "mat"));
+		service.measurement(session.id(), invalid, raw("0000000000000003", "CMJ", "INVALID", "\"jump_height_m\":0.9"));
+		service.acknowledge(session.id(), invalid);
+		service.decision(session.id(), invalid, "DISCARD");
+		assertThrows(ResponseStatusException.class, () -> service.decision(session.id(), invalid, "ACCEPT"));
+		service.decision(session.id(), high, "DISCARD");
+		service.decision(session.id(), low, "DISCARD");
+		service.decision(session.id(), low, "ACCEPT");
+		assertEquals("0.300", service.end(session.id()).participants().getFirst().finalValue().toPlainString());
+		assertThrows(ResponseStatusException.class, () -> service.decision(session.id(), high, "ACCEPT"));
+	}
+
+	@Test void removesOnlyParticipantsWithoutMeasurementsAndKeepsTheOrder() {
+		Session session = service.start(service.create(new CreateRequest(TestingProtocol.CMJ, test, LocalDate.now(),
+				ResultType.TRAINING, 3, List.of(athlete, athlete2), List.of("Guest"))).id());
+		long first = session.participants().get(0).id(), second = session.participants().get(1).id();
+		UUID cancelled = UUID.randomUUID();
+		service.capture(session.id(), first, new CaptureRequest(cancelled, "mat"));
+		assertThrows(ResponseStatusException.class, () -> service.removeParticipant(session.id(), first));
+		service.abandon(session.id(), cancelled);
+		Session changed = service.removeParticipant(session.id(), first);
+		assertEquals(List.of(1, 2), changed.participants().stream().map(Participant::sequenceNumber).toList());
+		assertEquals(3, service.addParticipant(session.id(), new AddParticipantRequest(athlete, null)).participants().size());
+		saveAccepted(session.id(), second, UUID.randomUUID(), raw("0000000000000009", "CMJ", "VALID", "\"jump_height_m\":0.3"));
+		assertThrows(ResponseStatusException.class, () -> service.removeParticipant(session.id(), second));
+		login(other, UserRole.COACH);
+		assertThrows(ResponseStatusException.class, () -> service.removeParticipant(session.id(), second));
+		login(coach, UserRole.COACH);
+		Session single = create(TestingProtocol.CMJ, test, List.of(athlete));
+		assertThrows(ResponseStatusException.class,
+				() -> service.removeParticipant(single.id(), single.participants().getFirst().id()));
 	}
 
 	@Test void logsReceivedMeasurementsBeforeValidationAndPersistence() {
@@ -582,11 +620,14 @@ class TestingSessionIntegrationTests {
 	}
 
 	private void saveAccepted(Session session, String resultId, String fields) {
-		UUID attemptId = UUID.randomUUID();
-		service.capture(session.id(), session.participants().getFirst().id(), new CaptureRequest(attemptId, "mat"));
-		service.measurement(session.id(), attemptId, raw(resultId, session.protocol().name(), "VALID", fields));
-		service.acknowledge(session.id(), attemptId);
-		service.decision(session.id(), attemptId, "ACCEPT");
+		saveAccepted(session.id(), session.participants().getFirst().id(), UUID.randomUUID(),
+				raw(resultId, session.protocol().name(), "VALID", fields));
+	}
+	private void saveAccepted(long sessionId, long participantId, UUID attemptId, String payload) {
+		service.capture(sessionId, participantId, new CaptureRequest(attemptId, "mat"));
+		service.measurement(sessionId, attemptId, payload);
+		service.acknowledge(sessionId, attemptId);
+		service.decision(sessionId, attemptId, "ACCEPT");
 	}
 
 	private Session create(TestingProtocol protocol, long testId, List<Long> ids) {

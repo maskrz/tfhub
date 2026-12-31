@@ -23,6 +23,9 @@ export class TestingSessionsApiService {
   reorder(id: number, participationIds: number[]) {
     return this.http.put<TestingSession>(`${this.base}/${id}/participants/order`, { participationIds });
   }
+  remove(id: number, participantId: number) {
+    return this.http.delete<TestingSession>(`${this.base}/${id}/participants/${participantId}`);
+  }
   participant(id: number, participantId: number, status: ParticipantStatus) {
     return this.http.patch<TestingSession>(`${this.base}/${id}/participants/${participantId}`, { status });
   }

@@ -149,6 +149,22 @@ public class TestingSessionService {
 		return response(session);
 	}
 
+	/** Removes someone added by mistake; a participant with attempts can only be skipped. */
+	@Transactional
+	public Session removeParticipant(long id, long participantId) {
+		SessionRow session = manageable(id);
+		if ("COMPLETED".equals(session.status())) throw conflict("Sesja jest już zakończona.");
+		participant(id, participantId);
+		if (repository.attempts(participantId).stream().anyMatch(a -> !a.abandoned())) {
+			throw conflict("Nie można usunąć uczestnika, który ma próby. Możesz go pominąć.");
+		}
+		List<ParticipantRow> remaining = repository.participants(id).stream().filter(p -> p.id() != participantId).toList();
+		if (remaining.isEmpty()) throw conflict("W sesji musi zostać co najmniej jeden uczestnik.");
+		repository.deleteParticipant(participantId);
+		for (int i = 0; i < remaining.size(); i++) repository.order(remaining.get(i).id(), i + 1);
+		return response(session);
+	}
+
 	@Transactional
 	public Session reorder(long id, List<Long> order) {
 		SessionRow session = manageable(id);
@@ -243,10 +259,7 @@ public class TestingSessionService {
 		AttemptRow attempt = attempt(id, attemptId);
 		if (attempt.abandoned()) throw conflict("Próba została anulowana.");
 		if (!Set.of("ACCEPT", "DISCARD").contains(decision)) throw bad("Nieprawidłowa decyzja.");
-		if (attempt.decision() != null) {
-			if (!attempt.decision().equals(decision)) throw conflict("Próba została już oceniona.");
-			return response(session);
-		}
+		if (decision.equals(attempt.decision())) return response(session);
 		if (attempt.rawJson() == null) throw conflict("Nie otrzymano pomiaru.");
 		if ("ACCEPT".equals(decision) && !parser.parse(attempt.rawJson(), session.protocol()).canAccept()) {
 			throw conflict("Tego pomiaru nie można zaakceptować, bo jest nieprawidłowy.");
