@@ -9,6 +9,9 @@ h1 { color: #141c2b; font-size: var(--heading-page-size); font-weight: 700; lett
 .session-list td { font-size: 1.05rem; }
 .session-list tbody tr:last-child td { border-bottom: 0; }
 .session-list td strong { display: block; font-size: 1.08rem; font-weight: 650; }
+/* The last known list stays readable until the new one arrives. */
+.refreshing { opacity: .55; }
+.list-count { color: #59667e; font-size: .95rem; margin: 0 0 .35rem; }
 .sort-button { align-items: center; background: transparent; border: 0; color: inherit; cursor: pointer; display: inline-flex; font: inherit; gap: .45rem; padding: 0; }
 .sort-button span { color: #929baa; font-size: .9rem; }
 .sort-button span.active { color: var(--brand-primary); font-weight: 700; }

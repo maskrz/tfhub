@@ -22,6 +22,8 @@ import org.springframework.web.server.ResponseStatusException;
 import pl.tfhub.api.athlete.dto.response.AthleteResponse;
 import pl.tfhub.api.athlete.service.AthleteService;
 import pl.tfhub.api.common.authorization.AccessScopeService;
+import pl.tfhub.api.common.search.ListSearch;
+import pl.tfhub.api.common.search.PageResponse;
 import pl.tfhub.api.result.dto.request.CreateResultRequest;
 import pl.tfhub.api.result.service.ResultService;
 import pl.tfhub.api.test.dto.response.TestResponse;
@@ -32,6 +34,7 @@ import pl.tfhub.api.testingsession.enums.TestingProtocol;
 import pl.tfhub.api.testingsession.repository.TestingSessionRepository;
 import pl.tfhub.api.testingsession.repository.TestingSessionRepository.AttemptRow;
 import pl.tfhub.api.testingsession.repository.TestingSessionRepository.ParticipantRow;
+import pl.tfhub.api.testingsession.repository.TestingSessionRepository.SessionListRow;
 import pl.tfhub.api.testingsession.repository.TestingSessionRepository.SessionRow;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -94,16 +97,20 @@ public class TestingSessionService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<SessionSummary> list() {
+	public PageResponse<SessionSummary> list(SessionSearch search) {
 		access.requireCoachOrAdmin();
-		return summaries(access.isAdmin(), false);
+		ListSearch.requireValid(search.offset(), search.limit(), search.fromDate(), search.toDate());
+		var user = access.currentUser();
+		boolean coach = user.hasRole(UserRole.COACH);
+		return new PageResponse<>(summaries(repository.search(user.id(), coach, access.isAdmin(), search)),
+				repository.count(user.id(), coach, access.isAdmin(), search));
 	}
 
 	/** Active sessions that the current user can continue. */
 	@Transactional(readOnly = true)
 	public List<SessionSummary> running() {
 		access.requireCoach();
-		return summaries(false, true);
+		return summaries(repository.running(access.currentUser().id()));
 	}
 
 	@Transactional(readOnly = true)
@@ -339,13 +346,11 @@ public class TestingSessionService {
 		return response(readable(id));
 	}
 
-	private List<SessionSummary> summaries(boolean all, boolean onlyActive) {
-		var user = access.currentUser();
-		boolean coach = user.hasRole(UserRole.COACH);
-		Map<Long, List<SessionGroup>> groups = repository.groups(null);
-		return repository.sessions(user.id(), coach, all, onlyActive).stream()
+	private List<SessionSummary> summaries(List<SessionListRow> rows) {
+		Map<Long, List<SessionGroup>> groups = repository.groups(rows.stream().map(item -> item.session().id()).toList());
+		return rows.stream()
 				.map(item -> new SessionSummary(item.session().id(), item.session().ownerName(), item.session().protocol(),
-						item.session().testId(), item.session().date(), item.session().status(),
+						item.session().testId(), item.testName(), item.session().date(), item.session().status(),
 						groups.getOrDefault(item.session().id(), List.of()), item.participantCount(), item.manageable(),
 						canDelete(item.session())))
 				.toList();
@@ -374,7 +379,7 @@ public class TestingSessionService {
 		return user.hasRole(UserRole.COACH) && row.ownerId() == user.id();
 	}
 	private List<SessionGroup> groups(long sessionId) {
-		return repository.groups(sessionId).getOrDefault(sessionId, List.of());
+		return repository.groups(List.of(sessionId)).getOrDefault(sessionId, List.of());
 	}
 	private ParticipantRow participant(long sessionId, long participantId) {
 		return repository.participants(sessionId).stream().filter(p -> p.id() == participantId)

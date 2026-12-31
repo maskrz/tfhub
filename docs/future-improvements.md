@@ -6,20 +6,7 @@ Ideas that were left for later during the project review and the UI work (Decemb
 
 ## Suggested first
 
-1. Pagination (1.1), to finish the trainings and testing sessions lists.
-2. Automatic backup of training photos (4.1), because a failed SD card would lose them.
-
-## 1. Speed as data grows
-
-| # | Improvement | Why | Size |
-| --- | --- | --- | --- |
-| 1.1 | **Loading trainings and testing sessions in parts** | Both lists are downloaded whole and filtered in the browser. Agreed, in progress; see below. | M |
-
-### 1.1 Pagination
-
-The main panel and the results list are done. Trainings come next, then testing sessions, in the same way: 25 rows, "Pokaż więcej", and searching, filtering and sorting on the server. "Select all" in trainings will select only the loaded rows.
-
-The training calendar, athletes and other short lists stay as they are.
+1. Automatic backup of training photos (4.1), because a failed SD card would lose them.
 
 ## 3. Screens
 

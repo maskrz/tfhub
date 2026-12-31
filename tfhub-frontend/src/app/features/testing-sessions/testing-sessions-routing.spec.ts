@@ -29,7 +29,7 @@ describe('testing session routing', () => {
       finalValue: null, resultId: null, attempts: [],
     }],
   };
-  const list = vi.fn(() => of([session]));
+  const list = vi.fn(() => of({ items: [{ ...session, testName: 'Skok', participantCount: 0 }], total: 1 }));
   const get = vi.fn((id: number) => of({ ...session, id }));
   const create = vi.fn(() => of(session));
   const ensureSession = vi.fn(() => of<{ roles: UserRole[]; athleteId: number | null } | null>(

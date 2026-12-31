@@ -16,9 +16,15 @@ export interface TestingParticipant {
 export interface SessionGroup { id: number; name: string; }
 /** A session on a list, without participants and attempts. */
 export interface TestingSessionSummary {
-  id: number; ownerName: string; protocol: TestingProtocol; testId: number; date: string;
+  id: number; ownerName: string; protocol: TestingProtocol; testId: number; testName: string; date: string;
   status: 'DRAFT' | 'ACTIVE' | 'COMPLETED'; groups: SessionGroup[]; participantCount: number;
   canManage: boolean; canDelete: boolean;
+}
+export type TestingSessionSort = 'TEST' | 'DATE' | 'PARTICIPANTS';
+/** Filters and order of the sessions list; empty filters are not applied. */
+export interface TestingSessionFilters {
+  query: string; status: '' | TestingSessionSummary['status']; fromDate: string; toDate: string;
+  sort: TestingSessionSort; ascending: boolean;
 }
 export interface TestingSession {
   id: number; ownerId: number; ownerName: string; protocol: TestingProtocol; testId: number;

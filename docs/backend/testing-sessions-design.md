@@ -25,8 +25,8 @@ or replace the protocol or redesign its measurement algorithms.
 
 ## 2. Session workflow
 
-The session list provides local search by test, protocol or coach, date and
-status filters, and sortable columns. Sessions can be opened from the list;
+The session list is searched by test, protocol, coach or group, filtered by date
+and status and sorted on the server, and is loaded in parts of 25. Sessions can be opened from the list;
 the mobile layout presents the same information as cards. Its creator
 can permanently delete a session after confirmation, including
 its participants, attempts and currently linked test results. Deletion is
@@ -234,6 +234,9 @@ The authenticated staff API is rooted at `/api/testing-sessions`. It provides
 `POST /{id}/attempts/{attemptId}/acknowledge`,
 `POST /{id}/attempts/{attemptId}/decision`,
 `POST /{id}/attempts/{attemptId}/abandon`, and `POST /{id}/end`.
+`GET` on the collection returns `{ items, total }` and accepts `query` (every word
+must match), `status`, `fromDate`, `toDate`, `sort` (`DATE` by default, `TEST` or
+`PARTICIPANTS`), `ascending`, `offset` and `limit` (25 by default, at most 200).
 Both lists return only a summary with the number of participants; participants and
 attempts are returned for a single session. `GET /running` returns the active
 sessions the current coach can continue.

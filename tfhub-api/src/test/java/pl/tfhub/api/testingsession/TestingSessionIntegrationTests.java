@@ -91,7 +91,7 @@ class TestingSessionIntegrationTests {
 		login(admin, UserRole.ADMIN);
 		assertEquals(session.id(), service.detail(session.id()).id());
 		assertFalse(service.detail(session.id()).canManage());
-		assertEquals(1, service.list().size());
+		assertEquals(1, list().size());
 		assertThrows(AccessDeniedException.class, () -> create(TestingProtocol.CMJ, test, List.of(outside)));
 	}
 
@@ -108,9 +108,9 @@ class TestingSessionIntegrationTests {
 				() -> service.addParticipant(one.id(), new AddParticipantRequest(inSecond, null)));
 
 		login(other, UserRole.COACH);
-		assertEquals(List.of(one.id()), service.list().stream().map(SessionSummary::id).toList());
-		assertTrue(service.list().getFirst().canManage());
-		assertFalse(service.list().getFirst().canDelete());
+		assertEquals(List.of(one.id()), list().stream().map(SessionSummary::id).toList());
+		assertTrue(list().getFirst().canManage());
+		assertFalse(list().getFirst().canDelete());
 		assertThrows(ResponseStatusException.class, () -> service.detail(both.id()));
 		assertThrows(AccessDeniedException.class, () -> service.create(new CreateRequest(TestingProtocol.CMJ, test,
 				LocalDate.now(), ResultType.TRAINING, 3, List.of(), List.of("Guest"), List.of(second))));
@@ -123,6 +123,41 @@ class TestingSessionIntegrationTests {
 		assertThrows(ResponseStatusException.class, () -> service.detail(one.id()));
 		login(coach, UserRole.COACH);
 		service.delete(one.id());
+	}
+
+	@Test void listIsSearchedSortedAndReturnedInParts() throws Exception {
+		long polish = TestData.insertGroup(jdbc, "Żabki");
+		jdbc.update("INSERT INTO user_training_group(user_id, training_group_id) VALUES (?,?)", coach, polish);
+		LocalDate day = LocalDate.now().minusDays(10);
+		long first = create(TestingProtocol.CMJ, test, List.of(athlete, athlete2)).id();
+		long second = service.create(new CreateRequest(TestingProtocol.CMJ, test, day, ResultType.TRAINING, 3,
+				List.of(), List.of("Guest"), List.of(polish))).id();
+		long third = service.start(create(TestingProtocol.CMJ, test, List.of(athlete)).id()).id();
+		jdbc.update("UPDATE testing_sessions SET session_date=? WHERE id=?", day.plusDays(1), first);
+		jdbc.update("UPDATE testing_sessions SET session_date=? WHERE id=?", day.plusDays(2), third);
+
+		assertEquals(List.of(third, first, second), sessionIds(null, null, null, null, SessionSort.DATE, false));
+		assertEquals(List.of(second, first, third), sessionIds(null, null, null, null, SessionSort.DATE, true));
+		assertEquals(List.of(first, third, second), sessionIds(null, null, null, null, SessionSort.PARTICIPANTS, false));
+		assertEquals(List.of(first, second, third), sessionIds(null, null, null, null, SessionSort.TEST, true));
+		assertEquals(List.of(second), sessionIds(" ŻABKI jump cmj coach", null, null, null, SessionSort.DATE, false));
+		assertEquals(List.of(), sessionIds("%", null, null, null, SessionSort.DATE, false));
+		assertEquals(List.of(third), sessionIds(null, SessionStatus.ACTIVE, null, null, SessionSort.DATE, false));
+		assertEquals(List.of(first), sessionIds(null, null, day.plusDays(1), day.plusDays(1), SessionSort.DATE, false));
+
+		var part = service.list(new SessionSearch(null, null, null, null, SessionSort.DATE, false, 1, 1));
+		assertEquals(List.of(first), part.items().stream().map(SessionSummary::id).toList());
+		assertEquals(3, part.total());
+		assertEquals("Jump", part.items().getFirst().testName());
+		assertEquals(List.of("Group"), part.items().getFirst().groups().stream().map(SessionGroup::name).toList());
+		assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.list(
+				new SessionSearch(null, null, null, null, SessionSort.DATE, false, 0, 201))).getStatusCode().value());
+	}
+	private List<Long> sessionIds(String query, SessionStatus status, LocalDate from, LocalDate to, SessionSort sort,
+			boolean ascending) {
+		var page = service.list(new SessionSearch(query, status, from, to, sort, ascending, 0, 25));
+		assertEquals(page.items().size(), page.total());
+		return page.items().stream().map(SessionSummary::id).toList();
 	}
 
 	@Test void administratorHandsASessionWithoutGroupsToAnotherActiveTrainer() {
@@ -147,15 +182,15 @@ class TestingSessionIntegrationTests {
 	@Test void listsAreShortAndRunningSessionsAreOnlyThoseTheCoachCanContinue() throws Exception {
 		Session draft = create(TestingProtocol.CMJ, test, List.of(athlete));
 		Session active = service.start(create(TestingProtocol.CMJ, test, List.of(athlete, athlete2)).id());
-		assertEquals(List.of(active.id(), draft.id()), service.list().stream().map(SessionSummary::id).toList());
-		assertEquals(2, service.list().getFirst().participantCount());
+		assertEquals(List.of(active.id(), draft.id()), list().stream().map(SessionSummary::id).toList());
+		assertEquals(2, list().getFirst().participantCount());
 		assertEquals(List.of(active.id()), service.running().stream().map(SessionSummary::id).toList());
 		login(other, UserRole.COACH);
-		assertTrue(service.list().isEmpty());
+		assertTrue(list().isEmpty());
 		assertTrue(service.running().isEmpty());
 		login(admin, UserRole.ADMIN);
-		assertEquals(2, service.list().size());
-		assertFalse(service.list().getFirst().canManage());
+		assertEquals(2, list().size());
+		assertFalse(list().getFirst().canManage());
 		assertThrows(AccessDeniedException.class, () -> service.running());
 		login(coach, UserRole.COACH);
 		MockHttpSession httpSession = new MockHttpSession();
@@ -686,6 +721,7 @@ class TestingSessionIntegrationTests {
 			List<Long> athletes, List<String> guests) {
 		return new CreateRequest(protocol, testId, date, type, target, athletes, guests, List.of(group));
 	}
+	private List<SessionSummary> list() { return service.list(SessionSearch.first()).items(); }
 	private Session create(TestingProtocol protocol, long testId, List<Long> ids) {
 		return service.create(request(protocol, testId, LocalDate.of(2026, 12, 21), ResultType.TRAINING, 3, ids));
 	}

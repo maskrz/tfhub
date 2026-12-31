@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import pl.tfhub.api.common.search.ListSearch;
 import pl.tfhub.api.result.enums.ResultType;
 import pl.tfhub.api.testingsession.enums.ResultOmittedReason;
 import pl.tfhub.api.testingsession.enums.TestingProtocol;
@@ -51,8 +52,18 @@ public final class TestingSessionDtos {
 	public record Participant(long id, Long athleteId, String athleteName, int sequenceNumber, String status,
 			BigDecimal finalValue, Long resultId, ResultOmittedReason resultOmittedReason, List<Attempt> attempts) {}
 	public record SessionGroup(long id, String name) {}
+	public enum SessionStatus { DRAFT, ACTIVE, COMPLETED }
+	public enum SessionSort { TEST, DATE, PARTICIPANTS }
+	/** Filters, order and requested part of the sessions list; null filters are not applied. */
+	public record SessionSearch(String query, SessionStatus status, LocalDate fromDate, LocalDate toDate,
+			SessionSort sort, boolean ascending, int offset, int limit) {
+		/** The newest sessions. */
+		public static SessionSearch first() {
+			return new SessionSearch(null, null, null, null, SessionSort.DATE, false, 0, ListSearch.DEFAULT_LIMIT);
+		}
+	}
 	/** A session on a list: without participants and attempts, which only an open session needs. */
-	public record SessionSummary(long id, String ownerName, TestingProtocol protocol, long testId, LocalDate date,
+	public record SessionSummary(long id, String ownerName, TestingProtocol protocol, long testId, String testName, LocalDate date,
 			String status, List<SessionGroup> groups, int participantCount, boolean canManage, boolean canDelete) {}
 	public record Session(long id, long ownerId, String ownerName, TestingProtocol protocol, long testId,
 			LocalDate date, ResultType resultType, int attemptTarget, String status, Instant createdAt,

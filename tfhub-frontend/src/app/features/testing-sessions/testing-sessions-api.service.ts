@@ -1,12 +1,22 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { CreateTestingSession, ParticipantStatus, TestingSession, TestingSessionSummary } from './testing-session.model';
+import { Page } from '../../shared/paged-list';
+import {
+  CreateTestingSession, ParticipantStatus, TestingSession, TestingSessionFilters, TestingSessionSummary,
+} from './testing-session.model';
 
 @Injectable({ providedIn: 'root' })
 export class TestingSessionsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/testing-sessions';
-  list() { return this.http.get<TestingSessionSummary[]>(this.base); }
+  list(filters: TestingSessionFilters, offset: number, limit: number) {
+    let params = new HttpParams().set('offset', offset).set('limit', limit)
+      .set('sort', filters.sort).set('ascending', filters.ascending);
+    for (const name of ['query', 'status', 'fromDate', 'toDate'] as const) {
+      if (filters[name]) params = params.set(name, filters[name]);
+    }
+    return this.http.get<Page<TestingSessionSummary>>(this.base, { params });
+  }
   /** Active sessions that the user can continue. */
   running() { return this.http.get<TestingSessionSummary[]>(`${this.base}/running`); }
   get(id: number) { return this.http.get<TestingSession>(`${this.base}/${id}`); }

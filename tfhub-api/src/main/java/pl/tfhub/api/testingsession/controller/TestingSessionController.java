@@ -2,10 +2,14 @@ package pl.tfhub.api.testingsession.controller;
 
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pl.tfhub.api.common.search.ListSearch;
+import pl.tfhub.api.common.search.PageResponse;
 import pl.tfhub.api.testingsession.dto.TestingSessionDtos.*;
 import pl.tfhub.api.testingsession.service.TestingSessionService;
 
@@ -15,7 +19,17 @@ public class TestingSessionController {
 	private final TestingSessionService service;
 	public TestingSessionController(TestingSessionService service) { this.service = service; }
 
-	@GetMapping public List<SessionSummary> list() { return service.list(); }
+	@GetMapping public PageResponse<SessionSummary> list(
+			@RequestParam(required = false) String query,
+			@RequestParam(required = false) SessionStatus status,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+			@RequestParam(defaultValue = "DATE") SessionSort sort,
+			@RequestParam(defaultValue = "false") boolean ascending,
+			@RequestParam(defaultValue = "0") int offset,
+			@RequestParam(defaultValue = "" + ListSearch.DEFAULT_LIMIT) int limit) {
+		return service.list(new SessionSearch(query, status, fromDate, toDate, sort, ascending, offset, limit));
+	}
 	@GetMapping("/running") public List<SessionSummary> running() { return service.running(); }
 	@GetMapping("/{id}") public Session get(@PathVariable long id) { return service.detail(id); }
 	@DeleteMapping("/{id}") public ResponseEntity<Void> delete(@PathVariable long id) {
