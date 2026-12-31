@@ -139,6 +139,8 @@ http://localhost:4200
 
 **Frontend:** The Angular 22 application is implemented. Its use cases are listed in the [frontend use-case catalog](docs/frontend/use-cases/README.md); the requirements and shared design direction are documented under `docs/frontend/`.
 
+**Ideas for later:** see [docs/future-improvements.md](docs/future-improvements.md).
+
 **Security and production deployment:** Session-based authentication and authorization are implemented. The Raspberry Pi Compose deployment and operating instructions are documented in [docs/deployment/architecture.md](docs/deployment/architecture.md); public tunnel access remains a future setup.
 
 Trainings, photo import, contact-mat testing sessions, official PZLA results, the dashboard and athlete-profile charts are implemented as well.

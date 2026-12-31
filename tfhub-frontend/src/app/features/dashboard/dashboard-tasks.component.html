@@ -1,0 +1,85 @@
+@for (session of runningSessions(); track session.id) {
+  <section class="task-card task-card--running" aria-label="Trwająca sesja z matą">
+    <div class="task-info">
+      <h2>Trwająca sesja z matą</h2>
+      <p>{{ formatDate(session.date) }} · uczestnicy: {{ session.participants.length }}</p>
+    </div>
+    <a class="button button--primary" [routerLink]="['/testing-sessions', session.id]">Wróć do sesji</a>
+  </section>
+}
+@if (sessions.failed()) {
+  <div class="task-error" role="alert">
+    <span>Nie udało się sprawdzić trwających sesji z matą.</span>
+    <button type="button" class="button button--secondary" (click)="sessions.load()">Spróbuj ponownie</button>
+  </div>
+}
+
+<section class="task-card" aria-labelledby="today-heading">
+  <h2 id="today-heading">Dzisiaj</h2>
+  @if (trainings.failed()) {
+    <div class="task-error" role="alert">
+      <span>Nie udało się pobrać treningów.</span>
+      <button type="button" class="button button--secondary" (click)="trainings.load()">Spróbuj ponownie</button>
+    </div>
+  } @else if (trainings.items() === null) {
+    <p role="status">Ładowanie treningów…</p>
+  } @else {
+    <ul>
+      @for (training of todayTrainings(); track training.id) {
+        <li>
+          <div class="task-info">
+            <a [routerLink]="['/trainings', training.id]">{{ training.name }}</a>
+            <p>{{ training.trainingGroup?.name ?? 'Trening indywidualny' }}</p>
+          </div>
+          @if (canComplete(training)) {
+            <a class="button button--primary" [routerLink]="['/trainings', training.id, 'complete']"
+              [attr.aria-label]="'Uzupełnij trening: ' + training.name">Uzupełnij</a>
+          } @else {
+            <a class="button button--secondary" [routerLink]="['/trainings', training.id]"
+              [attr.aria-label]="'Otwórz trening: ' + training.name">Otwórz</a>
+          }
+        </li>
+      } @empty {
+        <li class="task-empty">Brak zaplanowanych treningów na dziś.</li>
+      }
+    </ul>
+  }
+</section>
+
+@if (overdueTrainings().length > 0) {
+  <section class="task-card" aria-labelledby="overdue-heading">
+    <div class="task-heading">
+      <h2 id="overdue-heading">Zaległe ({{ overdueTrainings().length }})</h2>
+      <a routerLink="/trainings" [queryParams]="{ status: 'PLANNED' }">Wszystkie planowane treningi →</a>
+    </div>
+    <ul>
+      @for (training of shownOverdue(); track training.id) {
+        <li>
+          <div class="task-info">
+            <a [routerLink]="['/trainings', training.id]">{{ training.name }}</a>
+            <p>{{ formatDate(training.trainingDate!) }} · {{ training.trainingGroup?.name ?? 'Trening indywidualny' }}</p>
+          </div>
+          @if (canComplete(training)) {
+            <a class="button button--secondary" [routerLink]="['/trainings', training.id, 'complete']"
+              [attr.aria-label]="'Uzupełnij trening: ' + training.name">Uzupełnij</a>
+          } @else {
+            <a class="button button--secondary" [routerLink]="['/trainings', training.id]"
+              [attr.aria-label]="'Otwórz trening: ' + training.name">Otwórz</a>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (imports.failed()) {
+  <div class="task-error" role="alert">
+    <span>Nie udało się pobrać importów treningów.</span>
+    <button type="button" class="button button--secondary" (click)="imports.load()">Spróbuj ponownie</button>
+  </div>
+} @else if (importsToCheck() > 0) {
+  <section class="task-card task-heading" aria-labelledby="dashboard-imports-heading">
+    <h2 id="dashboard-imports-heading">Importy do weryfikacji ({{ importsToCheck() }})</h2>
+    <a routerLink="/trainings">Przejdź do importów →</a>
+  </section>
+}

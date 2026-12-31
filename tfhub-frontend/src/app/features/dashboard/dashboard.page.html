@@ -13,21 +13,34 @@
     </div>
   </header>
 
-  @if (groups().length > 0) {
-    <div class="selectors dashboard-group-filter">
-      <div class="filter-field">
-        <span>Grupy treningowe</span>
-        <app-multi-select-dropdown
-          [options]="groups()"
-          [selectedIds]="selectedGroupIds()"
-          [label]="'Filtruj panel według grup treningowych'"
-          [controlId]="'dashboard-group-options'"
-          [emptySummary]="'Wszystkie grupy'"
-          (selectedIdsChange)="onGroupIdsChange($event)"
-        />
+  <div class="dashboard-toolbar">
+    @if (groups().length > 0) {
+      <div class="selectors dashboard-group-filter">
+        <div class="filter-field">
+          <span>Grupy treningowe</span>
+          <app-multi-select-dropdown
+            [options]="groups()"
+            [selectedIds]="selectedGroupIds()"
+            [label]="'Filtruj panel według grup treningowych'"
+            [controlId]="'dashboard-group-options'"
+            [emptySummary]="'Wszystkie grupy'"
+            (selectedIdsChange)="onGroupIdsChange($event)"
+          />
+        </div>
       </div>
-    </div>
-  }
+    }
+    <a class="athlete-summary" routerLink="/athletes" aria-label="Przejdź do listy zawodników">
+      <span>Aktywni zawodnicy</span>
+      @if (overview(); as data) {
+        <strong>{{ data.activeAthleteCount }}</strong>
+      } @else if (overviewLoading()) {
+        <strong class="loading-value" aria-label="Ładowanie">…</strong>
+      } @else {
+        <strong class="loading-value">—</strong>
+      }
+      <span class="summary-link">Zobacz zawodników →</span>
+    </a>
+  </div>
 
   @if (lookupLoading()) {
     <p class="inline-status" role="status">Pobieranie danych do formularza…</p>
@@ -36,17 +49,7 @@
     <div class="error-message" role="alert">{{ lookupError() }}</div>
   }
 
-  <a class="athlete-summary" routerLink="/athletes" aria-label="Przejdź do listy zawodników">
-    <span>Aktywni zawodnicy</span>
-    @if (overview(); as data) {
-      <strong>{{ data.activeAthleteCount }}</strong>
-    } @else if (overviewLoading()) {
-      <strong class="loading-value" aria-label="Ładowanie">…</strong>
-    } @else {
-      <strong class="loading-value">—</strong>
-    }
-    <span class="summary-link">Zobacz zawodników →</span>
-  </a>
+  <app-dashboard-tasks [groupIds]="selectedGroupIds()" />
 
   @if (overviewError()) {
     <div class="error-message" role="alert">
@@ -164,15 +167,15 @@
         <div class="table-scroll" role="region" aria-label="Ostatnie wyniki" tabindex="0">
           <table>
             <thead>
-              <tr><th scope="col">Data</th><th scope="col">Zawodnik</th><th scope="col">Test</th><th scope="col">Wynik</th></tr>
+              <tr><th scope="col">Data</th><th scope="col">Zawodnik</th><th scope="col">Wynik</th><th scope="col">Test</th></tr>
             </thead>
             <tbody>
               @for (result of data.recentResults; track result.id) {
                 <tr>
                   <td>{{ formatDate(result.resultDate) }}</td>
                   <td><a class="athlete-profile-link" [routerLink]="['/athletes', result.athleteId]">{{ result.athleteName }}</a></td>
-                  <td>{{ result.testName }}</td>
                   <td>{{ formatValue(result.value, result.unit) }} {{ result.unit }}</td>
+                  <td>{{ result.testName }}</td>
                 </tr>
               }
             </tbody>

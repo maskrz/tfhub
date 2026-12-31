@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { UserRole } from '../../core/auth/auth.model';
@@ -766,6 +766,15 @@ describe('TrainingsPage', () => {
 
     expect(visibleNames()).toEqual(['Trening wytrzymałościowy', 'Sprint']);
     expect(dateSort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('starts with the status given in the address', async () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ status: 'PLANNED' }) } },
+    });
+    await createPage();
+    expect(fixture.componentInstance.statusFilter()).toBe('PLANNED');
+    expect(fixture.componentInstance.visibleTrainings().every((training) => training.status === 'PLANNED')).toBe(true);
   });
 
   it('shows imports in their own section even when training filters exclude all trainings', async () => {

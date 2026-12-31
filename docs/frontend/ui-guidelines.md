@@ -151,7 +151,7 @@ Włączenie i wyłączenie zawodnika, testu lub konkurencji nie wymaga potwierdz
 - W stopce okna i formularza „Anuluj” stoi przed akcją podstawową. Akcja odrzucająca całość, np. „Odrzuć import”, stoi osobno po lewej.
 - Niedostępna akcja podstawowa pozostaje widoczna i wyłączona, a obok jest powód.
 - Nowy rekord tworzy akcja „Dodaj…”, np. „Dodaj konto”, „Dodaj sesję”.
-- Powrót to jeden odnośnik „← Wróć do…” nad nagłówkiem, bez drugiego przycisku na dole. Formularze treningu wracają tam, skąd zostały otwarte: do szczegółów treningu albo do listy.
+- Powrót to jeden odnośnik „← Wróć do…” nad nagłówkiem, bez drugiego przycisku na dole. Formularze treningu wracają tam, skąd zostały otwarte: do szczegółów treningu, panelu głównego albo listy.
 
 ### Wspólne stany interakcji
 

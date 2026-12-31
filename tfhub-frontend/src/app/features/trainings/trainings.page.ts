@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subscription, catchError, finalize, take } from 'rxjs';
 import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -179,6 +179,7 @@ export class TrainingsPage implements OnInit {
   private readonly importsApi = inject(TrainingImportsApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly printSelection = inject(TrainingPrintSelectionService);
   private importRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private importRefreshPending = false;
@@ -218,6 +219,8 @@ export class TrainingsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    const status = this.route.snapshot.queryParamMap.get('status');
+    if (status === 'PLANNED' || status === 'COMPLETED') this.statusFilter.set(status);
     this.loadTrainings();
     if (this.hasStaffView) this.refreshImports();
     this.destroyRef.onDestroy(() => {

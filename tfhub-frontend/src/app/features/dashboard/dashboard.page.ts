@@ -16,6 +16,7 @@ import { TestResponse } from '../tests/test.model';
 import { TestsApiService } from '../tests/tests-api.service';
 import { ClubRecords, DashboardOverview } from './statistics.model';
 import { StatisticsApiService } from './statistics-api.service';
+import { DashboardTasksComponent } from './dashboard-tasks.component';
 import { TrainingGroup, TrainingGroupsApiService } from '../training-groups/training-groups-api.service';
 import { hasRole, isStaff } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -23,6 +24,7 @@ import { MultiSelectDropdownComponent } from '../../shared/multi-select-dropdown
 
 @Component({
   imports: [
+    DashboardTasksComponent,
     FormsModule,
     RouterLink,
     SearchableSelectComponent,

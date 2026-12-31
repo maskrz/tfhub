@@ -5,6 +5,7 @@
 Implement the TFHUB main dashboard.
 
 The dashboard provides:
+- What is left to do today: trainings, imports and a running mat session.
 - Quick access to the most frequently used actions.
 - The number of active athletes.
 - Club records for a selected test and season.
@@ -57,11 +58,28 @@ Clicking the card navigates to the existing Athletes view.
 
 Do not calculate the count in the frontend.
 
-### 2.4. Club Records
+The group filter and this card share one row; on a phone they are stacked.
+
+### 2.4. Tasks
+
+Shown above the rankings, in this order. Each part loads by itself, so a failure of one is shown with a retry and does not hide the others.
+
+1. **Trwająca sesja z matą** — the user's own `ACTIVE` testing sessions, with **Wróć do sesji**. Hidden when there are none.
+2. **Dzisiaj** — planned trainings dated today, with name and group. A manageable TEMPO training has **Uzupełnij**; every other one has **Otwórz**. When empty: `Brak zaplanowanych treningów na dziś.`
+3. **Zaległe (n)** — manageable planned trainings dated before today, hidden when there are none. The five most recent are listed, with a link to all planned trainings (`/trainings?status=PLANNED`).
+4. **Importy do weryfikacji (n)** — manageable imports that are `REVIEW_REQUIRED` or `FAILED`, as one line with a link to the trainings page. Hidden when there are none.
+
+- Completed, future and undated trainings are not shown.
+- "Today" is the local date of the browser.
+- The group filter also covers trainings and imports. Trainings and imports of single athletes have no group and are shown only when no group is selected.
+- Administrators who train no group see only **Dzisiaj**, with **Otwórz**. Imports and sessions are not requested for them.
+- Data comes from the existing `GET /api/trainings`, `GET /api/training-imports` and `GET /api/testing-sessions`.
+
+### 2.5. Club Records
 
 Display a section titled:
 
-`Rekordy klubowe`
+`Rankingi`
 
 Above the records tables, display two selectors:
 
@@ -116,7 +134,7 @@ Behavior:
 - If the selected test and season have no records, display an informative empty state in both tables.
 - Do not display fake or placeholder records.
 
-### 2.5. Recent Results
+### 2.6. Recent Results
 
 Display a section titled:
 
@@ -130,8 +148,8 @@ Columns:
 |---|---|
 | Data | Result date |
 | Zawodnik | Athlete full name |
-| Test | Test name |
 | Wynik | Result value and unit |
+| Test | Test name |
 
 Behavior:
 - Preserve the order returned by the backend.
@@ -213,7 +231,7 @@ Mobile:
 - Active athletes summary remains readable.
 - Selectors adapt to the available width.
 - Women's and men's tables are stacked vertically.
-- Recent results remain readable without horizontal page overflow.
+- The tables fit without scrolling sideways, so the result is always visible.
 - Maintain appropriate spacing between sections.
 
 ## 6. Out of Scope
@@ -244,7 +262,8 @@ Do not implement:
 - [ ] Both tables have exactly four columns: Miejsce, Zawodnik, Wynik, Data.
 - [ ] Ranking is displayed exactly as returned by the backend.
 - [ ] Recent results display no more than 10 entries.
-- [ ] Recent results have four columns: Data, Zawodnik, Test, Wynik.
+- [ ] Recent results have four columns: Data, Zawodnik, Wynik, Test.
+- [ ] Today's and overdue trainings, imports to check and a running session are shown above the rankings only to people who can act on them, except today's trainings, which administrators can open.
 - [ ] No complete results collection is downloaded.
 - [ ] No ranking or best-result calculations are performed in Angular.
 - [ ] Loading, empty and error states are handled.

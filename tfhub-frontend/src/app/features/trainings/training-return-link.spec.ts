@@ -16,7 +16,9 @@ describe('trainingReturnLink', () => {
   it.each([
     ['/trainings/5', '/trainings/5', '← Wróć do treningu'],
     ['/trainings', '/trainings', '← Wróć do treningów'],
-    ['/dashboard', '/trainings', '← Wróć do treningów'],
+    ['/dashboard', '/dashboard', '← Wróć do panelu głównego'],
+    ['/', '/dashboard', '← Wróć do panelu głównego'],
+    ['/results', '/trainings', '← Wróć do treningów'],
     [null, '/trainings', '← Wróć do treningów'],
   ])('leads back from %s to %s', async (previous, url, label) => {
     TestBed.configureTestingModule({

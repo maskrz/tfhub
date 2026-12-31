@@ -61,7 +61,7 @@ The section is shown only when there are imports. Its heading is **Do weryfikacj
 - Do not implement filtering that requires unsupported backend functionality. If filtering is performed locally, it must operate on the data actually loaded by the endpoint.
 - Follow existing list sorting conventions where applicable.
 - Show `Bez daty` for undated plans. Undated sessions appear before dated sessions in both date-sort directions and are excluded while any date-range filter is active.
-- Provide a status filter with **Planowane**, **Zakończone**, and **Wszystkie statusy** options, following existing TFHUB status-filter patterns.
+- Provide a status filter with **Planowane**, **Zakończone**, and **Wszystkie statusy** options, following existing TFHUB status-filter patterns. The address parameter `status=PLANNED` or `status=COMPLETED` sets it when the page opens; the main panel uses this.
 - ATHLETE accounts see the page as **Moje treningi**, without the group and training-type filters, because they receive only their own FREE_TEXT trainings.
 - Provide a training-type filter for **Wszystkie typy**, **Trening tempowy**, and **Trening ogólny**.
 - Load completed trainings through UC-501's `includeCompleted` option; apply the selected status filter to the returned data.

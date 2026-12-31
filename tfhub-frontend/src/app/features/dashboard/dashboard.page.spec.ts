@@ -8,6 +8,9 @@ import { TrainingGroupsApiService } from '../training-groups/training-groups-api
 import { AthletesApiService } from '../athletes/athletes-api.service';
 import { TestsApiService } from '../tests/tests-api.service';
 import { DashboardPage } from './dashboard.page';
+import { TestingSessionsApiService } from '../testing-sessions/testing-sessions-api.service';
+import { TrainingImportsApiService } from '../training-imports/training-imports-api.service';
+import { TrainingsApiService } from '../trainings/trainings-api.service';
 import { StatisticsApiService } from './statistics-api.service';
 import { ClubRecords, DashboardOverview } from './statistics.model';
 
@@ -68,6 +71,9 @@ describe('DashboardPage', () => {
         { provide: StatisticsApiService, useValue: statistics },
         { provide: AthletesApiService, useValue: athletesApi },
         { provide: TestsApiService, useValue: testsApi },
+        { provide: TrainingsApiService, useValue: { getAll: () => of([]) } },
+        { provide: TrainingImportsApiService, useValue: { getActive: () => of([]) } },
+        { provide: TestingSessionsApiService, useValue: { list: () => of([]) } },
         provideRouter([]),
       ],
     });
@@ -86,6 +92,8 @@ describe('DashboardPage', () => {
     expect([...tableRegions].map((region) => region.getAttribute('aria-label'))).toEqual([
       'Ranking kobiet', 'Ranking mężczyzn', 'Ostatnie wyniki',
     ]);
+    const recent = fixture.nativeElement.querySelectorAll('.recent-section th') as NodeListOf<HTMLElement>;
+    expect([...recent].map((cell) => cell.textContent)).toEqual(['Data', 'Zawodnik', 'Wynik', 'Test']);
     expect(fixture.nativeElement.querySelector('app-result-form-modal')).toBeNull();
   });
 
